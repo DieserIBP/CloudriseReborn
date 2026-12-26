@@ -21,7 +21,7 @@ sealed partial class Game
 
     /// <summary>What to save as the place of a player: never one on a copy, it may be gone tomorrow.</summary>
     static Place LastingPlace(Connection c) => c.Place.Copy is null ? c.Place
-        : c.Outside ?? Travel.Command($"!map {c.Place.Map}", 0) ?? Travel.BirthOf(c.Items?.Vocation ?? 0);
+        : c.Outside ?? (c.Place.Map == HomeRules.Map ? null : Travel.Command($"!map {c.Place.Map}", 0)) ?? Travel.BirthOf(c.Items?.Vocation ?? 0);
 
     /// <summary>A click on one of our portals. False if it is none.</summary>
     async Task<bool> DungeonTalk(Connection c, long uid, CancellationToken stop)
@@ -57,7 +57,7 @@ sealed partial class Game
         long pid = Pid(c.Selected!);
         if (!Dungeons.All.TryGetValue(map, out var dungeon) || !dungeon.Modes.TryGetValue(difficulty, out var mode)) { await Tell(c, "This dungeon is not open at this difficulty", stop); return; }
         if (_fight.DeathOf(pid) is not null || c.Lifting is not null) return;
-        if (c.Place.Copy is not null) { await Tell(c, "You are in a dungeon already. Type !leave to get out", stop); return; }
+        if (c.Place.Copy is { Map: not HomeRules.Map }) { await Tell(c, "You are in a dungeon already. Type !leave to get out", stop); return; }
         if (!Allowed(c, c.Items!.Level >= mode.Level, "level too low for the dungeon")) { await Tell(c, $"This dungeon needs level {mode.Level - Levels.First + 1}", stop); return; }
         var mates = _teams.Mates(pid);
         int size = Math.Max(1, mates.Count);
@@ -113,7 +113,7 @@ sealed partial class Game
         SavePlace(c);
     }
 
-    /// <summary>"!leave", for every player.</summary>
+    /// <summary>"!leave", for every player. Also the way out of the map of the homes.</summary>
     async Task<bool> LeaveCommand(Connection c, string line, CancellationToken stop)
     {
         if (!line.Trim().Equals("!leave", StringComparison.OrdinalIgnoreCase)) return false;
@@ -123,7 +123,7 @@ sealed partial class Game
     }
 
     /// <summary>Whether the player may stay where it is. Administrators who followed a player may.</summary>
-    static bool Belongs(Connection c, Instance copy) => !copy.Closed && (copy.Owner == OwnerOf(c) || copy.Owner == OwnerOf(Pid(c.Selected!)) || c.Guest == copy);
+    static bool Belongs(Connection c, Instance copy) => !copy.Closed && (copy.Map == HomeRules.Map || copy.Owner == OwnerOf(c) || copy.Owner == OwnerOf(Pid(c.Selected!)) || c.Guest == copy);
 
     async Task RunDungeons(CancellationToken stop)
     {

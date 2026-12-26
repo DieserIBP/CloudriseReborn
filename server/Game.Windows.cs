@@ -20,6 +20,16 @@ sealed partial class Game
         [("scripts/emotionaction/finger_guess.lua", "EmotionChooseResponse")] = GuessButton,
         [(DungeonScript, "PlayerEnterDungens")] = EnterDungeonButton,
         [(DungeonScript, "PlayerResetDungens")] = ResetDungeonButton,
+        [(HomeScript, "PlayerTransport")] = HomeTravelButton,
+        [(HomeScript, "PlayerWaterSoil")] = (c, v, stop) => HomeOnly(v is [long, long, long], () => Water(c, At(v, 2) ?? 0, stop)),
+        [(HomeScript, "PlayerHomeUnStuck")] = (c, v, stop) => HomeOnly(true, () => HomeUnstuck(c, stop)),
+        [(HomeScript, "PlayerClearDecorations")] = (c, v, stop) => HomeOnly(true, () => ClearHome(c, stop)),
+        // Steps of a guide in the client. Nothing depends on them here.
+        [("scripts/common/home/guide/quest_custom.lua", "ModifyQuest")] = (_, _, _) => Task.FromResult(true),
+        [("scripts/common/home/home_quest.lua", "CheckSendReward")] = (_, _, _) => Task.FromResult(true),
+        [("scripts/common/home/home_callback.lua", "OnHomeOperationGuide")] = (_, _, _) => Task.FromResult(true),
+        [("scripts/common/home/home_callback.lua", "OnHomeOpenCraftFrame")] = (_, _, _) => Task.FromResult(true),
+        [("scripts/common/home/home_callback.lua", "OnHomeOpenHotkeyFrame")] = (_, _, _) => Task.FromResult(true),
     };
 
     async Task<bool> WindowMessage(Connection c, int msg, object?[] a, CancellationToken stop)
@@ -55,7 +65,7 @@ sealed partial class Game
     {
         int patience = LongestFall;
         double rest = Math.Max(0, _hereAgain.GetValueOrDefault(pid) - Environment.TickCount64);
-        bool copy = c.Place.Copy is not null;
+        bool copy = c.Place.Copy is { Map: not HomeRules.Map };
         var choice = new LuaTable().Set("szNotice", "You are badly hurt.")
             .Set("tSelfRevive", new LuaTable().Set("bIsEnable", true).Set("szText", "Revive here").Set("dwCD", (long)Math.Ceiling(rest / 1000)))
             .Set("tCampRevive", new LuaTable().Set("bIsEnable", true).Set("szText", copy ? "Return to the beginning" : "Return to the travel point"));

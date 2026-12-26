@@ -103,5 +103,12 @@
         "leaveSeconds": 60,
         "mostCopies": 200,
         "fullGroups": true
+    },
+
+    // Homes. Silver for the first plot of an account, and for the next one after giving a plot back. The game shows these two prices
+    // and refuses to buy with less, so lower ones only save silver.
+    "housing": {
+        "firstPrice": 200000,
+        "nextPrice": 50000
     }
 }

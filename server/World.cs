@@ -23,7 +23,7 @@ static class World
     public static object?[] LoadScene(long pid, Place at) =>
     [
         pid,
-        new LuaTable().Set("scene_uid", at.Scene).Set("scene_tid", at.Map).Set("scene_lv", at.Copy?.Difficulty ?? 1).Set("scene_type", at.Copy is null ? 0 : 1)
+        new LuaTable().Set("scene_uid", at.Scene).Set("scene_tid", at.Map).Set("scene_lv", at.Copy?.Difficulty ?? 1).Set("scene_type", at.Map == HomeRules.Map ? 4 : at.Copy is null ? 0 : 1)
             .Set("is_pvp", false).Set("is_switch", false).Set("is_load", true),
         new LuaTable(at.X, at.Y, at.Z, at.Face),
         PropertiesVersion,

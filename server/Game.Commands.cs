@@ -11,7 +11,7 @@ sealed partial class Game
     [
         ("help", "!help (command): lists the commands"),
         ("guild", "!guild disband NAME: end your own guild for good. Every player may use this one"),
-        ("leave", "!leave: leave the dungeon. Every player may use this one"),
+        ("leave", "!leave: leave the dungeon or the planet with the homes. Every player may use this one"),
         ("who", "!who: players online"),
         ("where", "!where (player): map and position"),
         ("level", "!level N (player): set the level, 1 to 73"),
@@ -29,6 +29,7 @@ sealed partial class Game
         ("start", "!start: travel to the starting point"),
         ("npc", "!npc ID: travel to an NPC"),
         ("dungeon", "!dungeon (ID) (difficulty): list the dungeons, travel to an entrance, or enter at once"),
+        ("home", "!home: travel to your home, or to the planet where plots are sold. For testing: !home resources (N), furniture, recipes, level N, facilities N, grow"),
         ("announce", "!announce text: message to everybody"),
         ("kick", "!kick player: disconnect a player"),
         ("ban", "!ban player or account: lock the account and disconnect"),
@@ -239,6 +240,9 @@ sealed partial class Game
                 else if (Number(2, out int difficulty)) await With(c, stop, () => EnterDungeon(c, dungeon, difficulty, stop));
                 else if (wantedDungeon.Door is not { } door) await Say("The entrance of this dungeon is not known. Add a difficulty to enter at once");
                 else await With(c, stop, () => GoTo(c, new(door.Map, door.Place[0] + 150, door.Place[1], door.Place[2] + 20, 180), stop));
+                break;
+            case "home":
+                await With(c, stop, () => HomeCommand(c, w, stop));
                 break;
             case "announce":
             {

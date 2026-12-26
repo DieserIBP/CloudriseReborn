@@ -69,6 +69,14 @@ interface IStorage : IDisposable
     Dictionary<(int Page, int Slot), Bag.Parcel> GuildBank(long id);
     void SaveGuildBank(long id, Dictionary<(int Page, int Slot), Bag.Parcel> items);
 
+    // ---- homes, see <see cref="Homes"/>, which keeps them. Contains also what is not written yet.
+
+    /// <summary>What the lists show of each home, in the order they were first bought.</summary>
+    List<HomeEntry> HomeEntries();
+    Home? Home(long id);
+    /// <summary>Adds the home or replaces the one with this number, with everything in it.</summary>
+    void SaveHome(Home home);
+
     // ---- the auction house, see <see cref="AuctionHouse"/>. Read anew each time, also what is not written yet.
 
     List<Lot> Lots();

@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static class Content
 {
-    public const int Version = 52; // raise it when the exported files change, then they are created again
+    public const int Version = 53; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
@@ -78,6 +78,8 @@ static class Content
         ["guild_lv"] = 3, ["guild_ability"] = 5, ["guild_quest"] = 4, ["guild_quest_progress"] = 4,
         ["submaps"] = 3, ["areas"] = 3,
         ["dungeons"] = 3, ["catalog_boss_list"] = 3,
+        ["home_templates"] = 4, ["facility_templates"] = 5, ["homeland_templates"] = 4, ["seed_templates"] = 4, ["seed_extra_templates"] = 3, ["prefab_limit_templates"] = 3,
+        ["home_objects"] = 3, ["home_recipe_templates"] = 5, ["home_recipe_learn_templates"] = 5, ["model_binds_home"] = 2,
     };
 
     /// <summary>What the files are made from. Each file has its own method below, a new one also gets a line in <see cref="Export"/>.</summary>
@@ -125,6 +127,53 @@ static class Content
         WriteAuction(from);
         WriteForge(from);
         WriteGuilds(from);
+        WriteHomes(from);
+    }
+
+    /// <summary>Levels, prices and furniture of the homes. Where things stand on an island is our own choice, see <see cref="HomeRules.Spots"/>. Here they get the height of the ground.</summary>
+    static void WriteHomes(Source from)
+    {
+        var t = from.Tables;
+        static int[] Twelve(Table? x) => [.. Enumerable.Range(1, HomeRules.Kinds).Select(i => (int)Num(x, (long)i))];
+        static int[][] Pairs(Table? x, object first, object second) => [.. (x?.OrderBy(kv => kv.Key is long n ? n : 0).Select(kv => kv.Value).OfType<Table>() ?? []).Select(p => (int[])[(int)Num(p, first), (int)Num(p, second)])];
+        static SortedDictionary<int, T> Each<T>(Table all, Func<Table, T> make) => new(all.Where(x => x.Key is long && x.Value is Table).ToDictionary(x => (int)(long)x.Key, x => make((Table)x.Value!)));
+        // An item stands there as a number or as "group_number".
+        static int Item(object? v) => v switch { long n => (int)n, string s when s.Split('_') is [var g, var n] && int.TryParse(g, out int a) && int.TryParse(n, out int b) => a << 24 | b, _ => 0 };
+
+        var levels = Each(t["home_templates"], l => new HomeRules.Level(Twelve(Sub(l, "cost_res")), Twelve(Sub(l, "res_limit")), Ints(Sub(l, "prefab_num")), Int(l, "req_building_lv"), Int(l, "req_building_num"),
+            Int(l, "req_item_point"), Int(l, "req_item_unlock")));
+        var facilities = Each(t["facility_templates"], f => Each(f, l => new HomeRules.Facility(Twelve(Sub(l, "cost_res")), Twelve(Sub(l, "res_limit")), Int(l, "req_homelv"))));
+        var lands = Each(t["homeland_templates"], l => new HomeRules.Land(Twelve(Sub(l, "cost_res")), Int(l, "object_limit"), Int(l, "render_cost")));
+        var seeds = Each(t["seed_templates"], s => new HomeRules.Seed(Twelve(Sub(s, "gen_res")), Ints(Sub(s, "ratios")), Int(s, "type"), Int(s, "unlock_lv")));
+        var essences = Each(t["seed_extra_templates"], e => new HomeRules.Essence(Item(e.GetValueOrDefault("item_tid")), Num(e, "time_reduce_ratio"), Num(e, "extra_res_ratio")));
+        var plans = Each(t["prefab_limit_templates"], p => new HomeRules.PlanLimit(Int(p, "object_limit"), Int(p, "render_cost")));
+        var objects = Each(t["home_objects"], o => new HomeRules.Object(Int(o, "own_limit"), Int(o, "render_cost"), Int(o, "point"), o.GetValueOrDefault("scalable") is true, Num(o, "min_scale"), Num(o, "max_scale"), Num(o, "ori_scale"),
+            o.GetValueOrDefault("can_white") is true, o.GetValueOrDefault("can_prefab") is true, Str(o, "interact_script"), Int(o, "interact_buff"), Item(o.GetValueOrDefault("item_tid"))));
+        var recipes = Each(t["home_recipe_templates"], r => new HomeRules.Recipe(Int(r, "object_id"), Int(r, "object_num"), Int(r, "cost_money"), Twelve(Sub(r, "cost_res")), Pairs(Sub(r, "cost_extra"), 1L, 2L), Pairs(Sub(r, "cost_mat"), "mid", "count"),
+            Int(r, "cost_activity"), [Int(r, "req_lv_1"), Int(r, "req_lv_2"), Int(r, "req_lv_3"), Int(r, "req_lv_4")], Int(r, "chant_time")));
+        var lessons = Each(t["home_recipe_learn_templates"], l => new HomeRules.Lesson(Int(l, "cost_money"), Pairs(Sub(l, "cost_extra"), 1L, 2L), Int(l, "home_lv"), Int(l, "learn_type"), Ints(Sub(l, "recipe")), Item(l.GetValueOrDefault("item_tid"))));
+        var seats = new SortedDictionary<int, int>(t["model_binds_home"].Keys.OfType<long>().GroupBy(k => (int)(k & 0xFFFFFFFF)).ToDictionary(g => g.Key, g => (int)(g.Max() >> 32) + 1));
+
+        var stands = new List<HomeRules.Stand>();
+        void Put(int map, int island, int tid, double x, double y, double z, double face)
+        {
+            if (Sub(t["new_npcs"], (long)tid) is not { } npc) return;
+            var fields = NpcFields.Where(npc.ContainsKey).ToDictionary(f => f, f => JsonSerializer.SerializeToElement(npc[f]));
+            fields["tid"] = JsonSerializer.SerializeToElement(tid);
+            float height = from.GroundOf(map)?.At((float)x, (float)y) is { } g && Math.Abs(g[2] - z) < 200 ? g[2] : (float)z;
+            stands.Add(new(map, island, tid, [(float)x, (float)y, height, (float)((face % 360 + 360) % 360)], fields));
+        }
+        for (int island = 1; island <= HomeRules.Islands; island++)
+            foreach (var (tid, x, y, z, turn) in HomeRules.Spots)
+                if (HomeRules.OnIsland(island, x, y, z) is var at) Put(HomeRules.Map, island, tid, at.X, at.Y, at.Z, at.Face + turn);
+        foreach (var (station, tid, ahead, side) in HomeRules.Gates)
+            if (from.Stations.TryGetValue(station, out var s))
+            {
+                double a = s.Face * Math.PI / 180;
+                Put(s.Map, 0, tid, s.X + ahead * Math.Cos(a) - side * Math.Sin(a), s.Y + ahead * Math.Sin(a) + side * Math.Cos(a), s.Z, s.Face + 180);
+            }
+        Program.Log($"{objects.Count} pieces of furniture, {recipes.Count} recipes for them, {lessons.Count} to learn");
+        Write("homes.json", new HomeRules.File(levels, facilities, lands, seeds, essences, plans, objects, recipes, lessons, seats, [.. stands]), true);
     }
 
     static void WriteGuilds(Source from)

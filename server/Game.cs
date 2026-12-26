@@ -70,11 +70,14 @@ sealed partial class Game
             (pid, guild, name) => { var frame = World.Guild(pid, guild, name); lock (_world) foreach (var o in Viewers(pid)) o.Post(World.SyncUpdate, frame); });
         foreach (var (map, here) in Quests.Enemies) foreach (var npc in here) _fight.Add(npc, map);
         _fight.Returned += e => { foreach (var o in OnScene(e.Scene)) Present(o, e); };
+        _homes = new(_store);
         OldSaves.Import(dataDir, _store);
         _lastPid = Math.Max(1000, _store.LastId());
         foreach (var name in _store.Names()) CountName(name, 1);
     }
 
+    readonly Homes _homes;
+    internal Homes HomesForTest => _homes;
     readonly Fight _fight;
     readonly Teams _teams;
     readonly Trades _trades;
@@ -133,6 +136,7 @@ sealed partial class Game
         or 554 or 37 or 450 or 534 or 56 or 433 or 470 or 20 or 539 or 55 or 340 or 119 or 36 or 60 or 133 or 288 or 75 or 155 // guilds
         or AuctionHouse.Search or AuctionHouse.MySales or AuctionHouse.MyBids or AuctionHouse.PlaceBid or AuctionHouse.Buyout or AuctionHouse.Put or AuctionHouse.Cancel or AuctionHouse.Market
         or MakeRecipe or CookRecipe or StudyRecipe or RefineMaterial or ExtractFromSlot or ExtractByItem or CookIngredients
+        or BuyHome or BuyFreeHome or MoveHome or ReturnHome or HomesOfPlanet or SavePlan or LoadPlan or KeepPrefab
         or 167; // mounts
 
     async Task Dispatch(Connection c, int msg, object?[] a, CancellationToken stop)
@@ -156,6 +160,7 @@ sealed partial class Game
             await GuildMessage(c, msg, a, stop) ||
             await AuctionMessage(c, msg, a, stop) ||
             await CraftMessage(c, msg, a, stop) ||
+            await HomeMessage(c, msg, a, stop) ||
             await ChatMessage(c, msg, a, stop);
         if (!handled) c.Log($"Message {msg} is not answered yet");
     }

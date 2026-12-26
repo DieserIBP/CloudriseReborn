@@ -42,6 +42,8 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public Place Place = Place.Birth;
     public Place? Outside;          // where a player on a copy of a map came from, and gets back to
     public Instance? Guest;         // the copy an administrator visits without belonging to it
+    public readonly Game.HomeVisit Visit = new();
+    public long OwnNumber;          // the number of the account the client knows, it finds its own home by it
     public long? StrangerSince;     // since when the player does not belong to its copy any more
     public bool InWorld; // false while a map is loading: positions sent then belong to the old map
     readonly HashSet<long> _visible = []; // ids of all actors the client knows, the player included
@@ -286,6 +288,7 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
             throw new Refused($"Login from {from} refused: ticket invalid, expired or already used");
         }
         (Account, Admin) = (account, admin);
+        OwnNumber = a.ElementAtOrDefault(3) is long own ? own : 0;
         Log($"Login: account {Account}, group {Pickle.Dump(a.ElementAtOrDefault(4))}, Client {Pickle.Dump(a.ElementAtOrDefault(5))}, language {Pickle.Dump(a.ElementAtOrDefault(9))}");
         _authed = true;
         await SendFrame(0, "ok"u8.ToArray(), stop);
