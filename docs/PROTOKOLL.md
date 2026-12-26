@@ -677,10 +677,15 @@ sobald das Rezept `npc_restriction` hat. Rohstoffe nennt `items.pocket_material`
 | 11 | Client | Kennung des Herds beim Ansprechen |
 | 400 | Server | Kennung des Herds, öffnet das Kochfenster |
 | 525 | Client | Liste aus `{tid, number}`. Der Client fügt am Ende den Brennstoff (16837324) hinzu. |
+| 88 | Client | Gelerntes Rezept aus `recipe` (Klasse 10) für eine Portion |
 | 88 | Server | Nummer des Ergebnisses in `cook_recipe`, optionaler Titel (der Client nimmt sonst den Namen aus der Tabelle) |
+| 717 | Server | Gelerntes Rezept, Anzahl der Portionen insgesamt, nächste erlaubte Zeit |
+| 519 | Server | 7, Rezept, Dauer in ms, Text, false, false, false. Beginnt das Kochen eines gelernten Rezepts. |
+| 544 | Server | Erfolg (Bool), 7, Rezept, false. Beendet die Portion. Bei gewünschter größerer Menge fragt der Client danach die nächste Portion an. |
 
 Der Server vergleicht die Zutaten mit `element_1` bis `element_4`. Diese Felder enthalten entweder eine Gegenstandsnummer oder eine Kategorie aus `items.cook_material_category`.
 Er prüft die Entfernung zum Herd (500 Einheiten), Besitz von Zutaten und Brennstoff, Silber und Platz in der Tasche. Fertige Gerichte kommen als gewöhnliche Gegenstände in die Tasche.
+Gelernte Rezepte verwenden ihre festen Kosten aus `recipe` statt der freien Zutatenkombination. Nach der Prüfung am Herd werden Rezeptfortschritt und Tasche zusammen gespeichert.
 
 ### Gesehen, Bedeutung offen
 

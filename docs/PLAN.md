@@ -163,7 +163,8 @@ Gebaut in `Loot.cs` und `Game.Loot.cs`, Stand in `STAND.md`, Tabellen und Nachri
 
 - Gebaut: `Crafting.cs`, `Game.Crafting.cs`, Nachrichten in `docs/PROTOKOLL.md`. Sammeln, Umwandeln, Veredeln, Lernen (Lehrer, Rolle, Quest) und Herstellen aller 340 angezeigten Rezepte aus `recipe`. Am Client noch nicht gesehen.
 - Gebaut: freie Zutatenkombinationen im Kochfenster (`cook_recipe`, Nachricht 525), ein Herd neben den Handwerksstationen und Prüfung von Zutaten, Brennstoff und Platz vor und nach dem Ladebalken. Gemüseeintopf am echten Client hergestellt.
-- Offen: Zusatzwerte beim Kochen (`cook_pool`), gelernte Kochrezepte (88 vom Client), Farbstoffe (18), Berufsstufen und Erfahrung (`craft_exp`, `master_exp`, `first_craft_exp`, Eigenschaft 405, Fenster `Life`), davon hängt die Größe der Materialtasche ab, sowie `upgrade` und kritische Ergebnisse. Prüfstand am echten Client in `docs/STAND.md`.
+- Gebaut: gelernte Kochrezepte (88 vom Client), der vorhandene Rezeptstand speichert auch die hergestellten Portionen. Der Client fragt Folgeportionen einzeln an.
+- Offen: Bezugsquellen für Rezeptrollen und Zutaten, Zusatzwerte beim Kochen (`cook_pool`), Farbstoffe (18), Berufsstufen und Erfahrung (`craft_exp`, `master_exp`, `first_craft_exp`, Eigenschaft 405, Fenster `Life`), davon hängt die Größe der Materialtasche ab, sowie `upgrade` und kritische Ergebnisse. Prüfstand am echten Client in `docs/STAND.md`.
 
 Ausgangspunkte:
 
