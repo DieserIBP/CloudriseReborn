@@ -124,6 +124,9 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
 
     public bool Has(long owner, int tid) => _all.TryGetValue(owner, out var list) && list.Any(b => b.Tid == tid && (b.Time == 0 || b.Ends > Now));
 
+    /// <summary>The condition of an effect: nobody who has the buff, below 0 only those who have it.</summary>
+    public bool Allows(long owner, int unless) => unless == 0 || Has(owner, Math.Abs(unless)) == unless < 0;
+
     /// <summary>What passives change, for as long as the player is in the world.</summary>
     public readonly Dictionary<long, Combat.Change[]> Always = [];
 

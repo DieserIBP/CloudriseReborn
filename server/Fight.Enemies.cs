@@ -87,8 +87,8 @@ sealed partial class Fight
             var (shape, a, b, most) = hit is null ? (give!.Shape, give.A, give.B, give.Max) : (hit.Shape, hit.A, hit.B, hit.Max);
             foreach (long pid in Struck(e, target, attack.Kind == "ranged" && shape == 2 ? aim : at, attack.Reach, shape, a, b, most))
             {
-                if (hit is not null && (hit.Unless == 0 || !Buffs.Has(pid, hit.Unless))) Hurt(pid, e.Npc.Uid, Stats.EnemyBlow(e.Npc.Level) * Buffs.AttackOf(e.Npc.Uid) * attack.Strength * hit.Ratio, hit.Pure, attack.Skill, hit.Id, false, fell);
-                if (give is { Enemies: true } && !_fallen.ContainsKey(pid) && (give.Unless == 0 || !Buffs.Has(pid, give.Unless))) Bless(pid, e.Npc.Uid, give.Buffs);
+                if (hit is not null && Buffs.Allows(pid, hit.Unless)) Hurt(pid, e.Npc.Uid, Stats.EnemyBlow(e.Npc.Level) * Buffs.AttackOf(e.Npc.Uid) * attack.Strength * hit.Ratio, hit.Pure, attack.Skill, hit.Id, false, fell);
+                if (give is { Enemies: true } && !_fallen.ContainsKey(pid) && Buffs.Allows(pid, give.Unless)) Bless(pid, e.Npc.Uid, give.Buffs);
             }
         }
         foreach (var (pid, death) in fell) playerDied(pid, death, true);

@@ -18,6 +18,11 @@ sealed partial class Game
                 // Jumps and dashes get no answer, so only this line shows whether the client really used one. Administrators only, others would flood the log.
                 if (c.Admin) c.Log($"← Skill {cast.Skill}, {p.Length} bytes: {Convert.ToHexString(p)}");
                 if (!KnowsSkill(c, cast.Skill)) break;
+                if (!Allowed(c, c.Resources?.Affords(c.Perks.Costs(cast.Skill)) != false, $"not enough qi or points for skill {cast.Skill}"))
+                {
+                    await c.SendFrame(World.SyncUpdate, World.Resource(me, c.Resources!), stop); // it counts from what is really there
+                    break;
+                }
                 if (Travel.Face(p) is { } look) c.Place = c.Place with { Face = look };
                 if (_cooldowns.Use(me, cast.Skill, c.Perks) is { } refusal)
                 {

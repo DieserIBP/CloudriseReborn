@@ -278,7 +278,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
                 return;
             }
             foreach (long o in give.Self ? [pid] : Friends(pid, now, cast, give.Shape, give.A, give.Max))
-                if (give.Unless == 0 || !Buffs.Has(o, give.Unless)) Bless(o, pid, give.Buffs);
+                if (Buffs.Allows(o, give.Unless)) Bless(o, pid, give.Buffs);
         }
     }
 
@@ -373,7 +373,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         var near = new List<(double Way, Enemy Enemy)>();
         foreach (var e in _enemies.Values)
         {
-            if (e.Scene != at.Scene || e.Dead || hit.Unless != 0 && Buffs.Has(e.Npc.Uid, hit.Unless)) continue;
+            if (e.Scene != at.Scene || e.Dead || !Buffs.Allows(e.Npc.Uid, hit.Unless)) continue;
             double dx = e.Npc.X - at.X, dy = e.Npc.Y - at.Y, way = Math.Sqrt(dx * dx + dy * dy);
             if (Math.Abs(e.Npc.Z - at.Z) > 500) continue;
             // Without a target it is the one in front.

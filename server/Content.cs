@@ -768,8 +768,8 @@ static partial class Content
         var buffs = new SortedDictionary<int, Combat.Buff>();
         // In the parameters numbers are sometimes written as text.
         static int Whole(Table? p, long n) => p?.GetValueOrDefault(n) switch { string s => int.TryParse(s, out int i) ? i : 0, _ => (int)Num(p, n) };
-        // Condition 6: only those who do not have the buff yet. The others are not evaluated.
-        static int Unless(Table e) => Int(e, "condition_type1") == 6 ? Whole(Sub(e, "condition_params1"), 1) : 0;
+        // Condition 6: only those who do not have the buff yet. 2: only those who have it, written as a negative number. The others are not evaluated.
+        static int Unless(Table e) => Whole(Sub(e, "condition_params1"), 1) * Int(e, "condition_type1") switch { 6 => 1, 2 => -1, _ => 0 };
         // What an effect adds: 2 gives a buff
         Combat.Given[] Added(Table e)
         {
@@ -829,7 +829,7 @@ static partial class Content
             if (gain.Count > 0) gains[id] = [.. gain];
             var give = new List<Combat.Give>();
             foreach (var (n, v) in Sub(s, "ie_id") ?? [])
-                if (v is long effect && Sub(t["instant_effect"], effect) is { } e && Int(e, "condition_type1") is 0 or 6)
+                if (v is long effect && Sub(t["instant_effect"], effect) is { } e && Int(e, "condition_type1") is 0 or 2 or 6)
                 {
                     var given = Added(e);
                     // Many buffs of enemies only do something in a script of the original server. Players would see a sign without a meaning.
