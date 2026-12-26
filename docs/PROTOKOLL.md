@@ -228,8 +228,8 @@ Bestätigt sind 399, 12, 611, 96, 35, 395, 258, 502 und 127, der Rest ist gelese
 ### Beute
 
 Die Tabellen des Clients nennen Beute nur für 270 Gegner (vor allem Bosse): `item_source.scene_source` („Karte*Schwierigkeit:npc_id={…}“) und
-`catalog_drops` (`difficulty`, `npc_id`, `tidlist` als „Art_Nummer“) decken dieselben NPCs ab. Der Server nimmt `scene_source` und je Gegner die
-niedrigste Schwierigkeit, weil er keine Schwierigkeiten kennt. Von den 675 Arten von Gegnern, die heute stehen, haben 19 eine solche Liste.
+`catalog_drops` (`difficulty`, `npc_id`, `tidlist` als „Art_Nummer“) decken dieselben NPCs ab. Der Server nimmt `scene_source`. Die Nummern dort sind
+die Schwierigkeiten aus `dungeons.difficulty`. In einem Dungeon gilt die Liste seiner Schwierigkeit, sonst die nächstleichtere, außerhalb die leichteste. Von den 675 Arten von Gegnern, die heute stehen, haben 19 eine solche Liste.
 Wie oft und wie viel fällt, steht nicht im Client. Unsere Regeln: `server/Loot.cs`, `data/loot.json`.
 
 | Nummer | Richtung | Zweck |

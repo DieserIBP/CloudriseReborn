@@ -55,6 +55,12 @@ sealed class Instances
         }
     }
 
+    /// <summary>The difficulty of the copy with this number, 0 for a map that is not a copy.</summary>
+    public int DifficultyOf(int scene)
+    {
+        lock (_lock) return _all.GetValueOrDefault(scene)?.Difficulty ?? 0;
+    }
+
     public bool Close(Instance copy)
     {
         lock (_lock) { copy.Closed = true; return _all.Remove(copy.Uid); }

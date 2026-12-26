@@ -77,6 +77,7 @@
   Umbau an einer Kopie der echten Datenbank geprüft. **Am Client ist noch nichts davon gesehen.** Zuerst prüfen: steht der Bote („信使“, neben den Händlern) auf der Karte, öffnet er das Fenster, lassen sich Gegenstände hineinlegen, verschwinden sie nach dem Senden, zeigt der Brief Gegenstände und Restzeit, geht „alles nehmen“.
 - Beute (`Loot.cs`, `Game.Loot.cs`): Gegner mit Liste im Client geben einen Gegenstand daraus, alle anderen einen Heiltrank passend zur Stufe. Er liegt sofort in der Tasche. Eine Gruppe würfelt einmal je Gegner, ein Mitglied bekommt den Fund, die anderen sollen die Zeile des Clients dazu sehen (489). Bei voller Tasche wartet die Beute, höchstens 20 Stapel, der Rest ist weg. **Am Client offen:** kommt der Gegenstand an, erscheint die Zeile beim Mitspieler ohne Fehler in `gujianol.log`, erscheinen die Hinweise zur vollen Tasche.
   Zum Testen in `data/loot.json` bei `common` die Chance auf 100 setzen und Gegner ab Stufe 5 besiegen. 
+- Beute je Schwierigkeit: Ein Boss im Dungeon gibt aus der Liste der gewählten Schwierigkeit. Am Client offen. Zum Testen denselben Boss in zwei Schwierigkeiten besiegen.
 - Würfeln und Zuteilen in der Gruppe (`Drops.cs`): Stellt der Leiter „Bedarf“ oder „Leiter verteilt“ ein, warten Funde ab der gewählten Güte auf die Entscheidung. Bedarf schlägt Gier, wer passt, bekommt nichts, antwortet niemand oder teilt der Leiter nicht zu, bekommt den Fund ein Mitglied, das ihn benutzen kann (unsere Regel).
   Offene Würfe stehen nur im Speicher, ein Neustart verwirft sie. **Am Client offen:** erscheinen Würfel- und Zuteilfenster, stimmen Zeitbalken und Namen, stehen die Chatzeilen, gehen die Fenster zu, stimmt die Güte-Einstellung. Zum Testen mit zwei Clients in einer Gruppe: im Gruppenfenster „Bedarf“ und Güte Grau wählen, in `data/loot.json` `common` auf 100, Gegner ab Stufe 5 besiegen. Fehler in `gujianol.log` mit „drop“ notieren.
 - Freunde und Ignorierte (`Friends.cs`, `Game.Friends.cs`, Datenbankversion 7, Nachrichten in `docs/PROTOKOLL.md`): suchen, anfragen, annehmen, ablehnen, entfernen, online und abgemeldet, auch bei Abgemeldeten und nach einem Neustart. Ignorierte kommen
@@ -224,7 +225,7 @@
 - Shop, Umbau auf Konten: Ausgaben zählen zuerst gegen das Startguthaben, was darüber lag, gilt als verdient. Der Preis alter Mounts war nicht gespeichert, er wird aus den fehlenden Münzen geschlossen.
 - Shop: Preise 300, 600 und 1000 Münzen nach Qualität, 5 Münzen je Quest, Auswahl der Beispielwaren (die neuesten Stücke, die der Client selbst als Shopware führt)
 - Geld: 500 Silber je Quest, 20 je Gegner.
-- Beute: 30 % für Gegner mit Liste im Client, 10 % für alle anderen, je ein Stück. Dass gewöhnliche Gegner Heiltränke (Klasse 3, bis Qualität 3) geben, ist ganz unsere Regel. Von mehreren Schwierigkeiten zählt die niedrigste.
+- Beute: 30 % für Gegner mit Liste im Client, 10 % für alle anderen, je ein Stück. Dass gewöhnliche Gegner Heiltränke (Klasse 3, bis Qualität 3) geben, ist ganz unsere Regel. Fehlt einer Schwierigkeit die Liste, gilt die nächstleichtere.
 - Geforderte Mengen: immer 1, auch bei Gegnern
 - Erfahrung (`server/Levels.cs`): 3 Quests oder 25 Gegner der eigenen Stufe füllen eine Stufe. Laut Selbsttest reichen die Quests damit für 58 der 72
   Aufstiege (zwei Klassen haben deutlich weniger oder andere Quests), den Rest müssen Kämpfe bringen. Höhere Quests und Gegner zählen wie solche der eigenen Stufe.
@@ -245,7 +246,7 @@ Der Server heißt CloudriseReborn (seit 25.12.2026, Repository `RunZoR/Cloudrise
 
 ## Bekannte Fehler und Lücken
 
-- Dungeons: Verhalten und Stärke der Bosse (C5), gewöhnliche Gegner, Beute je Schwierigkeit, Gruppensuche, Begleiter und Sperrzeiten fehlen. Bosse ohne Platz im Client fehlen. Kein Eingang bekannt: 1007, 1008, 1013, 1014, 1016, 1017, 1026, 1029, 1064 (nur `!dungeon N D`).
+- Dungeons: Verhalten und Stärke der Bosse (C5), gewöhnliche Gegner, Gruppensuche, Begleiter und Sperrzeiten fehlen. Bosse ohne Platz im Client fehlen. Kein Eingang bekannt: 1007, 1008, 1013, 1014, 1016, 1017, 1026, 1029, 1064 (nur `!dungeon N D`).
 - Gilden: ein Teil der Fähigkeiten und Aufgaben (oben), Protokoll, Reparaturkasse, Umbenennen, Lager (camp), Absetzen des Leiters, Gildenland, Boss und Krieg fehlen. Der Server beantwortet diese Nachrichten nicht.
 - Auktionshaus: keine Zeitkarten. Briefe des Hauses sind englisch. Die Suche geht alle Angebote durch und ist für sehr viele Angebote nicht gebaut.
 - Freunde: Notizen (553), Gruppen (463, 280, 480, 25), Stimmung (458), Vorschläge (531), Freundschaftspunkte, der eigene Chat unter Freunden (169) sowie Meister und Schüler fehlen. Der Server beantwortet diese Nachrichten nicht.

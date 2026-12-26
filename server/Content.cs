@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static class Content
 {
-    public const int Version = 47; // raise it when the exported files change, then they are created again
+    public const int Version = 48; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
@@ -567,7 +567,7 @@ static class Content
             if (money != 0 || heal != 0 || gives.Length > 0 || mount != 0) uses[tid] = new(Int(i, "consume_count"), money, heal, gives, mount);
         }
         var rewards = new SortedDictionary<int, SortedSet<int>>();
-        // The client lists the loot of an enemy for every difficulty of its map. The server knows no difficulties yet: it takes the lowest one.
+        // The client lists the loot of an enemy for every difficulty of its map, with the numbers its dungeons use.
         var listed = new SortedDictionary<(int Map, int Npc), SortedDictionary<int, SortedSet<int>>>();
         var common = new SortedSet<int>();
         foreach (var s in t["item_source"].Values.OfType<Table>())
@@ -590,7 +590,7 @@ static class Content
         // Our own rule for enemies the client lists nothing for: the ordinary healing potions (class 3, up to quality 3).
         foreach (var i in t["items"].Values.OfType<Table>())
             if (Int(i, "tid") is var potion && uses.GetValueOrDefault(potion) is { Heal: > 0 } && Int(i, "klass") == 3 && Int(i, "quality") <= 3) common.Add(potion);
-        var drops = listed.GroupBy(l => l.Key.Map).ToDictionary(m => m.Key, m => m.ToDictionary(l => l.Key.Npc, l => l.Value.First().Value));
+        var drops = listed.GroupBy(l => l.Key.Map).ToDictionary(m => m.Key, m => m.ToDictionary(l => l.Key.Npc, l => l.Value));
         Program.Log($"{items.Count} items, {rewards.Count} quests with rewards, drops for {listed.Count} enemies, {common.Count} common items");
         return new { items, uses, rewards, drops, common };
     }

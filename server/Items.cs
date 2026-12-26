@@ -16,7 +16,7 @@ static class Items
     /// <summary>What using an item does. Consume is how many are used up.</summary>
     public sealed record Use(int Consume, long Money, int Heal, int[][] Gives, int Mount = 0);
 
-    sealed record File(Dictionary<int, int[]> Items, Dictionary<int, Use> Uses, Dictionary<int, int[]> Rewards, Dictionary<int, Dictionary<int, int[]>> Drops, int[] Common);
+    sealed record File(Dictionary<int, int[]> Items, Dictionary<int, Use> Uses, Dictionary<int, int[]> Rewards, Dictionary<int, Dictionary<int, SortedDictionary<int, int[]>>> Drops, int[] Common);
 
     static readonly Dictionary<int, Template> All;
     static readonly File Data;
@@ -46,8 +46,16 @@ static class Items
     public static long QuestMoney => Config.Now.Money(500);
     public static long EnemyMoney => Config.Now.Money(20);
 
-    /// <summary>What the client lists for this enemy on this map.</summary>
-    public static int[] LootOf(int map, int enemy) => Data.Drops.GetValueOrDefault(map)?.GetValueOrDefault(enemy) ?? [];
+    /// <summary>
+    /// What the client lists for this enemy on this map at this difficulty of a dungeon. If it has no list for that one, the
+    /// nearest easier one counts, else the easiest. Outside of dungeons (difficulty 0) that is the easiest.
+    /// </summary>
+    public static int[] LootOf(int map, int enemy, int difficulty = 0)
+    {
+        if (Data.Drops.GetValueOrDefault(map)?.GetValueOrDefault(enemy) is not { Count: > 0 } lists) return [];
+        int best = lists.Keys.LastOrDefault(k => k <= difficulty, lists.Keys.First());
+        return lists[best];
+    }
 
     /// <summary>The healing potions for an enemy of this level: the best ones it reaches.</summary>
     public static int[] CommonLoot(int level)

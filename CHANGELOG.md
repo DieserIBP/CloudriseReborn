@@ -4,6 +4,8 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- Improved: **Dungeon loot by difficulty.** Bosses now drop from the list of the difficulty you chose.
+  Where the game lists nothing for a difficulty, the next easier list counts. The game data is read once more on the next start. Tested with the self-test only.
 - New: **Loot rolls and leader assignment.** Groups can roll "need or greed" for good finds, or the leader hands them out.
   The leader picks the mode and the quality in the group window; with everybody for themselves nothing changes. Who does not answer in time passes,
   and an unassigned find goes to somebody who can use it. `rollSeconds` and `assignSeconds` in `data/loot.json` set the times. Read from the client's scripts, tested with the self-test only.
