@@ -5,9 +5,11 @@ sealed partial class Game
 {
     // From the client
     const int AskRecipes = 16, AskMaterials = 137, MakeRecipe = 38, StudyRecipe = 481, RefineMaterial = 469, ExtractFromSlot = 519, ExtractByItem = 329, CookIngredients = 525;
+    const int CookRecipe = 88;
     // To the client. 519 means something else in this direction.
     const int Recipes = 150, RecipeLearned = 447, RecipeMade = 565, CraftFailed = 290, OpenStudy = 159, OpenCraft = 468,
-        MaterialList = 673, MaterialChanged = 554, CastStart = 519, CastStop = 544, OpenCooking = 400, DishCooked = 88;
+        MaterialList = 673, MaterialChanged = 554, CastStart = 519, CastStop = 544, OpenCooking = 400, DishCooked = 88, CookRecipeMade = 717;
+    const int CookingCast = 7;
 
     const double StationReach = 800, CastDrift = 150; // the client looks for the table within 5 metres
     /// <summary>The self-test does not want to wait for the cast bars.</summary>
@@ -18,7 +20,7 @@ sealed partial class Game
 
     async Task<bool> CraftMessage(Connection c, int msg, object?[] a, CancellationToken stop)
     {
-        if (msg is not (AskRecipes or AskMaterials or MakeRecipe or StudyRecipe or RefineMaterial or ExtractFromSlot or ExtractByItem or CookIngredients)) return false;
+        if (msg is not (AskRecipes or AskMaterials or MakeRecipe or StudyRecipe or RefineMaterial or ExtractFromSlot or ExtractByItem or CookIngredients or CookRecipe)) return false;
         if (c.Selected is null || c.Items is not { } bag || !Holds(c)) return true;
         var craft = Craft(c);
         switch (msg)
@@ -42,41 +44,24 @@ sealed partial class Game
                 }
                 await c.Send(stop, RecipeLearned, id);
                 break;
-            case MakeRecipe when c.InWorld && At(a, 0) is { } id:
-            {
-                var recipe = Crafting.Of((int)id);
-                string? refused = recipe is null ? "there is no such recipe" : craft.CannotMake((int)id, bag, Seconds)
-                    ?? (recipe.Station != 0 && !AtStation(c, recipe.Station) ? "no crafting table nearby" : null);
-                if (refused is not null) { await Failed(c, id, refused, stop); break; }
-                await Cast(c, recipe!.Chant, "Crafting", async () =>
-                {
-                    if (recipe.Station != 0 && !AtStation(c, recipe.Station) || c.Items is not { } now || !Holds(c)) { await Failed(c, id, "no crafting table nearby", CancellationToken.None); return; }
-                    using (_store.Together())
-                    {
-                        if (!craft.Make((int)id, now, Seconds)) { await Failed(c, id, craft.CannotMake((int)id, now, Seconds) ?? "not possible", CancellationToken.None); return; }
-                        Store(c, IStorage.CraftKey, craft.Save());
-                        await ItemNews(c, CancellationToken.None);
-                    }
-                    await Materials(c, recipe.Materials.Select(m => m.Id), CancellationToken.None);
-                    var known = craft.Learned[(int)id];
-                    await c.Send(CancellationToken.None, RecipeMade, id, known.Crafted, known.Next);
-                }, stop);
+            case MakeRecipe or CookRecipe when c.InWorld && At(a, 0) is > 0 and <= int.MaxValue and var id:
+                await ProduceRecipe(c, craft, bag, (int)id, msg == CookRecipe, stop);
                 break;
-            }
             case RefineMaterial when c.InWorld && At(a, 0) is { } material && At(a, 1) is { } times:
             {
                 if (craft.CannotRefine((int)material, (int)times, bag) is { } not) { c.Log($"Material {material} cannot be refined: {not}"); break; }
                 var m = Crafting.MaterialOf((int)material)!;
                 await Cast(c, m.Chant, "Refining", async () =>
                 {
-                    if (c.Items is not { } now || !Holds(c)) return;
+                    if (c.Items is not { } now || !Holds(c)) return false;
                     using (_store.Together())
                     {
-                        if (!craft.Refine((int)material, (int)times, now)) return;
+                        if (!craft.Refine((int)material, (int)times, now)) return false;
                         Store(c, IStorage.CraftKey, craft.Save());
                         await ItemNews(c, CancellationToken.None);
                     }
                     await Materials(c, m.Materials.Select(n => n.Id).Append((int)material), CancellationToken.None);
+                    return true;
                 }, stop);
                 break;
             }
@@ -92,6 +77,42 @@ sealed partial class Game
                 break;
         }
         return true;
+    }
+
+    async Task ProduceRecipe(Connection c, Crafting.State craft, Bag bag, int id, bool cooking, CancellationToken stop)
+    {
+        if (Crafting.Of(id) is not { } recipe || recipe.Cooking != cooking)
+        {
+            await Failed(c, id, "there is no such recipe for this station", stop);
+            return;
+        }
+        string stationError = cooking ? "no kitchen nearby" : "no crafting table nearby";
+        bool AtRequiredStation() => cooking ? AtKitchen(c) : recipe.Station == 0 || AtStation(c, recipe.Station);
+        string? refused = craft.CannotMake(id, bag, Seconds) ?? (AtRequiredStation() ? null : stationError);
+        if (refused is not null) { await Failed(c, id, refused, stop); return; }
+
+        await Cast(c, recipe.Chant, cooking ? "Cooking" : "Crafting", async () =>
+        {
+            if (!AtRequiredStation() || c.Items is not { } now || !Holds(c))
+            {
+                await Failed(c, id, stationError, CancellationToken.None);
+                return false;
+            }
+            using (_store.Together())
+            {
+                if (!craft.Make(id, now, Seconds))
+                {
+                    await Failed(c, id, craft.CannotMake(id, now, Seconds) ?? "not possible", CancellationToken.None);
+                    return false;
+                }
+                Store(c, IStorage.CraftKey, craft.Save());
+                await ItemNews(c, CancellationToken.None);
+            }
+            await Materials(c, recipe.Materials.Select(m => m.Id), CancellationToken.None);
+            var known = craft.Learned[id];
+            await c.Send(CancellationToken.None, cooking ? CookRecipeMade : RecipeMade, id, known.Crafted, known.Next);
+            return true;
+        }, stop, cooking ? id : 0);
     }
 
     async Task Extract(Connection c, Crafting.State craft, int item, int count, (int, int)? stack, CancellationToken stop)
@@ -144,11 +165,12 @@ sealed partial class Game
 
         await Cast(c, dish.Chant, "Cooking", async () =>
         {
-            if (!AtKitchen(c) || c.Items is not { } now || !Holds(c)) return;
-            if (Cooking.CannotCook(dish, ingredients, now) is { } refused) { await Tell(c, refused, CancellationToken.None); return; }
+            if (!AtKitchen(c) || c.Items is not { } now || !Holds(c)) return false;
+            if (Cooking.CannotCook(dish, ingredients, now) is { } refused) { await Tell(c, refused, CancellationToken.None); return false; }
             Cooking.Finish(dish, ingredients, now);
             await ItemNews(c, CancellationToken.None);
             await c.Send(CancellationToken.None, DishCooked, dish.Id);
+            return true;
         }, stop);
     }
 
@@ -156,14 +178,14 @@ sealed partial class Game
     /// Something that takes a while, with the cast bar of the client. One at a time. It is called off if the player walks away,
     /// falls or leaves the map, then nothing is taken and nothing is given.
     /// </summary>
-    async Task Cast(Connection c, int time, string text, Func<Task> then, CancellationToken stop)
+    async Task Cast(Connection c, int time, string text, Func<Task<bool>> then, CancellationToken stop, int cookingRecipe = 0)
     {
         if (c.Casting is not null) { c.Log("Something else is still being done"); return; }
         var token = c.Casting = new object();
         var from = c.Place;
         var character = c.Selected;
         time = (int)(Math.Clamp(time, 0, 600_000) * CastScale);
-        if (time > 0) await c.Send(stop, CastStart, 0, 0, time, text, false, false, false);
+        if (time > 0) await c.Send(stop, CastStart, cookingRecipe > 0 ? CookingCast : 0, cookingRecipe, time, text, false, false, false);
         async Task Finish()
         {
             if (time > 0) await Task.Delay(time);
@@ -172,10 +194,12 @@ sealed partial class Game
             {
                 if (c.Casting != token) return;
                 c.Casting = null;
-                if (time > 0) await c.Send(CancellationToken.None, CastStop, 0);
+                if (time > 0 && cookingRecipe == 0) await c.Send(CancellationToken.None, CastStop, 0);
+                bool made = false;
                 if (c.InWorld && c.Selected == character && c.Place.Scene == from.Scene && _fight.DeathOf(Pid(character!)) is null
-                    && Math.Pow(c.Place.X - from.X, 2) + Math.Pow(c.Place.Y - from.Y, 2) <= CastDrift * CastDrift) await then();
+                    && Math.Pow(c.Place.X - from.X, 2) + Math.Pow(c.Place.Y - from.Y, 2) <= CastDrift * CastDrift) made = await then();
                 else c.Log($"{text} was called off");
+                if (cookingRecipe > 0) await c.Send(CancellationToken.None, CastStop, made, CookingCast, cookingRecipe, false);
             }
             catch (Exception e) { c.Log($"{text} failed: {e.Message}"); }
             finally { c.Gate.Release(); }
@@ -205,11 +229,12 @@ sealed partial class Game
         if (!bag.CanHold([new(item, amount)])) { await Tell(c, "Your bag is full.", stop); return true; }
         await Cast(c, (int)(rule.GatherSeconds * 1000), "Gathering", async () =>
         {
-            if (c.Items is not { } now || !Holds(c)) return;
-            if (!now.CanHold([new(item, amount)])) { await Tell(c, "Your bag is full.", CancellationToken.None); return; }
+            if (c.Items is not { } now || !Holds(c)) return false;
+            if (!now.CanHold([new(item, amount)])) { await Tell(c, "Your bag is full.", CancellationToken.None); return false; }
             _used[key] = Environment.TickCount64 + (long)(rule.RegrowSeconds * 1000);
             now.Give(item, amount);
             await ItemNews(c, CancellationToken.None);
+            return true;
         }, stop);
         return true;
     }
@@ -222,7 +247,7 @@ sealed partial class Game
         bool learned = false;
         using (_store.Together())
         {
-            if (craft.Learned.ContainsKey(id) || !bag.Consume(place, slot, 1))
+            if (craft.Learned.ContainsKey(id) || Crafting.Of(id) is { Cooking: true } && craft.CannotLearn(id, bag) is not null || !bag.Consume(place, slot, 1))
             {
                 c.Log($"Recipe {id} is learned already or the scroll cannot be used");
                 bag.Refuse(place, slot);

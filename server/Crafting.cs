@@ -14,7 +14,7 @@ static class Crafting
 
     /// <summary>Station is the NPC the player has to stand at, 0 for none. Level as the client counts it.</summary>
     public sealed record Recipe(int Money, int Chant, int Cd, int Station, Need[] Items, Need[] Materials, Need[] Products,
-        int[] Trainers, int[] Quests, int StudyMoney, Need[] StudyItems, int StudyLevel, int[] After, bool Reputation);
+        int[] Trainers, int[] Quests, int StudyMoney, Need[] StudyItems, int StudyLevel, int[] After, bool Reputation, bool Cooking);
 
     /// <summary>A pocket material. Items and Materials are what one of it is refined from, empty for the basic ones.</summary>
     public sealed record Material(int Capacity, int Chant, Need[] Items, Need[] Materials);

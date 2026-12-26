@@ -4,6 +4,8 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- New: **Learned cooking recipes.** Learn recipes from scrolls and use them at a kitchen.
+  The cook can choose a portion count, and the server checks each portion separately at the kitchen. Two portions from a learned recipe were tested in the game client.
 - New: **Cooking at a kitchen.** Combine ingredients and fuel at a kitchen to make dishes.
   The server checks the ingredients and bag space before cooking and again when it finishes.
   The vegetable stew worked in the game client. The self-test also waits for the friendship fixtures to be written and accepts rare gathering drops.

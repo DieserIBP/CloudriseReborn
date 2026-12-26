@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static class Content
 {
-    public const int Version = 48; // raise it when the exported files change, then they are created again
+    public const int Version = 49; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
@@ -164,20 +164,22 @@ static class Content
     static object CraftingContent(Source from)
     {
         var t = from.Tables;
-        static Crafting.Need[] Needs(Table? list, string id, string count) => list is null ? [] :
-            [.. list.OrderBy(e => e.Key.ToString()).Select(e => e.Value).OfType<Table>().Select(n => new Crafting.Need(Int(n, id), Int(n, count))).Where(n => n.Id > 0 && n.Count > 0)];
+        static Crafting.Need[] Needs(Table? list, string id, string count, bool cookingProducts = false) => list is null ? [] :
+            [.. list.OrderBy(e => e.Key.ToString()).Select(e => e.Value).OfType<Table>()
+                .Select(n => new Crafting.Need(Int(n, id), Int(n, count), cookingProducts && Int(n, "binding_status") == 2)).Where(n => n.Id > 0 && n.Count > 0)];
 
         var recipes = new SortedDictionary<int, Crafting.Recipe>();
         foreach (var r in t["recipe"].Values.OfType<Table>())
         {
-            var products = Needs(Sub(r, "products"), "tid", "count");
+            bool cooking = Int(r, "klass") == 10;
+            var products = Needs(Sub(r, "products"), "tid", "count", cooking);
             if (r.GetValueOrDefault("shown") is not true || products.Length == 0) continue;
             var source = Sub(r, "source");
             // A recipe that asks for a reputation cannot be learned: the server has none yet.
             recipes[Int(r, "id")] = new(Int(r, "money"), Int(r, "chant_time"), Int(r, "cd"), Int(r, "npc_restriction"),
                 Needs(Sub(r, "elements"), "tid", "count"), Needs(Sub(r, "materials"), "mid", "count"), products,
                 Ints(Sub(source, "npc")), Ints(Sub(source, "quest")), Int(r, "study_cost_money"), Needs(Sub(r, "study_cost_item"), "tid", "count"),
-                Int(r, "study_level_restriction"), Ints(Sub(r, "study_recipe_restriction")), Sub(r, "study_repute_restriction") is { Count: > 0 });
+                Int(r, "study_level_restriction"), Ints(Sub(r, "study_recipe_restriction")), Sub(r, "study_repute_restriction") is { Count: > 0 }, cooking);
         }
 
         var materials = new SortedDictionary<int, Crafting.Material>();
