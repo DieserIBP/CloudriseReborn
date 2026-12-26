@@ -30,6 +30,26 @@ sealed record Config
     public AuctionRules Auction { get; init; } = new();
     public GearRules Gear { get; init; } = new();
     public Professions Crafting { get; init; } = new();
+    public GuildRates Guild { get; init; } = new();
+
+    /// <summary>How fast guilds grow. The limit of a day is the client's own, it shows how much is left of it.</summary>
+    public sealed record GuildRates
+    {
+        public double Experience { get; init; } = 1;
+        public double Tokens { get; init; } = 1;
+        public int DailyExperience { get; init; } = 5000;
+    }
+
+    public Copies Dungeons { get; init; } = new();
+
+    /// <summary>The copies of the dungeons. Our own rules, except that the client names the group sizes that fullGroups asks for.</summary>
+    public sealed record Copies
+    {
+        public int KeepMinutes { get; init; } = 10; // how long an empty one stays as it is
+        public int LeaveSeconds { get; init; } = 60; // for whoever is no longer in the group
+        public int MostCopies { get; init; } = 200;
+        public bool FullGroups { get; init; } = true;
+    }
 
     /// <summary>Gathering. These are our own rules, the original ones ran on the server of the game.</summary>
     public sealed record Professions
@@ -132,6 +152,7 @@ sealed record Config
             Need(name is { Length: >= 1 and <= 32 } && !string.IsNullOrWhiteSpace(name) && !name.Any(ch => char.IsControl(ch) || ":[]{}\"\\".Contains(ch)), $"{key} needs 1 to 32 characters, without : [ ] {{ }} \" and \\");
         Need(Auction is { Sensible: true }, "auction has a value out of range: rates 0 to 1, mostListings up to 1000, letterDays 1 to 3650");
         Need(Gear is not null && new[] { Gear.StrengthenChance, Gear.WearOnDeath }.All(p => p is >= 0 and <= 100), "strengthenChance and wearOnDeath under gear must be between 0 and 100");
+        Need(Guild is { Experience: >= 0 and <= 100, Tokens: >= 0 and <= 100, DailyExperience: >= 0 and <= 10_000_000 }, "guild has a value out of range: experience and tokens 0 to 100, dailyExperience up to 10000000");
         Need(Port is >= 1024 and <= 65535, "port must be between 1024 and 65535");
         Need(LoginAt is >= 1024 and <= 65535 && LoginAt != Port, "loginPort must be between 1024 and 65535 and differ from port");
         Need(Address == "" || (Lan || Internet) && IPAddress.TryParse(Address, out var a) && a.ToString() == Address && Program.IsPrivate(a), "address must be an address of the home network and needs lan: true");
@@ -140,6 +161,7 @@ sealed record Config
         Need(Shop is not null && new[] { Shop.StartCoins, Shop.QuestCoins, Shop.EnemyCoins }.All(n => n is >= 0 and <= 1_000_000), "the coins under shop must be between 0 and 1000000");
         Need(Crafting is { GatherSeconds: >= 0 and <= 60, GatherAmount: >= 1 and <= 99, RegrowSeconds: >= 0 and <= 86_400, RarePercent: >= 0 and <= 100, NodesPerKind: >= 1 and <= CloudriseReborn.Crafting.MostNodes },
             "crafting needs gatherSeconds 0 to 60, gatherAmount 1 to 99, regrowSeconds 0 to 86400, rarePercent 0 to 100 and nodesPerKind 1 to 6");
+        Need(Dungeons is { KeepMinutes: >= 1 and <= 1440, LeaveSeconds: >= 0 and <= 3600, MostCopies: >= 1 and <= 5000 }, "dungeons needs keepMinutes 1 to 1440, leaveSeconds 0 to 3600 and mostCopies 1 to 5000");
         return this;
     }
 

@@ -1,12 +1,13 @@
 namespace CloudriseReborn;
 
-/// <summary>An enemy standing on a map. All players there see the same one.</summary>
-sealed class Enemy(Quests.Npc npc, int map)
+/// <summary>An enemy standing on a map or on a copy of it. All players there see the same one.</summary>
+sealed class Enemy(Quests.Npc npc, int map, int scene)
 {
     public readonly double MaxHp = Stats.EnemyHealth(npc.Level);
     public Quests.Npc Npc = npc; // with its current position
     public readonly Quests.Npc Home = npc;
-    public readonly int Map = map;
+    public readonly int Map = map, Scene = scene; // see Place.Scene
+    public bool Returns => Scene == Map; // on a copy the defeated stay away until it is reset
     public double Hp = Stats.EnemyHealth(npc.Level);
     public bool Dead => Hp <= 0;
     public long NextAct; // when it does something again, in ticks
@@ -38,8 +39,8 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     readonly Dictionary<long, long> _fallen = []; // the death awaiting revival, cleared on arrival
     long _lastDeath;
     Buffs? _buffs;
-    Buffs Buffs => _buffs ??= new((owner, message) => { if (MapOf(owner) is { } map) messageToViewers(map, owner, message); });
-    int? MapOf(long id) => _enemies.TryGetValue(id, out var e) ? e.Map : where(id)?.Map;
+    Buffs Buffs => _buffs ??= new((owner, message) => { if (SceneOf(owner) is { } scene) messageToViewers(scene, owner, message); });
+    int? SceneOf(long id) => _enemies.TryGetValue(id, out var e) ? e.Scene : where(id)?.Scene;
 
     readonly Dictionary<long, Perks> _perks = []; // of the players in the world
     public void Learn(long pid, Perks perks) { lock (_lock) { _perks[pid] = perks; Buffs.Always[pid] = perks.Changes; Pace(pid); } }
@@ -86,7 +87,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
                 if (now - p.LastFight > Calm)
                 {
                     _players.Remove(pid);
-                    if (where(pid) is { } at) frameToViewers(at.Map, pid, World.SyncUpdate, World.Health(pid, 1, false));
+                    if (where(pid) is { } at) frameToViewers(at.Scene, pid, World.SyncUpdate, World.Health(pid, 1, false));
                 }
         }
         Bury(died);
@@ -100,13 +101,13 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         lock (_lock)
         {
             if (_fallen.ContainsKey(pid) || where(pid) is not { } at) return;
-            death = MarkFallen(pid, at.Map, _players.ContainsKey(pid));
+            death = MarkFallen(pid, at.Scene, _players.ContainsKey(pid));
         }
         playerDied(pid, death, false);
     }
 
     // Called with the fight lock held. One death corresponds to one scheduled revival.
-    long MarkFallen(long pid, int map, bool fighting)
+    long MarkFallen(long pid, int scene, bool fighting)
     {
         long death = ++_lastDeath;
         _fallen.Add(pid, death);
@@ -114,7 +115,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         Halt(pid);
         StopActing(pid);
         Dismount(pid);
-        frameToViewers(map, pid, World.SyncUpdate, World.Health(pid, 0, fighting));
+        frameToViewers(scene, pid, World.SyncUpdate, World.Health(pid, 0, fighting));
         Buffs.Clear(pid);
         Pace(pid);
         foreach (var enemy in _enemies.Values) enemy.Attackers.Remove(pid);
@@ -129,7 +130,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         lock (_lock)
         {
             if (where(pid) is not { } at || !_fallen.Remove(pid)) return false;
-            frameToViewers(at.Map, pid, World.SyncUpdate, World.Risen(pid));
+            frameToViewers(at.Scene, pid, World.SyncUpdate, World.Risen(pid));
             return true;
         }
     }
@@ -145,8 +146,8 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
             if (!_players.TryGetValue(pid, out var p) || p.Part <= 0 || where(pid) is not { } at) return;
             double before = p.Part;
             p.Part = Math.Min(1, p.Part + amount * Math.Max(0, 1 + Buffs.Sum(pid, Buffs.MoreHealing) - Buffs.Sum(pid, Buffs.LessHealing)) / statsOf(pid).Health);
-            if (source != 0 && Math.Round((p.Part - before) * statsOf(pid).Health) is >= 1 and var healed) messageToViewers(at.Map, pid, World.HitMessage(from, pid, -healed, source, effect, buff: buff));
-            frameToViewers(at.Map, pid, World.SyncUpdate, World.Health(pid, p.Part, true));
+            if (source != 0 && Math.Round((p.Part - before) * statsOf(pid).Health) is >= 1 and var healed) messageToViewers(at.Scene, pid, World.HitMessage(from, pid, -healed, source, effect, buff: buff));
+            frameToViewers(at.Scene, pid, World.SyncUpdate, World.Health(pid, p.Part, true));
         }
     }
 
@@ -158,7 +159,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
             if (where(pid) is not { } at) return;
             bool fighting = _players.TryGetValue(pid, out var p);
             if (fighting) p!.Part = 1;
-            frameToViewers(at.Map, pid, World.SyncUpdate, World.Health(pid, 1, fighting));
+            frameToViewers(at.Scene, pid, World.SyncUpdate, World.Health(pid, 1, fighting));
             if (resourcesOf(pid) is not { } r) return;
             r.Fill();
             frameToPlayer(pid, World.SyncUpdate, World.Resource(pid, r));
@@ -191,15 +192,22 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         double face = Math.Atan2(y - e.Npc.Y, x - e.Npc.X) * 180 / Math.PI;
         var to = here with { X = here.X + (x - here.X) * part, Y = here.Y + (y - here.Y) * part, Z = here.Z + (z - here.Z) * part, Face = face };
         e.Npc = e.Npc with { X = (float)to.X, Y = (float)to.Y, Z = (float)to.Z, Face = (float)face };
-        frameToViewers(e.Map, e.Npc.Uid, World.MoveToPosition, World.MoveTo(e.Npc.Uid, here, to, Speed));
+        frameToViewers(e.Scene, e.Npc.Uid, World.MoveToPosition, World.MoveTo(e.Npc.Uid, here, to, Speed));
     }
 
-    /// <summary>The living enemies on a map, for a player who arrives there.</summary>
-    public Enemy[] On(int map) { lock (_lock) return [.. _enemies.Values.Where(e => e.Map == map && !e.Dead)]; }
+    /// <summary>The living enemies on a map or a copy, for a player who arrives there.</summary>
+    public Enemy[] On(int scene) { lock (_lock) return [.. _enemies.Values.Where(e => e.Scene == scene && !e.Dead)]; }
 
-    public Enemy Add(Quests.Npc npc, int map)
+    /// <summary>The copy is gone, and all enemies on it.</summary>
+    public void Clear(int scene)
     {
-        var e = new Enemy(npc, map);
+        lock (_lock)
+            foreach (var e in _enemies.Values.Where(e => e.Scene == scene).ToArray()) { e.Attackers.Clear(); Buffs.Clear(e.Npc.Uid); _enemies.Remove(e.Npc.Uid); }
+    }
+
+    public Enemy Add(Quests.Npc npc, int map, int? scene = null)
+    {
+        var e = new Enemy(npc, map, scene ?? map);
         lock (_lock) _enemies[npc.Uid] = e;
         return e;
     }
@@ -234,7 +242,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     {
         lock (_lock)
         {
-            if (_fallen.ContainsKey(pid) || where(pid) is not { } now || now.Map != at.Map) return;
+            if (_fallen.ContainsKey(pid) || where(pid) is not { } now || now.Scene != at.Scene) return;
             if (gain.Resource is not (1 or 12))
             {
                 if (!gain.Self || resourcesOf(pid) is not { } r) return; // giving qi to others is not built yet
@@ -262,7 +270,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     {
         lock (_lock)
         {
-            if (_fallen.ContainsKey(pid) || where(pid) is not { } now || now.Map != at.Map) return;
+            if (_fallen.ContainsKey(pid) || where(pid) is not { } now || now.Scene != at.Scene) return;
             if (give.Enemies)
             {
                 foreach (var e in Reached(at, cast, Combat.HitsOf(cast.Skill)?.Range ?? 400, new(0, 0, give.Shape, give.A, give.B, 0, give.Max, Unless: give.Unless)))
@@ -276,8 +284,8 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
 
     /// <summary>The chosen player, the player itself, or those around.</summary>
     long[] Friends(long pid, Place now, World.Cast cast, int shape, double radius, int most) =>
-        shape == 1 ? [cast.Target != 0 && where(cast.Target) is { } there && there.Map == now.Map && Math.Abs(there.X - now.X) < HelpReach && Math.Abs(there.Y - now.Y) < HelpReach ? cast.Target : pid]
-            : [.. playersOn(now.Map).Where(o => where(o) is { } p && Math.Sqrt((p.X - now.X) * (p.X - now.X) + (p.Y - now.Y) * (p.Y - now.Y)) <= radius).Take(Math.Clamp(most, 1, 100))];
+        shape == 1 ? [cast.Target != 0 && where(cast.Target) is { } there && there.Scene == now.Scene && Math.Abs(there.X - now.X) < HelpReach && Math.Abs(there.Y - now.Y) < HelpReach ? cast.Target : pid]
+            : [.. playersOn(now.Scene).Where(o => where(o) is { } p && Math.Sqrt((p.X - now.X) * (p.X - now.X) + (p.Y - now.Y) * (p.Y - now.Y)) <= radius).Take(Math.Clamp(most, 1, 100))];
 
     readonly Dictionary<long, double> _pace = [];
     /// <summary>How fast a player may run at the moment, 1 is normal.</summary>
@@ -290,7 +298,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         double speed = Buffs.SpeedOf(pid);
         if (speed == _pace.GetValueOrDefault(pid, 1)) return;
         if (speed == 1) _pace.Remove(pid); else _pace[pid] = speed;
-        if (where(pid) is { } at) frameToViewers(at.Map, pid, World.SyncUpdate, World.Pace(pid, speed));
+        if (where(pid) is { } at) frameToViewers(at.Scene, pid, World.SyncUpdate, World.Pace(pid, speed));
     }
 
     /// <summary>Restore current effects and health when another player becomes visible.</summary>
@@ -322,10 +330,10 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
             _fallen.Remove(pid);
             if (where(pid) is not { } at) return;
             Brake(pid);
-            if (_riding.TryGetValue(pid, out var mount)) Wings(pid, mount, at.Map); // the mount comes along, but it cannot fly everywhere
+            if (_riding.TryGetValue(pid, out var mount)) Wings(pid, mount, at); // the mount comes along, but it cannot fly everywhere
             if (_breath.TryGetValue(pid, out double left)) frameToPlayer(pid, World.SyncUpdate, World.Breath(pid, left));
             Show(pid, pid);
-            foreach (var e in _enemies.Values) if (e.Map == at.Map && !e.Dead) Show(pid, e.Npc.Uid);
+            foreach (var e in _enemies.Values) if (e.Scene == at.Scene && !e.Dead) Show(pid, e.Npc.Uid);
         }
     }
 
@@ -344,13 +352,13 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         var stats = statsOf(pid);
         lock (_lock)
         {
-            if (_fallen.ContainsKey(pid) || where(pid)?.Map != at.Map) return;
+            if (_fallen.ContainsKey(pid) || where(pid)?.Scene != at.Scene) return;
             foreach (var e in Reached(at, cast, skill.Range, hit))
             {
                 if (e.Attackers.Count == 0) e.NextAct = Environment.TickCount64 + 500;
                 e.Attackers.Add(pid);
                 var p = Fighting(pid, Environment.TickCount64);
-                frameToViewers(e.Map, pid, World.SyncUpdate, World.Health(pid, p.Part, true));
+                frameToViewers(e.Scene, pid, World.SyncUpdate, World.Health(pid, p.Part, true));
                 Wound(e, pid, stats, hit.Amount + stats.Attack * Buffs.AttackOf(pid) * stats.Power * hit.Ratio, hit.Pure, cast.Skill, hit.Id, false, died);
             }
         }
@@ -365,7 +373,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         var near = new List<(double Way, Enemy Enemy)>();
         foreach (var e in _enemies.Values)
         {
-            if (e.Map != at.Map || e.Dead || hit.Unless != 0 && Buffs.Has(e.Npc.Uid, hit.Unless)) continue;
+            if (e.Scene != at.Scene || e.Dead || hit.Unless != 0 && Buffs.Has(e.Npc.Uid, hit.Unless)) continue;
             double dx = e.Npc.X - at.X, dy = e.Npc.Y - at.Y, way = Math.Sqrt(dx * dx + dy * dy);
             if (Math.Abs(e.Npc.Z - at.Z) > 500) continue;
             // Without a target it is the one in front.

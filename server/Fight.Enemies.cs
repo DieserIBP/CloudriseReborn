@@ -16,7 +16,7 @@ sealed partial class Fight
 
     void Act(Enemy e, long now)
     {
-        var target = e.Attackers.Select(pid => (Pid: pid, At: where(pid))).Where(t => t.At?.Map == e.Map)
+        var target = e.Attackers.Select(pid => (Pid: pid, At: where(pid))).Where(t => t.At?.Scene == e.Scene)
             .Select(t => (t.Pid, At: t.At!, Way: Way(e.Npc, t.At!.X, t.At.Y))).OrderBy(t => t.Way).FirstOrDefault();
         if (target.At is null || Way(e.Home, target.At.X, target.At.Y) > Leash) // nobody left to fight: home, healed
         {
@@ -26,7 +26,7 @@ sealed partial class Fight
             TurnTo(e, 0);
             e.Hp = e.MaxHp;
             Walk(e, e.Home.X, e.Home.Y, e.Home.Z, double.MaxValue);
-            frameToViewers(e.Map, e.Npc.Uid, World.SyncUpdate, World.Health(e.Npc.Uid, 1, false));
+            frameToViewers(e.Scene, e.Npc.Uid, World.SyncUpdate, World.Health(e.Npc.Uid, 1, false));
             return;
         }
         TurnTo(e, target.Pid);
@@ -40,7 +40,7 @@ sealed partial class Fight
         }
         e.Npc = e.Npc with { Face = (float)(Math.Atan2(target.At.Y - e.Npc.Y, target.At.X - e.Npc.X) * 180 / Math.PI) };
         var at = new Place(e.Map, e.Npc.X, e.Npc.Y, e.Npc.Z, e.Npc.Face);
-        frameToViewers(e.Map, target.Pid, World.MoveCombat, World.Casting(e.Npc.Uid, at, attack.Skill, target.Pid, target.At));
+        frameToViewers(e.Scene, target.Pid, World.MoveCombat, World.Casting(e.Npc.Uid, at, attack.Skill, target.Pid, target.At));
         e.NextAct = now + Math.Max(ActEvery, attack.Lasts + 200); // it stands still until the move is over
         long life = e.Life;
         var gives = Combat.GivesOf(attack.Skill).ToList();
@@ -72,7 +72,7 @@ sealed partial class Fight
     {
         if (e.Aim == pid) return;
         e.Aim = pid;
-        frameToViewers(e.Map, e.Npc.Uid, World.SyncUpdate, World.Aim(e.Npc.Uid, pid));
+        frameToViewers(e.Scene, e.Npc.Uid, World.SyncUpdate, World.Aim(e.Npc.Uid, pid));
     }
 
     /// <summary>One hit of an attack lands, or its buffs come. Areas hit everybody who fights, attacks from afar around the place the target had at the start.</summary>
@@ -97,8 +97,8 @@ sealed partial class Fight
     long[] Struck(Enemy e, long target, Place at, double reach, int shape, double a, double b, int most)
     {
         if (shape is not (2 or 3 or 4 or 6))
-            return e.Attackers.Contains(target) && !_fallen.ContainsKey(target) && where(target) is { } there && there.Map == e.Map && Way(e.Npc, there.X, there.Y) <= reach + Follow ? [target] : [];
-        return [.. playersOn(e.Map).Where(pid => !_fallen.ContainsKey(pid) && (e.Attackers.Contains(pid) || _players.ContainsKey(pid)) && where(pid) is { } p && p.Map == e.Map && Covers(at, p.X, p.Y, p.Z, shape, a, b))
+            return e.Attackers.Contains(target) && !_fallen.ContainsKey(target) && where(target) is { } there && there.Scene == e.Scene && Way(e.Npc, there.X, there.Y) <= reach + Follow ? [target] : [];
+        return [.. playersOn(e.Scene).Where(pid => !_fallen.ContainsKey(pid) && (e.Attackers.Contains(pid) || _players.ContainsKey(pid)) && where(pid) is { } p && p.Scene == e.Scene && Covers(at, p.X, p.Y, p.Z, shape, a, b))
             .OrderByDescending(pid => pid == target).Take(Math.Clamp(most, 1, 100))];
     }
 
@@ -123,9 +123,9 @@ sealed partial class Fight
         var absorbed = Buffs.Absorb(pid, damage);
         damage = Math.Min(damage - absorbed.Sum(s => s.Amount), Math.Ceiling(p.Part * stats.Health));
         p.Part = Math.Max(0, p.Part - damage / stats.Health);
-        messageToViewers(at.Map, pid, World.HitMessage(from, pid, damage, source, effect, critical, buff, absorbed));
-        if (p.Part <= 0) { fell.Add((pid, MarkFallen(pid, at.Map, true))); return; }
-        frameToViewers(at.Map, pid, World.SyncUpdate, World.Health(pid, p.Part, true));
+        messageToViewers(at.Scene, pid, World.HitMessage(from, pid, damage, source, effect, critical, buff, absorbed));
+        if (p.Part <= 0) { fell.Add((pid, MarkFallen(pid, at.Scene, true))); return; }
+        frameToViewers(at.Scene, pid, World.SyncUpdate, World.Health(pid, p.Part, true));
         if (absorbed.Length > 0) Pace(pid);
     }
 
@@ -176,8 +176,8 @@ sealed partial class Fight
         var (damage, critical) = Damage(mean, chance, Buffs.Sum(pid, Buffs.CriticalBonus));
         damage = Math.Min(damage, e.Hp);
         e.Hp -= damage;
-        messageToViewers(e.Map, pid, World.HitMessage(pid, e.Npc.Uid, damage, source, effect, critical, buff));
-        frameToViewers(e.Map, e.Npc.Uid, World.SyncUpdate, World.Health(e.Npc.Uid, e.Hp / e.MaxHp, !e.Dead));
+        messageToViewers(e.Scene, pid, World.HitMessage(pid, e.Npc.Uid, damage, source, effect, critical, buff));
+        frameToViewers(e.Scene, e.Npc.Uid, World.SyncUpdate, World.Health(e.Npc.Uid, e.Hp / e.MaxHp, !e.Dead));
         if (!e.Dead) return;
         died.Add((e, [.. e.Attackers]));
         e.Life++;
@@ -192,8 +192,8 @@ sealed partial class Fight
         foreach (var (e, by) in died)
         {
             killed(e, by);
-            _ = Later(CorpseTime, () => frameToViewers(e.Map, e.Npc.Uid, World.SyncLeave, World.Leave([e.Npc.Uid])));
-            _ = Later(ReturnTime, () => { lock (_lock) { e.Hp = e.MaxHp; e.Npc = e.Home; } Returned?.Invoke(e); });
+            _ = Later(CorpseTime, () => frameToViewers(e.Scene, e.Npc.Uid, World.SyncLeave, World.Leave([e.Npc.Uid])));
+            if (e.Returns) _ = Later(ReturnTime, () => { lock (_lock) { e.Hp = e.MaxHp; e.Npc = e.Home; } Returned?.Invoke(e); });
         }
     }
 
@@ -204,6 +204,6 @@ sealed partial class Fight
         double left = Buffs.ShieldOf(pid);
         if (left == _shields.GetValueOrDefault(pid)) return;
         if (left == 0) _shields.Remove(pid); else _shields[pid] = left;
-        if (where(pid) is { } at) frameToViewers(at.Map, pid, World.SyncUpdate, World.Shield(pid, left));
+        if (where(pid) is { } at) frameToViewers(at.Scene, pid, World.SyncUpdate, World.Shield(pid, left));
     }
 }

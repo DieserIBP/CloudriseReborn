@@ -47,7 +47,7 @@ sealed partial class Game
                         if (await Quests.Defeated(c, mine, kind, stop)) await SaveQuests(c, stop);
                         c.Items?.Pay((long)Math.Ceiling(Items.EnemyMoney * share));
                         if (c.Mall?.Rules() is { Enabled: true } shop) c.Mall.Pay((long)Math.Ceiling(shop.EnemyCoins * share));
-                        if (c.Items is { } own) own.Gain((long)Math.Ceiling(Levels.OfEnemy(level, own.Level) * share));
+                        if (c.Items is { } own) own.Gain((long)Math.Ceiling(Levels.OfEnemy(level, own.Level) * share * _guilds.KillFactor(Pid(c.Selected!))));
                     }
                     await TakeLoot(c, stop);
                     await ItemNews(c, stop);
@@ -101,7 +101,7 @@ sealed partial class Game
                 _friends.Open(c); // from here on others can reach the player
                 var met = Appear(c, pid);
                 foreach (var m in c.Items.All()) await c.Send(stop, (int)m[0]!, m[1..]);
-                foreach (var e in _fight.On(c.Place.Map)) Present(c, e);
+                foreach (var e in _fight.On(c.Place.Scene)) Present(c, e);
                 await Quests.Enter(c, c.Quests, stop);
                 await SaveQuests(c, stop); // some begin and end on arrival
                 await c.Send(stop, ExteriorAll, c.Mall!.Wardrobe());
@@ -154,6 +154,10 @@ sealed partial class Game
         _fight.StopSprint(Pid(c.Selected!));
         _fight.StopGesture(Pid(c.Selected!));
         Vanish(c);
+        if (at.Copy is null) c.Outside = null;
+        else if (c.Place.Copy is null) c.Outside = c.Place;
+        if (c.Guest != at.Copy) c.Guest = null;
+        c.StrangerSince = null;
         c.Place = at;
         c.Watch.Steps.Fill();
         // Without this the client keeps the old player at the old coordinates and lets it fall.
@@ -245,6 +249,6 @@ sealed partial class Game
     void SavePlace(Connection c)
     {
         c.PlaceSaved = DateTime.UtcNow;
-        Store(c, PlaceKey, c.Place.Save());
+        Store(c, PlaceKey, LastingPlace(c).Save());
     }
 }

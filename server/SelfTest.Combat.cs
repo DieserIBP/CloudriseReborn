@@ -70,7 +70,7 @@ static partial class SelfTest
         Expect(true, "und mit seiner Größe (299)");
 
         // Damage over time, and an enemy that answers with an attack of its own
-        var (map, enemy) = Quests.Enemies.SelectMany(m => m.Value.Select(e => (Map: m.Key, Enemy: e))).First(e => e.Map is not (2 or 5) && Travel.Maps.TryGetValue(e.Map, out var known) && Travel.Stations.ContainsKey(known.Station) && Combat.AttacksOf(e.Enemy.Tid) is { Length: > 1 } a && a[0].Reach < 1000 && Stats.EnemyHealth(e.Enemy.Level) > 2000);
+        var (map, enemy) = Quests.Enemies.SelectMany(m => m.Value.Select(e => (Map: m.Key, Enemy: e))).First(e => e.Map is not (2 or 3 or 5) && Travel.Maps.TryGetValue(e.Map, out var known) && Travel.Stations.ContainsKey(known.Station) && Combat.AttacksOf(e.Enemy.Tid) is { Length: > 1 } a && a[0].Reach < 1000 && Stats.EnemyHealth(e.Enemy.Level) > 2000);
         await Say($"!karte {map}"); await Get(772); await c.Send(World.ClientEnter, new byte[21]); await Get(546); await Task.Delay(100);
         await c.Send(0xFF, Pickle.Pack(97, new LuaTable().Set("x", enemy.X - 150.0).Set("y", (double)enemy.Y).Set("z", (double)enemy.Z)));
         await Cast(1082051, enemy.Uid);

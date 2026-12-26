@@ -23,11 +23,11 @@ sealed partial class Game
         _settings = new(dataDir);
         this.accounts = accounts;
         _fight = new(
-            (map, owner, type, frame) => { lock (_world) foreach (var o in Viewers(owner, map)) o.Post(type, frame); },
-            (map, owner, message) =>
+            (scene, owner, type, frame) => { lock (_world) foreach (var o in Viewers(owner, scene)) o.Post(type, frame); },
+            (scene, owner, message) =>
             {
                 var frame = Pickle.Pack(message);
-                lock (_world) foreach (var o in Viewers(owner, map)) o.Post(World.ScriptFrame, frame);
+                lock (_world) foreach (var o in Viewers(owner, scene)) o.Post(World.ScriptFrame, frame);
             },
             (enemy, by) =>
             {
@@ -57,19 +57,19 @@ sealed partial class Game
                     foreach (var (type, frame) in frames) c.Post(type, frame);
                 }
             },
-            map => { lock (_world) return [.. _online.Where(o => map is null || o.Value.Place.Map == map).Select(o => o.Key)]; });
+            scene => { lock (_world) return [.. _online.Where(o => scene is null || o.Value.Place.Scene == scene).Select(o => o.Key)]; });
         _teams = new(
             pid => { lock (_world) return _online.GetValueOrDefault(pid); },
             _fight.LifeOf,
             (pid, team) => { var frame = World.Team(pid, team); lock (_world) foreach (var o in Viewers(pid)) o.Post(World.SyncUpdate, frame); });
         _trades = new(pid => { lock (_world) return _online.GetValueOrDefault(pid); });
         _friends = new(_store, pid => { lock (_lock) return _holders.GetValueOrDefault(pid); });
-        _mail = new(_store, pid => { lock (_lock) return _holders.GetValueOrDefault(pid); }, Keep);
+        _mail = new(_store, pid => { lock (_lock) return _holders.GetValueOrDefault(pid); }, Keep, (from, to) => _guilds!.Share(from, to, GuildRules.FreeLetters));
         _auction = new(_store, _mail, pid => { lock (_lock) return _holders.GetValueOrDefault(pid); }, Keep);
         _guilds = new(_store, pid => { lock (_lock) return _holders.GetValueOrDefault(pid); }, Keep,
             (pid, guild, name) => { var frame = World.Guild(pid, guild, name); lock (_world) foreach (var o in Viewers(pid)) o.Post(World.SyncUpdate, frame); });
         foreach (var (map, here) in Quests.Enemies) foreach (var npc in here) _fight.Add(npc, map);
-        _fight.Returned += e => { foreach (var o in OnMap(e.Map)) Present(o, e); };
+        _fight.Returned += e => { foreach (var o in OnScene(e.Scene)) Present(o, e); };
         OldSaves.Import(dataDir, _store);
         _lastPid = Math.Max(1000, _store.LastId());
         foreach (var name in _store.Names()) CountName(name, 1);
@@ -83,7 +83,7 @@ sealed partial class Game
     readonly Guilds _guilds;
     readonly AuctionHouse _auction;
     readonly Cooldowns _cooldowns = new();
-    public Task RunWorld(CancellationToken stop) => Task.WhenAll(_fight.Run(stop), RunTeams(stop), RunTrades(stop), RunMail(stop), RunGuilds(stop), RunAuction(stop));
+    public Task RunWorld(CancellationToken stop) => Task.WhenAll(_fight.Run(stop), RunTeams(stop), RunTrades(stop), RunMail(stop), RunGuilds(stop), RunAuction(stop), RunDungeons(stop));
 
     readonly HashSet<Task> _playing = [];
 
@@ -93,6 +93,8 @@ sealed partial class Game
         lock (_playing) _playing.Add(connection);
         try { await connection; } finally { lock (_playing) _playing.Remove(connection); }
     }
+
+    internal bool FlushPlayerData(TimeSpan patience) => _store.Flush(patience);
 
     /// <summary>All connections have ended and everything is saved.</summary>
     public async Task Closed(TimeSpan patience)
@@ -125,11 +127,12 @@ sealed partial class Game
         or 177 or 34 or 429 or 322 // shop window, wardrobe
         or PlayerPreferences.SaveGame or PlayerPreferences.SaveChat or PlayerPreferences.SaveHud or PlayerPreferences.SelectHud
         or PlayerPreferences.SaveItemShortcuts or PlayerPreferences.SetSlot or PlayerPreferences.SetSkill
+        or 351 or 383 or 107 or 33 or 12 or 148 or 398 or 176 // guild abilities, tasks and bank
         or 503 or 401 or 396 or 375 or 7 or 104 // friends, ignored players, search
         or 363 or 165 or 296 or 218 or 190 or 98 or 50 or 44 // mail
         or 554 or 37 or 450 or 534 or 56 or 433 or 470 or 20 or 539 or 55 or 340 or 119 or 36 or 60 or 133 or 288 or 75 or 155 // guilds
         or AuctionHouse.Search or AuctionHouse.MySales or AuctionHouse.MyBids or AuctionHouse.PlaceBid or AuctionHouse.Buyout or AuctionHouse.Put or AuctionHouse.Cancel or AuctionHouse.Market
-        or MakeRecipe or StudyRecipe or RefineMaterial or ExtractFromSlot or ExtractByItem
+        or MakeRecipe or StudyRecipe or RefineMaterial or ExtractFromSlot or ExtractByItem or CookIngredients
         or Talents.Choose
         or 167; // mounts
 
@@ -149,6 +152,7 @@ sealed partial class Game
             await GestureMessage(c, msg, a, stop) || // before the mounts, both use 85
             await MountMessage(c, msg, a, stop) ||
             await TeamMessage(c, msg, a, stop) ||
+            c.InWorld && DropMessage(c, msg, a) ||
             FriendMessage(c, msg, a) ||
             await MailMessage(c, msg, a, stop) ||
             await GuildMessage(c, msg, a, stop) ||
@@ -184,7 +188,7 @@ sealed partial class Game
     /// <summary>The connection is gone for good.</summary>
     public void OnClosed(Connection c) { lock (_world) _signedIn.Remove(c); }
 
-    Connection[] OnMap(int map) { lock (_world) return [.. _online.Values.Where(o => o.Place.Map == map)]; }
+    Connection[] OnScene(int scene) { lock (_world) return [.. _online.Values.Where(o => o.Place.Scene == scene)]; }
 
     /// <summary>Also called when the player leaves the world.</summary>
     public void OnDisconnect(Connection c)

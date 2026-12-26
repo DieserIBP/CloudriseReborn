@@ -48,6 +48,7 @@ static class Quests
             var here = Npcs.GetValueOrDefault(map, []);
             Npcs[map] = [.. here, .. stands.Where(s => here.All(n => n.Tid != s.Tid)).Select(s => new Npc(s.Tid, ++craft, s.Place[0], s.Place[1], s.Place[2], s.Place[3], s.Template, From: "guess"))];
         }
+        foreach (var here in Dungeons.Portals.GroupBy(p => p.Map)) Npcs[here.Key] = [.. Npcs.GetValueOrDefault(here.Key, []), .. here.Select(p => p.Npc)];
         Enemies = Stand(c.Enemies, 0);
         long next = 2_000_000; // the same kind can stand on several maps, so each one gets a number of its own
         foreach (var here in Enemies.Values) for (int i = 0; i < here.Length; i++) here[i] = here[i] with { Uid = ++next };
@@ -66,6 +67,7 @@ static class Quests
     {
         public int Vocation => vocation;
         public int Level = Levels.First;
+        public int JustDone; // finished since the last look, for the tasks of the guild
         public readonly HashSet<int> Done = [];
         public readonly Dictionary<int, int> Active = [];
         public readonly Dictionary<int, int> Got = []; // reached goals of the active quests, one bit each
@@ -255,6 +257,7 @@ static class Quests
         s.Got.Remove(id);
         if (s.Done.Add(id) && c.Items is { } bag)
         {
+            s.JustDone++;
             bag.Pay(Items.QuestMoney);
             if (c.Mall?.Rules() is { Enabled: true } shop) c.Mall.Pay(shop.QuestCoins);
             bag.Gain(Levels.OfQuest(All[id].Level, bag.Level));

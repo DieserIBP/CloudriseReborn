@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 48; // raise it when the exported files change, then they are created again
+    public const int Version = 49; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
@@ -63,15 +63,17 @@ static partial class Content
         ["scene"] = 3, ["traffic"] = 6,
         ["quest_name"] = 5, ["quest"] = 6, ["quest_target"] = 5, ["new_npcs"] = 5, ["quest_camera"] = 10, ["quest_level"] = 3,
         ["skill_book_by_vocation"] = 4, ["skill"] = 4, ["instant_effect"] = 3, ["buff"] = 4, ["skill_combo"] = 3, ["vocation_initequip_templ"] = 5, ["vocation_templ"] = 3, ["fight_npc_prop"] = 2, ["mastery_templ"] = 3,
-        ["model_avatar_configs"] = 2, ["weapon_avatar_configs"] = 2, ["catalog_boss_list"] = 3, ["skill_choice"] = 3, ["passive_skill"] = 3,
-        ["items"] = 5, ["item_source"] = 3, ["recipe"] = 5, ["material"] = 6,
+        ["model_avatar_configs"] = 2, ["weapon_avatar_configs"] = 2, ["skill_choice"] = 3, ["passive_skill"] = 3,
+        ["items"] = 5, ["item_source"] = 3, ["recipe"] = 5, ["material"] = 6, ["cook_recipe"] = 5,
         ["equip_pool"] = 8, ["equip_rand_mother"] = 6,
         ["shops"] = 3, ["npcs"] = 3,
         ["strengthen_cost"] = 7, ["strengthen_bonus"] = 3, ["enchant_prop_table"] = 5, ["gem_enchant_lv_max"] = 6,
         ["player_course_lv"] = 3,
         ["exteriors"] = 4,
         ["collection"] = 4, ["emotion_act"] = 3, ["model_binds_client"] = 2, ["model_binds_action_client"] = 2, ["monster_action"] = 4,
+        ["guild_lv"] = 3, ["guild_ability"] = 5, ["guild_quest"] = 4, ["guild_quest_progress"] = 4,
         ["submaps"] = 3, ["areas"] = 3,
+        ["dungeons"] = 3, ["catalog_boss_list"] = 3,
     };
 
     /// <summary>What the files are made from. Each file has its own method below, a new one also gets a line in <see cref="Export"/>.</summary>
@@ -114,11 +116,47 @@ static partial class Content
         WriteMounts(from);
         WriteGestures(from);
         WriteCrafting(from);
+        WriteCooking(from);
+        WriteDungeons(from);
         WriteAuction(from);
         WriteForge(from);
+        WriteGuilds(from);
+    }
+
+    static void WriteGuilds(Source from)
+    {
+        var t = from.Tables;
+        static SortedDictionary<int, T> Each<T>(Table all, Func<Table, T> make) => new(all.Values.OfType<Table>().ToDictionary(x => Int(x, "ID"), make));
+        var abilities = Each(t["guild_ability"], a => new GuildRules.Ability(a.GetValueOrDefault("is_vitality") is true, Int(a, "vitality_price"), Int(Sub(a, "targets"), "guild_lv"), Int(Sub(a, "targets"), "buy_ability"),
+            Int(Sub(a, "guild_rewards"), "bank_page"), Int(Sub(a, "guild_rewards"), "member_capacity"), Str(Sub(a, "member_rewards"), "reward_prop1"), Num(Sub(a, "member_rewards"), "reward_prop_value1")));
+        var tasks = Each(t["guild_quest"], q => new GuildRules.Task(Int(q, "target_total"), Int(q, "target_guild_exp"), Int(q, "target_guild_vitality"), Int(q, "pve_quest_progress"), Int(q, "pvp_quest_progress"),
+            Int(q, "member_vitality_pve"), Int(q, "member_vitality_pvp")));
+        GuildRules.Milestone[] stones = [.. t["guild_quest_progress"].Values.OfType<Table>().Select(m => new GuildRules.Milestone(Int(m, "quest_progress"), Int(m, "guild_exp"), Int(m, "guild_vitality"))).OrderBy(m => m.At)];
+        var levels = new SortedDictionary<int, long>(t["guild_lv"].Where(l => l.Key is long && l.Value is long).ToDictionary(l => (int)(long)l.Key, l => (long)l.Value!));
+        Program.Log($"{levels.Count + 1} guild levels, {abilities.Count} abilities, {tasks.Count} tasks");
+        Write("guilds.json", new GuildRules.File(levels, abilities, tasks, stones), true);
     }
 
     static void WriteCrafting(Source from) => Write("crafting.json", CraftingContent(from), true);
+
+    static void WriteCooking(Source from)
+    {
+        var templates = from.Tables["items"].Values.OfType<Table>();
+        var categories = templates.Where(i => Sub(i, "cook_material_category") is { Count: > 0 })
+            .ToDictionary(i => Int(i, "tid"), i => Ints(Sub(i, "cook_material_category")));
+        // Some ingredients are named by item number instead of category.
+        int[] Ingredients(Table row) => [.. Enumerable.Range(1, Cooking.MaxIngredients).Select(i => Int(row, $"element_{i}")).Where(i => i > 0)];
+        Crafting.Need[] Products(Table row) => [.. (Sub(row, "products")?.Values ?? Enumerable.Empty<object?>()).OfType<Table>()
+            .Select(p => new Crafting.Need(Int(p, "tid"), Int(p, "count"), p.GetValueOrDefault("force_bind") is true))
+            .Where(p => p.Id > 0 && p.Count > 0)];
+        var dishes = from.Tables["cook_recipe"].Values.OfType<Table>()
+            .Where(r => r.GetValueOrDefault("shown") is true && Int(r, "recipe_id") == 0 && Int(r, "cd") == 0)
+            .Select(r => new Cooking.Dish(Int(r, "id"), Ingredients(r), Int(r, "money"), Int(r, "chant_time"), Int(r, "level_restriction"), Products(r)))
+            .Where(d => d.Id > 0 && d.Ingredients.Length > 0 && d.Products.Length > 0)
+            .OrderByDescending(d => d.Ingredients.Count(categories.ContainsKey)).ThenBy(d => d.Id).ToArray();
+        Program.Log($"{dishes.Length} cooking recipes, {categories.Count} cooking ingredients");
+        Write("cooking.json", new Cooking.File(categories, dishes), true);
+    }
 
     /// <summary>
     /// Recipes, materials, what raw items turn into and what the gathering nodes of a map give: all from the client's tables. Where the
@@ -205,6 +243,7 @@ static partial class Content
                 here.Add(new { tid, place = new[] { spot[0], spot[1], spot[2], face }, template = NpcFields.Where(all.ContainsKey).ToDictionary(f => f, f => all[f]) });
             }
             foreach (var (i, tid) in stations.Concat(trainers).Index()) Put(tid, 700, 10 + 40 * i);
+            Put(Cooking.Kitchen, 650, 200);
             if (yields.TryGetValue(map, out var nodes))
                 foreach (var (i, node) in nodes.Keys.Index())
                     for (int n = 0; n < Crafting.MostNodes; n++) Put(node, 1500 + 500 * n, 360.0 * i / nodes.Count + 25 * n);
@@ -212,6 +251,81 @@ static partial class Content
         }
         Program.Log($"{recipes.Count} recipes, {materials.Count} materials, gathering nodes on {yields.Keys.Count(stands.ContainsKey)} maps");
         return new { recipes, materials, ores, scrolls, yields, stands };
+    }
+
+    static void WriteDungeons(Source from) => Write("dungeons.json", DungeonContent(from), true);
+
+    /// <summary>
+    /// Levels, group sizes and which difficulties were open come from `dungeons`, the entrances and the places of the bosses from the client's
+    /// book of bosses, `catalog_boss_list`. A boss without a place there (most hidden last ones) is left out. Where players arrived is not in the client:
+    /// they do some 15 meters from each boss, which is our own choice.
+    /// </summary>
+    static Dungeons.File DungeonContent(Source from)
+    {
+        const int Entrance = 89, Passage = 148, Exit = 156; // new_npcs: a dungeon's entrance, a portal circle, a portal
+        var npcs = from.Tables["new_npcs"];
+        var byModel = npcs.Values.OfType<Table>().GroupBy(n => Str(n, "prop_base_model_id")).ToDictionary(g => g.Key, g => Int(g.First(), "ID"));
+        Dictionary<string, JsonElement> Template(long tid, string? name = null)
+        {
+            var t = Sub(npcs, tid)!;
+            var fields = NpcFields.Where(t.ContainsKey).ToDictionary(f => f, f => JsonSerializer.SerializeToElement(t[f]));
+            fields["tid"] = JsonSerializer.SerializeToElement(tid);
+            if (name is not null) fields["prop_base_name"] = JsonSerializer.SerializeToElement(name);
+            return fields;
+        }
+        static float[]? At(Table row) => Sub(row, "Position") is { Count: >= 3 } p ? [(float)Num(p, 1L), (float)Num(p, 2L), (float)Num(p, 3L), (float)((Num(p, 4L) + 720) % 360)] : null;
+        static bool IsOpen(string when) => when == "1" || DateTime.TryParseExact(when, "yyyy-MM-dd-HH:mm", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var day) && day < DateTime.UtcNow;
+
+        var rows = from.Tables["catalog_boss_list"].Values.OfType<Table>().OrderBy(r => Int(r, "ID")).ToArray();
+        var all = new SortedDictionary<int, Dungeons.Dungeon>();
+        foreach (var d in from.Tables["dungeons"].Values.OfType<Table>())
+        {
+            int id = Int(d, "ID");
+            if (Sub(from.Tables["scene"], (long)id) is not { } scene || Int(scene, "type") != 1) continue;
+            var modes = new SortedDictionary<int, Dungeons.Mode>();
+            foreach (var (i, difficulty) in Sub(d, "difficulty") ?? [])
+                if (IsOpen(Str(Sub(d, "open_time"), i)) && Str(Sub(d, "array"), i).Split('-') is [var least, var most] && int.TryParse(least, out int min) && int.TryParse(most, out int max))
+                    modes[(int)(long)difficulty!] = new((int)Num(Sub(d, "level"), i), min, max);
+            if (modes.Count == 0) continue;
+
+            var ground = from.GroundOf(id);
+            // Without a waypoint net nearby a few steps to the side have to do.
+            float[] Beside(float[] at, double distance, double toward = 0)
+            {
+                for (int turn = 0; turn < 12; turn++)
+                    if (ground?.Near(at, distance, (at[3] + toward + 30 * (turn % 2 == 0 ? turn / 2 : -(turn + 1) / 2)) * Math.PI / 180) is { } p)
+                        return [p[0], p[1], p[2], (float)((Math.Atan2(at[1] - p[1], at[0] - p[0]) * 180 / Math.PI + 360) % 360)];
+                double way = (at[3] + toward) * Math.PI / 180;
+                return [at[0] + (float)(400 * Math.Cos(way)), at[1] + (float)(400 * Math.Sin(way)), at[2], (float)((at[3] + toward + 180) % 360)];
+            }
+            var stops = new List<Dungeons.Stop>();
+            foreach (var r in rows.Where(r => Int(r, "sceneID") == id && r.GetValueOrDefault("isBoss") is not true && (int)Num(Sub(r, "MapID"), 1L) == id))
+            {
+                if (At(r) is not { } at) continue;
+                int[] when = [.. Ints(Sub(r, "difficulty")).Where(modes.ContainsKey)];
+                var tids = Ints(Sub(r, "npcID")).Where(n => Sub(npcs, (long)n) is not null).ToArray();
+                if (when.Length == 0 || tids.Length == 0) continue;
+                // The book lists some bosses once for each difficulty.
+                if (stops.FindIndex(s => s.Bosses[0].Tid == tids[0] && s.Bosses[0].Place.AsSpan().SequenceEqual(at)) is >= 0 and var same)
+                {
+                    stops[same] = stops[same] with { Bosses = [.. stops[same].Bosses.Select(b => b with { Difficulties = [.. b.Difficulties.Union(when)] })] };
+                    continue;
+                }
+                var arrive = Beside(at, 1500);
+                stops.Add(new(arrive, Beside(arrive, 400, 90), [.. tids.Select((n, i) => new Dungeons.Boss(n, i == 0 ? at : [.. Beside(at, 250 + 150 * i)[..3], at[3]], when, Template(n)))]));
+            }
+            // The most difficult ones of some have no bosses in the book. There would be nothing to do.
+            foreach (int empty in modes.Keys.Where(m => !stops.Any(s => s.Bosses.Any(b => b.Difficulties.Contains(m)))).ToArray()) modes.Remove(empty);
+            if (stops.Count == 0) continue;
+
+            Dungeons.Stand? door = null;
+            foreach (var r in rows.Where(r => Int(r, "sceneID") == id && r.GetValueOrDefault("isBoss") is true))
+                if (At(r) is { } at && (int)Num(Sub(r, "MapID"), 1L) is var map && from.Maps.ContainsKey(map))
+                    door ??= new(map, at, Template(byModel.GetValueOrDefault("portal_dungeons_" + Str(scene, "map"), Entrance), Str(d, "name")));
+            all[id] = new(Str(d, "name"), modes, door, Beside(stops[0].Arrive, 400, 180), [.. stops]);
+        }
+        Program.Log($"{all.Count} dungeons, {all.Values.Count(d => d.Door is not null)} of them with an entrance, {all.Values.Sum(d => d.Stops.Sum(s => s.Bosses.Length))} bosses");
+        return new(all, Template(Passage), Template(Exit));
     }
 
     /// <summary>What the search of the auction house needs: kind, quality and the names of every item.</summary>
@@ -506,7 +620,7 @@ static partial class Content
     // Merchants by the word in their title, the shops of all their levels, and one from the city of Jiangdu for maps without an own one
     static readonly (string[] Titles, int[] Shops, int Anyone)[] Trades =
         [(["武器商"], [1, 53, 52], 5534), (["防具商"], [2, 55, 54], 5527), (["食材商", "食品商"], [57], 5535), (["杂货商", "道具商"], [3, 4], 5536), (["仓库"], [CloudriseReborn.Shops.Bank], 5531), (["信使"], [CloudriseReborn.Shops.Post], 5532),
-            (["龙星商会"], [CloudriseReborn.Shops.Auction], 5523), (["盟会管理员", "盟会管事"], [CloudriseReborn.Shops.Guild], 5522)];
+            (["龙星商会"], [CloudriseReborn.Shops.Auction], 5523), (["盟会管理员", "盟会管事"], [CloudriseReborn.Shops.Guild], 5522), ([], [CloudriseReborn.Shops.GuildBank], 7753)];
 
     /// <summary>
     /// The goods of the common shops. The client lists with every item where to buy it. Shops for reputation, events and arenas

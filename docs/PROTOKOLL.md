@@ -235,8 +235,17 @@ Wie oft und wie viel fällt, steht nicht im Client. Unsere Regeln: `server/Loot.
 | Nummer | Richtung | Zweck |
 |---|---|---|
 | 489 | Server | `pid, {uid, tid, num}`: der Client schreibt „X erhält Gegenstand ×n“, nur bei Mitgliedern der eigenen Gruppe (`drop_pick_msg`). Mit `uid` 0 gibt es keinen Gegenstand am Boden. Gelesen, am Client offen |
-| 753, 37, 28, 178, 352, 777, 55, 170 | Server | Beutefenster, Würfeln und Zuteilen (`modules/drop`). Werden nicht gesendet |
-| 160, 138 | Client → Server | würfeln, zuteilen. Ohne Antwort |
+| 37 | Server | Würfelfenster: `{uid, tid, num, bind, state, roll_time, disp_time, operate_time, roll_end, disp_end}`, Zeiten in ms, `*_end` als Serverzeit (`drop_roll_msg`) |
+| 160 | Client → Server | `uid, Wahl`: 0 passen, 1 Bedarf, 2 Gier. Bei Zeitablauf schickt der Client selbst 0 |
+| 178 | Server | `pid, {uid, tid}, Wahl, Punkte`: Chatzeile zu jeder Antwort |
+| 777 | Server | `pid des Gewinners, {uid, tid, num}` |
+| 28 | Server, an den Leiter | Zuteilfenster: `Gegenstand, pid des Verteilers, [pids], {pid: {index, voc, name}}`; `index` ist der Platz in der Gruppe |
+| 138 | Client → Server | `uid, pid`: zuteilen |
+| 55 | Server | `{uid, tid, num}, pid`: zugeteilt; pid 0 heißt, niemand nimmt ihn, das Fenster geht zu |
+| 753, 352, 170 | Server | Besitzerhinweis, leer im Client, Gegenstände am Boden. Werden nicht gesendet |
+
+Einstellungen der Gruppe (`Teams`): `drop_type` 1 jeder für sich, 2 verteilen; `disp` 2 Würfeln, 3 Leiter verteilt; `roll` ist die Güte (0 grau bis 6 orange), ab der entschieden wird.
+Alles aus den Skripten gelesen, am Client noch nicht gesehen.
 
 ### Läden
 
@@ -362,6 +371,15 @@ Gelesen in `modules/team/team` und `modules/msgbox/msgbox`, am Client bestätigt
 
 Eigenschaft 102 ist die Nummer der Gruppe. Fehlt sie beim Eintritt, verwirft der Client seine Gruppe. Der Aufbau von Gruppe und Mitglied steht in
 `Team.Detail` und `Teams.Refresh`. Fehlt ein Zahlenfeld eines Mitglieds, bricht das Skript des Clients ab.
+
+### Dungeons (gelesen in `dungeon_enter`, `EntranceToDungeonsNew`, `addons/RevivePanel`, am Client offen)
+
+- Eingang ansprechen (11), Antwort 714 `"EntranceToDungeonsNew", "CrashDungeonsDoor", Karte, Kennung des Portals`. Das Fenster schließt sich ab 5 m Abstand zum Portal oder wenn es fehlt.
+- Knöpfe über 467, Skript `scripts/system_modules/system_utilities/dungeon_enter.lua`: `PlayerEnterDungens(Karte, Schwierigkeit, Portal[, Begleiter])` und `PlayerResetDungens(Karte, Name)`.
+- 772 in einem Dungeon: `scene_uid` Nummer der Kopie (bei uns ab 1000001, sonst die Karte), `scene_tid` Karte, `scene_lv` Schwierigkeit, `scene_type` 1. In der Gruppe steht `scene` = `{uid, tid, Schwierigkeit}`.
+- Wiederbelebung: Knopf `tExitRevive` ist `nReviveType` 5 (Szene verlassen), der Client fragt vorher nach.
+- Chatkanal 3 geht an alle in derselben Kopie.
+- Tabelle `dungeons`: `difficulty` (Platz zu Nummer), `level`, `array` („1-10“, Gruppengröße), `open_time` („0“ zu, „1“ offen, Datum: offen seit). `catalog_boss_list`: Zeilen mit `isBoss` nennen den Eingang (`MapID`, `Position`), die anderen die Bosse und ihre Plätze im Dungeon.
 
 ### Handel
 
@@ -490,10 +508,16 @@ Gelesen in `modules/guild` und `addons/Guild`, am Client noch nicht gesehen. Das
 | 119 | {benutzbar}, {Namen}, {Plätze}, je 1–10 | Ränge |
 | 60 / 36 / 133 | Text / Text / Zahl | Ankündigung (130) / Werbetext (100) / Spielweise |
 | 288 / 75 | Seite, Spielweise / Name, true | Liste mit 15 je Seite / Suche |
+| 351 / 383 | Fähigkeit / Fähigkeit, bool | kaufen / wöchentliche empfehlen oder zurücknehmen |
+| 107 | 0, 1 oder 2 | Art der Aufgaben ab nächster Woche: PvE, PvP |
+| 398 | Ort, Platz, Seite, Fach, uid und Zahl dort oder nil, Menge oder nil | aus der Tasche ins Lager. Ohne Menge alles |
+| 176 | Seite, Fach, uid, Zahl, Ort, Platz (-1 egal), Menge oder nil | aus dem Lager in die Tasche |
+| 148 | Seite, Fach, uid, Zahl, Seite, Fach, uid und Zahl dort oder nil, Menge | im Lager verschieben, teilen, stapeln, tauschen |
+| 33 / 12 | Rang, {[Seite]=Bits} / | Rechte am Lager (1 einlegen, 2 herausnehmen) / Lager geschlossen |
 
 | Vom Server | Werte | Bedeutung |
 |---|---|---|
-| 683 | Gilde, {id, title}, {[Rang]=Bits}, {}, {} | die eigene Gilde. Felder in `Guilds.SendAll`. Der Client ändert später nur Felder, die schon da waren |
+| 683 | Gilde, {id, title}, {[Rang]=Bits}, {[Rang]={[Seite]=Bits}}, {} | die eigene Gilde. Felder in `Guilds.SendAll`. Der Client ändert später nur Felder, die schon da waren |
 | 161 | {[pid]=Mitglied} | Mitglieder. Ergänzt nur, deshalb vor einem neuen Stand 193 schicken |
 | 193 | | alles zur Gilde vergessen |
 | 180 / 568 / 511 | Name / wer / Gilde, Name | aufgenommen / entfernt worden / aufgelöst |
@@ -503,12 +527,20 @@ Gelesen in `modules/guild` und `addons/Guild`, am Client noch nicht gesehen. Das
 | 390 / 510 / 463 | Gilde, Bewerber / Liste / Gilde, pid | neuer Bewerber / alle / Bewerber weg |
 | 648 / 26 | x, {wer, Gilde} / x, Name | Bewerbung / Einladung abgelehnt |
 | 481, dann 782 | Gilde, alt, neu, neuer Rang des alten / Gilde, alt, neu | Leitung gewechselt |
+| 127 / 787 | Gilde, Erfahrung, heute noch möglich / | neue Erfahrung / neuer Tag |
+| 210 / 652 | {[Fähigkeit]=Stand} / Gilde, Fähigkeit, Stand | alle (auch nicht gekaufte) / eine. Stand: `activate_time`, `buy_time`, `usable_time` (bezahlte Dauer), in Millisekunden, 0 für nein |
+| 530 / 112 | {[Fähigkeit]={support_num, is_support}} / Gilde, eine | Empfehlungen |
+| 188 | Gilde, Aktivität PvE, PvP, {[Aufgabe]=Zahl}, {[Belohnung]=true} | Aufgaben der Woche |
+| 107 / 276 / 317 / 691 | Gilde, Aufgabe, Zahl / Gilde, Art, Aktivität / Belohnung / | Zähler / Aktivität / Belohnung erreicht / neue Woche |
+| 285, 295 / 389 | {{Seite, Fach, Gegenstand}}, öffnen, uid / {{Seite, Fach, Gegenstand oder nil}} | Lager zeigen / Änderungen |
+| 599 / 79 | x, Seiten / Gilde, {[Rang]={[Seite]=Bits}} | Seiten / Rechte am Lager |
 | 302 / 175 | Liste, Seite, Seiten / Liste, 0, Name, true | Gildenliste / Suchergebnis |
 | 656 / 569 | {{msg_id, tag="guild", timeout, func, pinfo={pid, Name, Gilde, 0}}} / Fenster | Einladung zeigen / schließen |
 
 Rechte: 1 Ränge vergeben, 2 Bewerber und Einladungen, 3 entfernen, 4 sprechen, 5 Ankündigung, 6 Werbetext und Spielweise, 7 Notizen, 8 Fähigkeiten, 9 Land, 10 Veranstaltungen. Als Zahl ist Recht n das Bit `1 << n`. Bei 1, 3 und 7 muss der eigene Platz höher sein.
+In 683 ist `daily_exp` die heute noch mögliche Erfahrung und `vitality` die Zahl der Gildenmarken. `round_vitality` eines Mitglieds trägt die Nummer der Woche in den oberen Bits (<< 48), gezählt ab dem 2.1.2018, 4 Uhr. Das Lagerfenster schließt sich ab 5 Metern selbst.
 Spielweise: 1 PvE, 2 PvP, 4 beides, addiert. `offline_time` und `time` sind Zeitpunkte in Millisekunden. Gildenchat ist Kanal 6, Eigenschaft 106 die Nummer und 107 der Name der Gilde.
-Nicht beantwortet: 333 umbenennen, 443 Lager, 74 und 191 (Leiter absetzen, Übergabe abbrechen), 12, 148, 176, 398 Bank und alles zu Fähigkeiten, Aufgaben und Land. Die Fehler (270) stehen in `server/Guilds.cs`.
+Nicht beantwortet: 333 umbenennen, 443 Lager, 74 und 191 (Leiter absetzen, Übergabe abbrechen), 355 und 289 (Protokoll), 484 (Reparaturkasse) und alles zum Land. Die Fehler (270) stehen in `server/Guilds.cs`.
 
 ### Freunde und Ignorierte
 
@@ -627,6 +659,18 @@ An den Client:
 Den Knopf zum Herstellen gibt der Client nur frei, wenn ein Akteur mit Eigenschaft 1098 = 2 und 1099 = Nummer des Tischs (7999) innerhalb von 5 m steht,
 sobald das Rezept `npc_restriction` hat. Rohstoffe nennt `items.pocket_material`, Sammelpunkte `item_source.collect_source`, Rollen
 `effects.Effect_master_recipe`.
+
+### Kochen (gelesen in `item/cook` und `addons/Cook`)
+
+| Nummer | Richtung | Werte |
+|---|---|---|
+| 11 | Client | Kennung des Herds beim Ansprechen |
+| 400 | Server | Kennung des Herds, öffnet das Kochfenster |
+| 525 | Client | Liste aus `{tid, number}`. Der Client fügt am Ende den Brennstoff (16837324) hinzu. |
+| 88 | Server | Nummer des Ergebnisses in `cook_recipe`, optionaler Titel (der Client nimmt sonst den Namen aus der Tabelle) |
+
+Der Server vergleicht die Zutaten mit `element_1` bis `element_4`. Diese Felder enthalten entweder eine Gegenstandsnummer oder eine Kategorie aus `items.cook_material_category`.
+Er prüft die Entfernung zum Herd (500 Einheiten), Besitz von Zutaten und Brennstoff, Silber und Platz in der Tasche. Fertige Gerichte kommen als gewöhnliche Gegenstände in die Tasche.
 
 ### Gesehen, Bedeutung offen
 
