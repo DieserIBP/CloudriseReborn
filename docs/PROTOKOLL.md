@@ -93,6 +93,13 @@ Eine abgelehnte Eigenschaft bricht den Rest des Blocks ab. Alle Namen: `node ana
 | 36, 222 | Waffenart, Ausrüstung `{[platz]=vorlage}`. Ohne Waffe meldet der Client „Unarmed“ und schickt keine Fähigkeit |
 | 67, 70, 253 | Lebensbalken: im Kampf, immer, Figur ist im Kampf |
 | 430 | Leisten `[meisterschaft 0/1][konfiguration][leiste][platz]={type=1, id=gruppe}`, dazu `singleBars` |
+| 7 | Meisterschaft (Kampfart), 0 oder 1 |
+| 299 | Größe aller Schilde zusammen |
+| 491 | Glyphen `{study={[id]=true}, [meisterschaft 1/2][konfiguration]={point_used, [id]=true}}` |
+| 492 | Glyphenpunkte |
+| 494 | Auswahl im Fähigkeitsbuch `[meisterschaft 1/2][konfiguration]={[auswahl]=1 bis 3}` |
+| 1015 | Meisterschaft darf gewechselt werden |
+| 1386 | gewählte Konfiguration je Meisterschaft `{1 bis 5, 1 bis 5}` |
 | 427, 428, 491, 496 | Gesichtsvorlagen (`maxCount`, `currentIndex`), Seiten, Namen der Konfigurationen. Fehlen sie, bricht die Oberfläche beim Eintritt ab |
 | 490, 493 | aktive und passive Fähigkeiten `{[id]=stufe}` |
 | 1221 | Verhältnis zum Spieler, -1 feindlich |
@@ -172,9 +179,16 @@ Für 352 schickt der Server den schwer verletzten Zustand über Typ 10 (Lebensan
 | 462 | Client | HUD-Profil speichern: zweites Profil (Wahrheitswert), Layouttabelle. Eigenschaften 461 und 462. |
 | 109 | Client | Die separate Gegenstandsleiste als MessagePack-String. Eigenschaft 422. |
 | 334 → 139 | Client → Server → Client | Meisterschaft (0 oder 1), Leiste (1–23), Platz (1–12), Eintrag oder `nil` zum Leeren, gemeinsam genutzte Leiste (Wahrheitswert). |
-| 487 | Client | Meisterschaft (0 oder 1), Maustaste (1 oder 2), Fähigkeitsgruppe. Eigenschaft 426. |
+| 487 | Client | Meisterschaft (0 oder 1), Maustaste (1 oder 2), Fähigkeitsgruppe. Eigenschaft 426 `[Meisterschaft 1/2][Konfiguration][Taste]`. |
+| 35 → 326 | Client → Server → Client | Auswahl im Fähigkeitsbuch: Auswahl, Nummer (1 bis 3), Meisterschaft (1 oder 2), Konfiguration. 326 trägt dasselbe und muss vor der Änderung von 494 kommen. |
+| 436 → 526 | Client → Server → Client | Auswahl eines anderen Spielers ansehen: seine Nummer. Antwort: Nummer, seine Eigenschaft 494. |
+| 310 | Server | alle Passiven der eigenen Figur nach dem Eintritt: Nummer der Figur, Liste `{passive_skill_id, lv}`. |
+| 448, 72 | Server | ein Passiv kommt dazu (Figur, Passiv, Stufe) oder fällt weg (Figur, Passiv). Gelesen, am Client nicht gesehen. |
+| 294 | Client | Glyphe an oder aus: Nummer, Wahrheitswert, Meisterschaft (1 oder 2), Konfiguration (der Client schickt `nil`), NPC. Antwort ist Eigenschaft 491. |
+| 492 | Client | Meisterschaft wechseln (1 oder 2). Antwort ist Eigenschaft 7. |
+| 378 → 479 | Client → Server → Client | Konfiguration wechseln: Meisterschaft (1 oder 2), Konfiguration (1 bis 5). |
 
-Eigenschaft 430 enthält `[Meisterschaft][Kampfkonfiguration][Leiste][Platz]` und `singleBars[Leiste][Platz]`. Die erste Kampfkonfiguration ist aktiv. Einträge tragen `type` und je nach Art `id`, `uid` oder `nSlot`. Einstellungen erscheinen nur beim eigenen Akteur. Alle Änderungen stehen je Figur in `characters.preferences` und kommen beim Welteintritt zurück. Grenzen des Servers (eigene Regel): 274, 422 und 462 je höchstens 16 KB, 3000 Werte und 7 Ebenen, 109 höchstens 4 KB. Einträge der Leiste prüft er auf Art, Platz und Klasse. 334 wird nur bei Annahme mit 139 beantwortet.
+Eigenschaft 430 enthält `[Meisterschaft][Kampfkonfiguration][Leiste][Platz]` und `singleBars[Leiste][Platz]`. Welche Kampfkonfiguration aktiv ist, steht in 1386. Einträge tragen `type` und je nach Art `id`, `uid` oder `nSlot`. Einstellungen erscheinen nur beim eigenen Akteur. Alle Änderungen stehen je Figur in `characters.preferences` und kommen beim Welteintritt zurück. Grenzen des Servers (eigene Regel): 274, 422 und 462 je höchstens 16 KB, 3000 Werte und 7 Ebenen, 109 höchstens 4 KB. Einträge der Leiste prüft er auf Art, Platz und Klasse. 334 wird nur bei Annahme mit 139 beantwortet.
 
 ### Quests
 
@@ -228,8 +242,8 @@ Bestätigt sind 399, 12, 611, 96, 35, 395, 258, 502 und 127, der Rest ist gelese
 ### Beute
 
 Die Tabellen des Clients nennen Beute nur für 270 Gegner (vor allem Bosse): `item_source.scene_source` („Karte*Schwierigkeit:npc_id={…}“) und
-`catalog_drops` (`difficulty`, `npc_id`, `tidlist` als „Art_Nummer“) decken dieselben NPCs ab. Der Server nimmt `scene_source` und je Gegner die
-niedrigste Schwierigkeit, weil er keine Schwierigkeiten kennt. Von den 675 Arten von Gegnern, die heute stehen, haben 19 eine solche Liste.
+`catalog_drops` (`difficulty`, `npc_id`, `tidlist` als „Art_Nummer“) decken dieselben NPCs ab. Der Server nimmt `scene_source`. Die Nummern dort sind
+die Schwierigkeiten aus `dungeons.difficulty`. In einem Dungeon gilt die Liste seiner Schwierigkeit, sonst die nächstleichtere, außerhalb die leichteste. Von den 675 Arten von Gegnern, die heute stehen, haben 19 eine solche Liste.
 Wie oft und wie viel fällt, steht nicht im Client. Unsere Regeln: `server/Loot.cs`, `data/loot.json`.
 
 | Nummer | Richtung | Zweck |
@@ -667,10 +681,15 @@ sobald das Rezept `npc_restriction` hat. Rohstoffe nennt `items.pocket_material`
 | 11 | Client | Kennung des Herds beim Ansprechen |
 | 400 | Server | Kennung des Herds, öffnet das Kochfenster |
 | 525 | Client | Liste aus `{tid, number}`. Der Client fügt am Ende den Brennstoff (16837324) hinzu. |
+| 88 | Client | Gelerntes Rezept aus `recipe` (Klasse 10) für eine Portion |
 | 88 | Server | Nummer des Ergebnisses in `cook_recipe`, optionaler Titel (der Client nimmt sonst den Namen aus der Tabelle) |
+| 717 | Server | Gelerntes Rezept, Anzahl der Portionen insgesamt, nächste erlaubte Zeit |
+| 519 | Server | 7, Rezept, Dauer in ms, Text, false, false, false. Beginnt das Kochen eines gelernten Rezepts. |
+| 544 | Server | Erfolg (Bool), 7, Rezept, false. Beendet die Portion. Bei gewünschter größerer Menge fragt der Client danach die nächste Portion an. |
 
 Der Server vergleicht die Zutaten mit `element_1` bis `element_4`. Diese Felder enthalten entweder eine Gegenstandsnummer oder eine Kategorie aus `items.cook_material_category`.
 Er prüft die Entfernung zum Herd (500 Einheiten), Besitz von Zutaten und Brennstoff, Silber und Platz in der Tasche. Fertige Gerichte kommen als gewöhnliche Gegenstände in die Tasche.
+Gelernte Rezepte verwenden ihre festen Kosten aus `recipe` statt der freien Zutatenkombination. Nach der Prüfung am Herd werden Rezeptfortschritt und Tasche zusammen gespeichert.
 
 ### Gesehen, Bedeutung offen
 
@@ -709,3 +728,11 @@ Der Client enthält keine Spawnliste. Brauchbare Quellen, an 3822 bekannten NPCs
 | `npcs.category` (Ordner, oft ein Gebietsname) → `areas.centerPoint` (`x#y`, Karte `map_id`) | Mitte des Gebiets | 11458, 33327 | `area` |
 
 100 Einheiten sind etwa 1 Meter. `TargetRegionID` nennt meist Auslösernamen ohne Koordinaten. `world_boss` hat Koordinaten im Text, ist hier nicht benutzt.
+
+## Angriffe der Gegner, Wirkungen über Zeit, Schilde (gelesen, nicht am Client gesehen)
+
+- `asset/action.act` nennt je Skelett die Bewegungen (`action_cache_name`). Eine Fähigkeit aus `skill` passt zu einem Gegner, wenn sein Skelett (`model_avatar_configs.skel_name`) ihre Bewegung hat, bei Menschen dazu die Waffe (`weapon_avatar_configs`). Zuordnung in `server/Content.Attacks.cs`.
+- 348, Art der Quelle: 1 Fähigkeit, 2 Buff. Das Feld nach der Richtung des schweren Treffers ist eine flache Liste `{buff, geber, menge, …}` dessen, was Schilde gehalten haben. Ist die Änderung der Lebenspunkte etwa 0 und die Liste da, zeigt der Client „Absorb“.
+- `buff.duration_effect` nennt Wirkungen über Zeit, `duration_effect_first` und `duration_effect_interval` ihre Zeiten in ms. `instant_effect` mit `resource` 12 gibt einen Schild, getragen von `shield_buff_tid`.
+- `condition_type1`: 6 nur ohne den Buff in `condition_params1`, 2 nur mit ihm, 3 ohne Parameter (vermutlich nicht das Hauptziel), 1 Vergleich einer Eigenschaft.
+- `passive_skill`: `imp_type` `skill` oder `ie`, `imp_id`, `imp_prop`, `imp_func` (`abs`, `per`, `overwrite`), `imp_val` ändern Werte einer Fähigkeit oder Wirkung. `duration_effects_type` 11 ändert eine Eigenschaft. Eine Glyphe (`remnant_page`) wirkt über `passive_skill_id`.

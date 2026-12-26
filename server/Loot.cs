@@ -50,7 +50,7 @@ sealed class Loot
     /// What one defeated enemy leaves. Only items that somebody can use (<paramref name="usable"/>).
     /// The factor is the rate of the server, and the bonus of a group.
     /// </summary>
-    public List<(int Tid, int Count)> Roll(int map, int enemy, int level, Func<int, bool> usable, double factor)
+    public List<(int Tid, int Count)> Roll(int map, int enemy, int level, Func<int, bool> usable, double factor, int difficulty = 0)
     {
         List<(int, int)> result = [];
         if (Enemies.TryGetValue(enemy, out var own))
@@ -59,7 +59,7 @@ sealed class Loot
                 if (usable(e.Item) && Happens(e.Chance, factor)) result.Add((e.Item, Many(e.Min, e.Max)));
             return result;
         }
-        var listed = Items.LootOf(map, enemy);
+        var listed = Items.LootOf(map, enemy, difficulty);
         var (rule, pool) = listed.Length > 0 ? (Listed, listed) : (Common, Items.CommonLoot(level));
         int[] can = [.. pool.Where(usable)];
         if (can.Length > 0 && Happens(rule.Chance, factor)) result.Add((can[Random.Shared.Next(can.Length)], Many(rule.Min, rule.Max)));

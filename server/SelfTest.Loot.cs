@@ -14,6 +14,9 @@ static partial class SelfTest
 
         const int Map = 1009, Boss = 1390, Nobody = 615;
         var listed = Items.LootOf(Map, Boss);
+        var (easy, hard) = (Items.LootOf(Map, Boss, 4), Items.LootOf(Map, Boss, 7));
+        Expect(listed.SequenceEqual(easy) && Items.LootOf(Map, Boss, 1).SequenceEqual(easy) && hard.Length > 0 && !hard.SequenceEqual(easy)
+            && Items.LootOf(Map, Boss, 99).SequenceEqual(hard), "jede Schwierigkeit hat ihre Liste, ohne Schwierigkeit gilt die leichteste");
         var sure = new Loot { Listed = new() { Chance = 100 }, Common = new() { Chance = 100, Min = 2, Max = 2 } };
         static bool All(int tid) => true;
         Expect(listed.Length > 1 && sure.Roll(Map, Boss, 50, All, 1) is [var one] && listed.Contains(one.Tid) && one.Count == 1, "ein Gegner mit Liste des Clients gibt eines davon");

@@ -126,14 +126,14 @@ sealed partial class Game
         or Forge.Strengthen or Forge.Enchanting or Forge.Repair
         or 177 or 34 or 429 or 322 // shop window, wardrobe
         or PlayerPreferences.SaveGame or PlayerPreferences.SaveChat or PlayerPreferences.SaveHud or PlayerPreferences.SelectHud
-        or PlayerPreferences.SaveItemShortcuts or PlayerPreferences.SetSlot or PlayerPreferences.SetSkill
+        or PlayerPreferences.SaveItemShortcuts or PlayerPreferences.SetSlot or PlayerPreferences.SetSkill or Combat.Choose or Combat.ChangeMastery or Combat.ChangeConfiguration or Combat.SwitchGlyph
         or 351 or 383 or 107 or 33 or 12 or 148 or 398 or 176 // guild abilities, tasks and bank
         or 503 or 401 or 396 or 375 or 7 or 104 // friends, ignored players, search
         or 363 or 165 or 296 or 218 or 190 or 98 or 50 or 44 // mail
         or 554 or 37 or 450 or 534 or 56 or 433 or 470 or 20 or 539 or 55 or 340 or 119 or 36 or 60 or 133 or 288 or 75 or 155 // guilds
         or AuctionHouse.Search or AuctionHouse.MySales or AuctionHouse.MyBids or AuctionHouse.PlaceBid or AuctionHouse.Buyout or AuctionHouse.Put or AuctionHouse.Cancel or AuctionHouse.Market
-        or MakeRecipe or StudyRecipe or RefineMaterial or ExtractFromSlot or ExtractByItem or CookIngredients
-        or Talents.Choose
+        or MakeRecipe or CookRecipe or StudyRecipe or RefineMaterial or ExtractFromSlot or ExtractByItem or CookIngredients
+        or Combat.Choose or Combat.ChangeMastery or Combat.ChangeConfiguration or Combat.SwitchGlyph
         or 167; // mounts
 
     async Task Dispatch(Connection c, int msg, object?[] a, CancellationToken stop)

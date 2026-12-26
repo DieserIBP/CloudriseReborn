@@ -78,6 +78,29 @@ static partial class SelfTest
             await Ask(525, stew);
             await ChatShows("missing ingredients or fuel");
 
+            const int LearnedDish = 10030, CookingScroll = 16843247;
+            var dish = Crafting.Of(LearnedDish)!;
+            Expect(dish.Cooking && Crafting.ScrollOf(CookingScroll) == LearnedDish, "Kochrezept und Rezeptrolle stammen aus den Tabellen");
+            await Ask(88, LearnedDish);
+            Expect((long)(await Get(290))[1]! == LearnedDish, "Kochrezept muss zuerst gelernt werden");
+            await Ask(115, 0, "!level 40");
+            await Ask(115, 0, $"!item {CookingScroll} 1");
+            var scroll = (LuaTable)((LuaTable)(await Get(12))[1]!).Array[0]!;
+            await Ask(502, ((LuaTable)scroll["crt"]!)["uid"], 2, scroll["slot"]);
+            Expect((long)(await Get(447))[1]! == LearnedDish, "Kochrezept aus der Rolle gelernt");
+            foreach (var n in dish.Items) await Ask(115, 0, $"!item {n.Id} {n.Count}");
+            await Ask(38, LearnedDish);
+            await Get(290);
+            await Go($"!npc {Table}");
+            await Ask(88, LearnedDish);
+            Expect((long)(await Get(290))[1]! == LearnedDish, "Kochrezept braucht den Herd");
+            await Go($"!npc {Cooking.Kitchen}");
+            await Ask(88, LearnedDish);
+            Expect(await Get(717) is [717L, (long)LearnedDish, 1L, 0L]
+                && await Get(544) is [544L, true, 7L, (long)LearnedDish, false], "Kochrezept hergestellt und Fortschritt gemeldet");
+            await Ask(88, LearnedDish);
+            await Get(290);
+
             // Back to where Trading left the player, the steps after this one count from there
             await Go($"!npc {Shops.On(3).First(m => m.Shop == 3).Npc.Tid}");
             await c.Send(2, new byte[13]);

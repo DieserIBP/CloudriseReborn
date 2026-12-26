@@ -11,10 +11,12 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 49; // raise it when the exported files change, then they are created again
+    public const int Version = 54; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
+    // One name for each version, so a new one never has to remove the file of the version before. Windows has refused that on one PC.
+    static readonly string StampFile = $"source-{Version}.json";
 
     public static T Load<T>(string file) => JsonSerializer.Deserialize<T>(File.ReadAllBytes(Path.Combine(_dir, file)), Json)!;
 
@@ -22,7 +24,7 @@ static partial class Content
     public static bool IsReady(string dataDir)
     {
         _dir = Path.Combine(dataDir, "content");
-        var stamp = Path.Combine(_dir, "source.txt");
+        var stamp = Path.Combine(_dir, StampFile);
         return File.Exists(stamp) && File.ReadAllText(stamp).StartsWith($"{Version} ", StringComparison.Ordinal);
     }
 
@@ -31,13 +33,16 @@ static partial class Content
         _dir = Path.Combine(dataDir, "content");
         var index = new FileInfo(Path.Combine(client, "data", "_index"));
         var source = $"{Version} {index.Length} {index.LastWriteTimeUtc.Ticks}";
-        var stamp = Path.Combine(_dir, "source.txt");
-        var last = File.Exists(stamp) ? File.ReadAllText(stamp) : "";
+        var stamp = Path.Combine(_dir, StampFile);
+        var last = File.Exists(stamp) ? File.ReadAllText(stamp) : Directory.Exists(_dir) && Directory.GetFiles(_dir, "source*").Length > 0 ? "older" : "";
         if (last == source) return;
 
         Program.Log($"Reading the game data from the client, {WhyRead(last)}. This takes a few seconds and is not repeated on the next start …");
         Directory.CreateDirectory(_dir);
-        File.Delete(stamp);
+        // The notes of other versions go too: the files they speak of are about to be replaced. An empty note counts as "not complete".
+        foreach (var note in Directory.GetFiles(_dir, "source*"))
+            try { try { File.Delete(note); } catch (UnauthorizedAccessException) { File.WriteAllText(note, ""); } }
+            catch (Exception e) when (note != stamp && e is (UnauthorizedAccessException or IOException)) { Program.Log($"The old note {Path.GetFileName(note)} cannot be removed: {e.Message}"); }
         // The tables are nested deeply, so this needs more stack than the main thread has.
         Exception? error = null;
         var t = new Thread(() => { try { Export(client); } catch (Exception e) { error = e; } }, 256 << 20);
@@ -62,8 +67,8 @@ static partial class Content
     {
         ["scene"] = 3, ["traffic"] = 6,
         ["quest_name"] = 5, ["quest"] = 6, ["quest_target"] = 5, ["new_npcs"] = 5, ["quest_camera"] = 10, ["quest_level"] = 3,
-        ["skill_book_by_vocation"] = 4, ["skill"] = 4, ["instant_effect"] = 3, ["buff"] = 4, ["skill_combo"] = 3, ["vocation_initequip_templ"] = 5, ["vocation_templ"] = 3, ["fight_npc_prop"] = 2, ["mastery_templ"] = 3,
-        ["model_avatar_configs"] = 2, ["weapon_avatar_configs"] = 2, ["skill_choice"] = 3, ["passive_skill"] = 3,
+        ["skill_book_by_vocation"] = 4, ["skill_choice"] = 4, ["skill_upgrade"] = 5, ["remnant_page"] = 3, ["skill"] = 4, ["instant_effect"] = 3, ["buff"] = 4, ["skill_combo"] = 3, ["vocation_initequip_templ"] = 5, ["vocation_templ"] = 3, ["fight_npc_prop"] = 2, ["mastery_templ"] = 3,
+        ["model_avatar_configs"] = 2, ["weapon_avatar_configs"] = 2, ["passive_skill"] = 3,
         ["items"] = 5, ["item_source"] = 3, ["recipe"] = 5, ["material"] = 6, ["cook_recipe"] = 5,
         ["equip_pool"] = 8, ["equip_rand_mother"] = 6,
         ["shops"] = 3, ["npcs"] = 3,
@@ -165,20 +170,22 @@ static partial class Content
     static object CraftingContent(Source from)
     {
         var t = from.Tables;
-        static Crafting.Need[] Needs(Table? list, string id, string count) => list is null ? [] :
-            [.. list.OrderBy(e => e.Key.ToString()).Select(e => e.Value).OfType<Table>().Select(n => new Crafting.Need(Int(n, id), Int(n, count))).Where(n => n.Id > 0 && n.Count > 0)];
+        static Crafting.Need[] Needs(Table? list, string id, string count, bool cookingProducts = false) => list is null ? [] :
+            [.. list.OrderBy(e => e.Key.ToString()).Select(e => e.Value).OfType<Table>()
+                .Select(n => new Crafting.Need(Int(n, id), Int(n, count), cookingProducts && Int(n, "binding_status") == 2)).Where(n => n.Id > 0 && n.Count > 0)];
 
         var recipes = new SortedDictionary<int, Crafting.Recipe>();
         foreach (var r in t["recipe"].Values.OfType<Table>())
         {
-            var products = Needs(Sub(r, "products"), "tid", "count");
+            bool cooking = Int(r, "klass") == 10;
+            var products = Needs(Sub(r, "products"), "tid", "count", cooking);
             if (r.GetValueOrDefault("shown") is not true || products.Length == 0) continue;
             var source = Sub(r, "source");
             // A recipe that asks for a reputation cannot be learned: the server has none yet.
             recipes[Int(r, "id")] = new(Int(r, "money"), Int(r, "chant_time"), Int(r, "cd"), Int(r, "npc_restriction"),
                 Needs(Sub(r, "elements"), "tid", "count"), Needs(Sub(r, "materials"), "mid", "count"), products,
                 Ints(Sub(source, "npc")), Ints(Sub(source, "quest")), Int(r, "study_cost_money"), Needs(Sub(r, "study_cost_item"), "tid", "count"),
-                Int(r, "study_level_restriction"), Ints(Sub(r, "study_recipe_restriction")), Sub(r, "study_repute_restriction") is { Count: > 0 });
+                Int(r, "study_level_restriction"), Ints(Sub(r, "study_recipe_restriction")), Sub(r, "study_repute_restriction") is { Count: > 0 }, cooking);
         }
 
         var materials = new SortedDictionary<int, Crafting.Material>();
@@ -589,7 +596,7 @@ static partial class Content
             if (money != 0 || heal != 0 || gives.Length > 0 || mount != 0) uses[tid] = new(Int(i, "consume_count"), money, heal, gives, mount);
         }
         var rewards = new SortedDictionary<int, SortedSet<int>>();
-        // The client lists the loot of an enemy for every difficulty of its map. The server knows no difficulties yet: it takes the lowest one.
+        // The client lists the loot of an enemy for every difficulty of its map, with the numbers its dungeons use.
         var listed = new SortedDictionary<(int Map, int Npc), SortedDictionary<int, SortedSet<int>>>();
         var common = new SortedSet<int>();
         foreach (var s in t["item_source"].Values.OfType<Table>())
@@ -612,7 +619,7 @@ static partial class Content
         // Our own rule for enemies the client lists nothing for: the ordinary healing potions (class 3, up to quality 3).
         foreach (var i in t["items"].Values.OfType<Table>())
             if (Int(i, "tid") is var potion && uses.GetValueOrDefault(potion) is { Heal: > 0 } && Int(i, "klass") == 3 && Int(i, "quality") <= 3) common.Add(potion);
-        var drops = listed.GroupBy(l => l.Key.Map).ToDictionary(m => m.Key, m => m.ToDictionary(l => l.Key.Npc, l => l.Value.First().Value));
+        var drops = listed.GroupBy(l => l.Key.Map).ToDictionary(m => m.Key, m => m.ToDictionary(l => l.Key.Npc, l => l.Value));
         Program.Log($"{items.Count} items, {rewards.Count} quests with rewards, drops for {listed.Count} enemies, {common.Count} common items");
         return new { items, uses, rewards, drops, common };
     }
@@ -715,37 +722,41 @@ static partial class Content
     {
         var t = from.Tables;
         var skills = new SortedDictionary<int, Combat.Skill[]>();
-        foreach (var (voc, book) in t["skill_book_by_vocation"])
+        var choices = new SortedDictionary<int, Combat.Choice[]>();
+        Combat.Skill SkillOf(int id, bool passive, bool extra)
         {
-            if (!int.TryParse(voc.ToString(), out int v) || book is not Table b) continue;
-            skills[v] = [.. b.Values.OfType<Table>().Where(e => Int(e, "Type") is 1 or 2).OrderBy(e => Int(e, "ID")).Select(e =>
-            {
-                int id = Int(e, "SubID");
-                bool passive = Int(e, "Type") == 2;
-                var s = passive ? null : Sub(t["skill"], (long)id);
-                return new Combat.Skill(id, passive, Int(s, "group"), Int(s, "mastery"), Int(s, "cd"));
-            })];
+            var s = passive ? null : Sub(t["skill"], (long)id);
+            return new(id, passive, Int(s, "group"), Int(s, "mastery"), Int(s, "cd"), extra);
         }
-        // Rows of talents (3): one of up to three passives (2) or skills (1)
-        var talents = new SortedDictionary<int, Combat.Talent>();
-        foreach (var (voc, book) in t["skill_book_by_vocation"])
-            foreach (var e in (book as Table)?.Values.OfType<Table>().Where(e => Int(e, "Type") == 3) ?? [])
-                if (int.TryParse(voc.ToString(), out int v) && Sub(t["skill_choice"], (long)Int(e, "SubID")) is { } c)
-                    talents[Int(e, "SubID")] = new(v, Int(e, "Block"), [.. Enumerable.Range(1, 3).Select(i => (Type: Int(c, $"Choice{i}Type"), Id: Int(c, $"Choice{i}ID"), Level: Int(c, $"NeedPlayerLv{i}")))
-                        .Where(o => o.Type is 1 or 2 && o.Id != 0).Select(o => new Combat.Option(o.Id, o.Type == 2, o.Type == 1 ? Int(Sub(t["skill"], (long)o.Id), "group") : 0, o.Level))]);
+        // Skills that come along with the first level of another one. The rows are numbered like combat/combat_skill_upgrade does it: the type in front of the number.
+        Combat.Skill[] Along(int id, bool passive) => [.. Ints(Sub(Sub(Sub(t["skill_upgrade"], long.Parse($"{(passive ? 2 : 1)}{id}")), 1L), "UnlockSkillID"))
+            .Where(n => n > 0 && Sub(t["skill"], (long)n) is not null).Distinct().Select(n => SkillOf(n, false, true))];
+        foreach (var (voc, pages) in t["skill_book_by_vocation"])
+        {
+            if (!int.TryParse(voc.ToString(), out int v) || pages is not Table b) continue;
+            var book = b.Values.OfType<Table>().OrderBy(e => Int(e, "ID")).ToArray();
+            // Type 3 is no skill but a choice: the player learns one of up to three
+            Combat.Skill[] fixedOnes = [.. book.Where(e => Int(e, "Type") != 3).Select(e => SkillOf(Int(e, "SubID"), Int(e, "Type") == 2, false))];
+            skills[v] = [.. fixedOnes, .. fixedOnes.SelectMany(s => Along(s.Id, s.Passive)).Where(s => fixedOnes.All(f => f.Id != s.Id)).DistinctBy(s => s.Id)];
+            choices[v] = [.. book.Where(e => Int(e, "Type") == 3).Select(e => new Combat.Choice(Int(e, "SubID"),
+                [.. Enumerable.Range(1, 3).Select(i => Sub(Sub(t["skill_choice"], (long)Int(e, "SubID")), (long)i)).TakeWhile(o => Int(o, "ID") > 0)
+                    .Select(o => new Combat.Option(SkillOf(Int(o, "ID"), Int(o, "Type") == 2, true), Int(o, "NeedPlayerLv"), Along(Int(o, "ID"), Int(o, "Type") == 2)))]))];
+        }
+        // The glyphs of the skill book. The key of a class in "vocation" is there if it may use the page.
+        var glyphs = t["remnant_page"].Values.OfType<Table>().Where(r => Int(r, "ID") > 0).Select(r => new Combat.Glyph(Int(r, "ID"), Int(r, "mastery"), Int(r, "cost"),
+            [.. (Sub(r, "vocation") ?? []).Where(v => v.Value is not (null or false)).Select(v => v.Key).OfType<long>().Select(v => (int)v)], Int(r, "passive_skill_id"))).OrderBy(g => g.Id).ToArray();
+        // What passives change, a glyph works through its passive. Where the value is a text it belongs to something the server does not calculate with.
+        static Combat.Mod[] Modded(Table p) => [.. Enumerable.Range(1, 6).Where(i => Str(p, "imp_type" + i) is "skill" or "ie" && Str(p, "imp_val_str" + i) == "" && Str(p, "imp_func" + i) is "abs" or "per" or "overwrite")
+            .Select(i => new Combat.Mod(Str(p, "imp_type" + i) == "ie", Int(p, "imp_id" + i), Str(p, "imp_prop" + i), Str(p, "imp_func" + i), Num(p, "imp_val" + i)))];
         var passives = new SortedDictionary<int, Combat.Passive>();
-        foreach (int id in skills.Values.SelectMany(s => s).Where(s => s.Passive).Select(s => s.Id).Concat(talents.Values.SelectMany(x => x.Options).Where(o => o.Passive).Select(o => o.Id)))
-            if (Sub(t["passive_skill"], (long)id) is { } p)
-                passives[id] = new(Changed(p, "duration_effects_type", "duration_effects_params", 4),
-                    // Where the value is a text it belongs to something the server does not calculate with.
-                    [.. Enumerable.Range(1, 6).Where(i => Str(p, "imp_type" + i) is "skill" or "ie" && Str(p, "imp_val_str" + i) == "" && Str(p, "imp_func" + i) is "abs" or "per" or "overwrite")
-                        .Select(i => new Combat.Mod(Str(p, "imp_type" + i) == "ie", Int(p, "imp_id" + i), Str(p, "imp_prop" + i), Str(p, "imp_func" + i), Num(p, "imp_val" + i)))]);
+        foreach (int id in skills.Values.SelectMany(s => s).Concat(choices.Values.SelectMany(c => c).SelectMany(c => c.Options).Select(o => o.Skill)).Where(s => s.Passive).Select(s => s.Id).Concat(glyphs.Select(g => g.Passive)))
+            if (Sub(t["passive_skill"], (long)id) is { } p) passives[id] = new(Changed(p, "duration_effects_type", "duration_effects_params", 4), Modded(p));
         var monsters = new SortedDictionary<int, Table>();
         foreach (var target in t["quest_target"].Values.OfType<Table>())
             for (int i = 1; i <= 3; i++)
                 foreach (int tid in Ints(Sub(target, "TargetMonsterIDs" + i)))
                     if (tid != 0 && Sub(t["new_npcs"], (long)tid) is { } all) monsters[tid] = all;
-        Program.Log($"{skills.Values.Sum(s => s.Length)} skills and {monsters.Count} enemies");
+        Program.Log($"{skills.Values.Sum(s => s.Length)} skills, {choices.Values.Sum(c => c.Length)} skill choices, {glyphs.Length} glyphs and {monsters.Count} enemies");
         // The bosses of the dungeons are not asked for by quests.
         var carriers = t["quest_target"].Values.OfType<Table>().SelectMany(q => Enumerable.Range(1, 3).SelectMany(i => Ints(Sub(q, "TargetInterNpcIDs" + i)))).Where(n => n != 0); // those who have something a quest wants
         var attacks = AttackContent(from, monsters.Keys.Concat(carriers).Concat(t["catalog_boss_list"].Values.OfType<Table>().SelectMany(b => Ints(Sub(b, "npcID"))).Where(n => n != 0)));
@@ -755,10 +766,10 @@ static partial class Content
             if (int.TryParse(voc.ToString(), out int v) && Sub(sets as Table, 1L) is { } set) equips[v] = set.ToDictionary(e => e.Key.ToString()!, e => e.Value);
         var weapons = equips.Keys.ToDictionary(v => v, v => Int(Sub(t["vocation_templ"], (long)v), "WeaponEnum"));
         // What the skills hit. A skill in the book stands for its whole group, the later steps of a combo are not in it.
-        var known = skills.Values.SelectMany(s => s).Where(s => !s.Passive).ToArray();
-        var ids = known.Select(s => s.Id).Concat(talents.Values.SelectMany(x => x.Options).Where(o => !o.Passive).Select(o => o.Id)).ToHashSet();
+        var known = skills.Values.SelectMany(s => s).Concat(choices.Values.SelectMany(c => c).SelectMany(c => c.Options).SelectMany(o => o.Adds.Prepend(o.Skill))).Where(s => !s.Passive).ToArray();
+        var ids = known.Select(s => s.Id).ToHashSet();
+        var groups = known.Select(s => s.Group).Where(g => g != 0).ToHashSet();
         var enemies = attacks.Values.SelectMany(a => a).Select(a => a.Skill).ToHashSet();
-        var groups = known.Select(s => s.Group).Concat(talents.Values.SelectMany(x => x.Options).Select(o => o.Group)).Where(g => g != 0).ToHashSet();
         var hits = new SortedDictionary<int, Combat.SkillHits>();
         var cooldowns = new SortedDictionary<int, int>();
         var charges = new SortedDictionary<int, Combat.Charge>();
@@ -857,7 +868,7 @@ static partial class Content
         var points = new SortedDictionary<int, int[]>();
         foreach (var (voc, v) in t["mastery_templ"])
             if (int.TryParse(voc.ToString(), out int m) && Sub(v as Table, 0L) is { } first) { mains[m] = Str(first, "MainProps"); points[m] = [Int(first, "KpExchange"), Int(Sub(v as Table, 1L), "KpExchange")]; }
-        return new { attacks, talents, passives, fighters, mains, skills, hits, cooldowns, charges, costs, gains, points, gives, buffs, equips, weapons, monsters = monsters.ToDictionary(m => m.Key, m => NpcFields.Where(m.Value.ContainsKey).ToDictionary(f => f, f => m.Value[f])) };
+        return new { attacks, passives, fighters, mains, skills, choices, glyphs, hits, cooldowns, charges, costs, gains, points, gives, buffs, equips, weapons, monsters = monsters.ToDictionary(m => m.Key, m => NpcFields.Where(m.Value.ContainsKey).ToDictionary(f => f, f => m.Value[f])) };
     }
 
     /// <summary>

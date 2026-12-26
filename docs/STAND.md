@@ -2,6 +2,8 @@
 
 ## Am echten Client bestätigt
 
+- Fähigkeitsbuch (Barde, 26.12.2026): Kampfart mehrmals gewechselt (492), vier Glyphen je Kampfart eingesetzt (294) und fünf Fähigkeiten je Kampfart ausgewählt (35). Gesehen von TitanCIV, der das beigesteuert hat (Pull Request 1), dort auch kurz mit Fox Mage und Spirit Warrior. Vom Projektinhaber noch nicht gesehen, die übrigen Klassen hat niemand ausprobiert.
+- Gelerntes Kochrezept (Karte 3006, 26.12.2026): Die Testfigur lernte „Broiled Vegetable Mix“ per Rechtsklick auf die Rolle. Im Kochfenster unter „Vegetable Dish“ zwei Portionen gewählt. Der Client startete die zweite Portion von selbst, beide kamen in die Tasche, Pilze und Schinken waren danach aufgebraucht. Rolle und Zutaten über Verwalterbefehle bereitgestellt.
 - Kochen (Karte 3006, 26.12.2026): Am Herd mit F geöffnet, unter „Stew“ je eine Portion Wildgemüse und Chinakohl auf zwei Plätzen eingesetzt. Der Ladebalken lief, beide Zutaten und der Brennstoff wurden abgezogen, der Gemüseeintopf erschien als Ergebnis und kam in die Tasche. Zutaten für diesen Test mit Verwalterbefehlen bereitgestellt.
 - Einstellungen und Fähigkeitenleiste je Figur (Datenbankversion 6): Auf Karte 3006 blieben nach Neustart von Server und Client der zusätzliche Chatreiter, die Chat-Zeitstempel-Einstellung, das angepasste HUD und die erste Schnellleiste mit neun Plätzen erhalten. Die über den Testspieler gesetzte Fähigkeit war in der zweiten Schnellleiste und im Feld für die rechte Maustaste sichtbar. Gesehen von Codex am 26.12.2026 mit einer Testfigur auf einem eigenen Testserver, noch nicht vom Projektinhaber.
 - „Festgesteckt“ (im englischen Systemmenü „Unstuck“, 352): Auf Karte 3006 fiel eine Fox Mage nach Bestätigung um und hatte 0 LP. Nach fünf Sekunden lud der Server den Reisepunkt der Karte, die Figur hatte wieder volle LP und konnte springen. Der Client meldete beim Neuladen Fehler in den Ereignissen für Kartenwechsel, Fähigkeitenleiste und Sammlung. Der Selbsttest prüft zusätzlich Anfragen außerhalb der Welt, unerwartete Argumente und Wiederholungen. Seitdem kommt statt der fünf Sekunden das Fenster mit der Auswahl, das ist am Client noch offen.
@@ -53,6 +55,12 @@
 
 ## Gebaut, aber nur im Selbsttest geprüft
 
+- Fünf Konfigurationen je Kampfart (378) und Fähigkeiten auf den Maustasten je Konfiguration (487). Eine neue Konfiguration beginnt als Kopie der vorigen. Daten in `combat.json` (`choices`, `glyphs`) aus `skill_choice`, `skill_upgrade` und `remnant_page`.
+- Kampf, C3 (27.12.2026, `Content.Attacks.cs`, `Fight.Enemies.cs`, `Buffs.cs`, `Talents.cs`, `Game.Talents.cs`, Nachrichten in `docs/PROTOKOLL.md`): 641 von 692 Gegnern der Welt und die Dungeonbosse haben eigene Angriffe, passend zu Körper und Waffe. Der Rest (meist Gegenstände oder Körper ohne Bewegungen) nimmt weiter 2154.
+  Wer den Bereich eines Angriffs verlässt, bevor er trifft, bekommt nichts ab. Dazu Schaden und Heilung über Zeit, Schilde, Buffs von Gegnern, Bedingungen „nur mit“ und „nur ohne Buff“ und die Ablehnung ohne genug Qi (Verwalter dürfen trotzdem, im Protokoll steht „Rule: not enough qi …“).
+  Gewählte Passive und Glyphen verändern Abklingzeit, Kosten, Schaden und Bereich, wo die Tabellen es sagen (42 Passive aus der Auswahl, 19 Glyphen).
+  **Am Client ist noch nichts davon gesehen.** Zuerst prüfen, auf Karte 2 oder 5 mit `!enemy`: bewegt sich der Gegner beim Angriff und zeigt er verschiedene Angriffe, erscheinen Schadenszahlen, trifft ein Bereichsangriff nicht mehr, wenn man wegläuft, erscheint ein roter Bereich am Boden, geht er nach der Flucht geheilt nach Hause.
+  Dann: Schild (Fähigkeit 1013069 für Klasse 0, 1022007 für Klasse 1, 1043055 für Klasse 3) zeigt eine Leiste und „Absorb“, Gift und Heilung über Zeit zeigen Zahlen. Im Fähigkeitsbuch ein Passiv oder eine Glyphe mit kürzerer Abklingzeit wählen und die Zeit vergleichen. In `server.log` nach „Rule: not enough qi“ und „talent for skill“ sehen: Kommen sie ohne Grund, rechnen wir anders als der Client. Fehler in `gujianol.log` mit „passive“ oder „shield“ notieren.
 - Gildenstufen, Fähigkeiten, Aufgaben und Gildenbank (`Guilds.Growth.cs`, `Guilds.Bank.cs`, `GuildRules.cs`, Daten in `guilds.json`, Datenbankversion 13, Nachrichten in `docs/PROTOKOLL.md`): Erfahrung bis zur Tagesgrenze, Gildenmarken, Fähigkeiten auf Dauer oder für eine Woche (höchstens vier im Voraus), Empfehlungen, Aufgaben mit Aktivität und Belohnungen, Lager mit 60 Plätzen je Seite und Rechten je Rang und Seite.
   Tasche und Lager werden in einem Schritt gespeichert. Geprüft mit mehreren Spielern zugleich: zwei nehmen denselben Stapel, einer bekommt ihn. Umbau an einer Kopie der echten Datenbank geprüft (Version 5 auf 13).
   Es wirken: Seiten (2, 7, 10, 13, 15), Mitglieder (4, 9, 12, 14, 16), Erfahrung für Gegner (1, 6), Briefe ohne Porto (11), Sammeln (101), kürzere Wartezeit am Ort (105), billigere Reparatur (113). Der Rest (3, 5, 8, 17–20, 102–104, 106–108, 111, 118) lässt sich nicht kaufen. Es zählen die Aufgaben 1 (Anmelden), 3 (Quest), 13 und 14 (Quests und Stufen neuer Mitglieder).
@@ -69,7 +77,8 @@
   **Am Client ist noch nichts davon gesehen.** Zuerst prüfen, auf Karte 3006 (Start der Fox Mage): stehen die Sammelpunkte, der Tisch und der Lehrer beim Reisepunkt, läuft beim Anklicken der Ladebalken, landet der Rohstoff in der Tasche, lässt er sich in Material umwandeln, öffnet der Lehrer sein Fenster, stimmt die Materialanzeige, stellt der Tisch her.
   Zum Testen: `!learn 6012`, `!material 4011 10`, `!material 2021 10`, `!money 5000`, dann am Tisch herstellen. Offen sind Berufsstufen und ihre Erfahrung, größere Materialtasche und kritische Ergebnisse.
 - Weitere Kochrezepte (`Cooking.cs`, Nachrichten in `docs/PROTOKOLL.md`): 119 Rezepteinträge aus den lokalen Tabellen. Der Selbsttest öffnet das Fenster, kocht einen Eintopf und prüft, dass ungültige Zutaten, ein fehlender Herd und fehlender Brennstoff abgewiesen werden. Für den Einstieg gibt es Brennstoff und Gemüse beim Gemischtwarenhändler (Laden 57).
-  Unsere Regeln: ein Herd je Reisepunkt, maximal vier Zutaten ohne Brennstoff. Bei mehreren Treffern gewinnt das Rezept mit den meisten ausdrücklich verlangten Gegenständen, dann die kleinste Rezeptnummer. Zufällige Zusatzwerte (`cook_pool`), gelernte Kochrezepte, Farbstoffe und Angeln fehlen.
+  Unsere Regeln: ein Herd je Reisepunkt, maximal vier Zutaten ohne Brennstoff. Bei mehreren Treffern gewinnt das Rezept mit den meisten ausdrücklich verlangten Gegenständen, dann die kleinste Rezeptnummer. Zufällige Zusatzwerte (`cook_pool`), Farbstoffe und Angeln fehlen.
+- Gelernte Kochrezepte (`recipe`, Klasse 10): Rezeptrolle verbrauchen, am Herd eine Portion herstellen, dabei Tasche und Rezeptfortschritt gemeinsam speichern. Für Folgeportionen fragt der Client den Server einzeln an, der die Zutaten jedes Mal erneut prüft. Viele Rezeptrollen und Zutaten kommen aus Händlern oder Quellen, die der Server noch nicht anbietet.
 - Geraten bei den Berufen: Standorte von Tisch, Lehrern und Sammelpunkten (nahe dem Reisepunkt, im Original verteilt), Sammeldauer 3 s, 1 Stück, neu nach 60 s je Spieler, seltene Funde 5 %, Abbruch ab 1,5 m Bewegung. Ein Rezept, das Ruf verlangt, lässt sich nicht lernen.
 - Gilden, Kern von B4 (`Guilds.cs`, `Game.Guilds.cs`, Datenbankversion 10, Nachrichten in `docs/PROTOKOLL.md`): gründen, einladen, bewerben, annehmen und ablehnen (auch Abgemeldete), austreten, entfernen, zehn Ränge mit Rechten, Notizen, Ankündigung, Werbetext, Gildenliste und Suche, Leitung übergeben, auflösen (`!guild disband NAME`), Gildenchat (Kanal 6), Name über dem Kopf (Eigenschaften 106 und 107).
   Jede Änderung liest die Gilde neu und speichert sie als Ganzes, auch wenn zwei zugleich etwas tun. Wer eine Gilde leitet, lässt sich nicht löschen. Umbau an einer Kopie der echten Datenbank geprüft (Version 5 auf 10), alle Charaktere gleich.
@@ -80,6 +89,7 @@
   Umbau an einer Kopie der echten Datenbank geprüft. **Am Client ist noch nichts davon gesehen.** Zuerst prüfen: steht der Bote („信使“, neben den Händlern) auf der Karte, öffnet er das Fenster, lassen sich Gegenstände hineinlegen, verschwinden sie nach dem Senden, zeigt der Brief Gegenstände und Restzeit, geht „alles nehmen“.
 - Beute (`Loot.cs`, `Game.Loot.cs`): Gegner mit Liste im Client geben einen Gegenstand daraus, alle anderen einen Heiltrank passend zur Stufe. Er liegt sofort in der Tasche. Eine Gruppe würfelt einmal je Gegner, ein Mitglied bekommt den Fund, die anderen sollen die Zeile des Clients dazu sehen (489). Bei voller Tasche wartet die Beute, höchstens 20 Stapel, der Rest ist weg. **Am Client offen:** kommt der Gegenstand an, erscheint die Zeile beim Mitspieler ohne Fehler in `gujianol.log`, erscheinen die Hinweise zur vollen Tasche.
   Zum Testen in `data/loot.json` bei `common` die Chance auf 100 setzen und Gegner ab Stufe 5 besiegen. 
+- Beute je Schwierigkeit: Ein Boss im Dungeon gibt aus der Liste der gewählten Schwierigkeit. Am Client offen. Zum Testen denselben Boss in zwei Schwierigkeiten besiegen.
 - Würfeln und Zuteilen in der Gruppe (`Drops.cs`): Stellt der Leiter „Bedarf“ oder „Leiter verteilt“ ein, warten Funde ab der gewählten Güte auf die Entscheidung. Bedarf schlägt Gier, wer passt, bekommt nichts, antwortet niemand oder teilt der Leiter nicht zu, bekommt den Fund ein Mitglied, das ihn benutzen kann (unsere Regel).
   Offene Würfe stehen nur im Speicher, ein Neustart verwirft sie. **Am Client offen:** erscheinen Würfel- und Zuteilfenster, stimmen Zeitbalken und Namen, stehen die Chatzeilen, gehen die Fenster zu, stimmt die Güte-Einstellung. Zum Testen mit zwei Clients in einer Gruppe: im Gruppenfenster „Bedarf“ und Güte Grau wählen, in `data/loot.json` `common` auf 100, Gegner ab Stufe 5 besiegen. Fehler in `gujianol.log` mit „drop“ notieren.
 - Freunde und Ignorierte (`Friends.cs`, `Game.Friends.cs`, Datenbankversion 7, Nachrichten in `docs/PROTOKOLL.md`): suchen, anfragen, annehmen, ablehnen, entfernen, online und abgemeldet, auch bei Abgemeldeten und nach einem Neustart. Ignorierte kommen
@@ -179,6 +189,7 @@
 
 ## Geraten
 
+- Glyphen: Alle Glyphen der Klasse gelten als gelernt, und jede Figur hat sieben Punkte. Wie viele es auf welcher Stufe waren, steht nicht im Client. Ohne eigene Wahl liegen auf den Maustasten die ersten zwei Fähigkeiten der Kampfart, bevorzugt ohne Abklingzeit.
 - Dungeons, eigene Regeln (`dungeons` in `server.json`): Eine leere Kopie bleibt 10 Minuten, wer nicht mehr zur Gruppe gehört, wird nach 60 Sekunden hinausgebracht, höchstens 200 Kopien. Wer allein beginnt und dann eine Gruppe gründet, nimmt seine Kopie mit. Besiegte Gegner bleiben weg, bis zurückgesetzt wird.
   Ankunft etwa 15 m vor dem ersten Boss und die Portale von Boss zu Boss sind unsere, im Client steht dazu nichts. Bei Karten mit verschlüsseltem oder fehlendem Wegenetz (1009, 1021, 1033, 1034, 1040, 1050, 1056, 1057, dazu einzelne Bosse in 1022, 1041, 1042, 1048) sind es 4 m neben dem Boss auf seiner Höhe, dort kann man in einer Wand stehen.
   Eine Stufe aus `dungeons` lesen wir wie die Stufe des Spielers (49 ist angezeigt 13).
@@ -206,6 +217,9 @@
 - Buffs: verlangsamte Gegner laufen halb so schnell. Mehrere Schutzwirkungen mindern nacheinander den Rest.
 - Qi: Maximum 100, Erholung 5 % je Sekunde. Klassenpunkte: Maximum aus `mastery_templ.KpExchange`, ein Punkt je 5 Sekunden. Wer wann
   erholt, steht in `combat/recovery`. Reicht das Qi nicht, lehnt der Server noch nicht ab, das prüft nur der Client.
+- Angriffe der Gegner: Welche Fähigkeit zu welchem Gegner gehört, steht nicht im Client. Wir schließen es aus dem Skelett, der Waffe und den Namen der Bewegungen. Einfache Gegner haben einen besonderen Angriff, 精英 zwei, Bosse alle.
+  Pausen: schwer 8 s, Bereich 11 s, Kombination 14 s, Fernkampf 5 s, die erste halb so lang. Stärke je Art und Reichweite sind unsere. Bereiche treffen nur Spieler, die schon kämpfen. Ist niemand mehr da, geht der Gegner geheilt nach Hause.
+- Wirkungen über Zeit: Stapel verstärken sie nicht, Erneuern beginnt den Takt nicht neu. Zuerst wird das älteste Schild verbraucht, alle zusammen halten höchstens so viel wie die Lebenspunkte. Bei Qi zählen Unterschiede bis 10 und ein Punkt der Klasse nicht.
 - Wirkungen ohne Zeitangabe lösen wir immer aus. Manche davon gehören vermutlich zu Passiven oder Sets und dürften nur bedingt kommen.
 - Heilwert: so hoch wie der Angriff.
 
@@ -227,7 +241,7 @@
 - Shop, Umbau auf Konten: Ausgaben zählen zuerst gegen das Startguthaben, was darüber lag, gilt als verdient. Der Preis alter Mounts war nicht gespeichert, er wird aus den fehlenden Münzen geschlossen.
 - Shop: Preise 300, 600 und 1000 Münzen nach Qualität, 5 Münzen je Quest, Auswahl der Beispielwaren (die neuesten Stücke, die der Client selbst als Shopware führt)
 - Geld: 500 Silber je Quest, 20 je Gegner.
-- Beute: 30 % für Gegner mit Liste im Client, 10 % für alle anderen, je ein Stück. Dass gewöhnliche Gegner Heiltränke (Klasse 3, bis Qualität 3) geben, ist ganz unsere Regel. Von mehreren Schwierigkeiten zählt die niedrigste.
+- Beute: 30 % für Gegner mit Liste im Client, 10 % für alle anderen, je ein Stück. Dass gewöhnliche Gegner Heiltränke (Klasse 3, bis Qualität 3) geben, ist ganz unsere Regel. Fehlt einer Schwierigkeit die Liste, gilt die nächstleichtere.
 - Geforderte Mengen: immer 1, auch bei Gegnern
 - Erfahrung (`server/Levels.cs`): 3 Quests oder 25 Gegner der eigenen Stufe füllen eine Stufe. Laut Selbsttest reichen die Quests damit für 58 der 72
   Aufstiege (zwei Klassen haben deutlich weniger oder andere Quests), den Rest müssen Kämpfe bringen. Höhere Quests und Gegner zählen wie solche der eigenen Stufe.
@@ -248,7 +262,7 @@ Der Server heißt CloudriseReborn (seit 25.12.2026, Repository `RunZoR/Cloudrise
 
 ## Bekannte Fehler und Lücken
 
-- Dungeons: Verhalten und Stärke der Bosse (C5), gewöhnliche Gegner, Beute je Schwierigkeit, Gruppensuche, Begleiter und Sperrzeiten fehlen. Bosse ohne Platz im Client fehlen. Kein Eingang bekannt: 1007, 1008, 1013, 1014, 1016, 1017, 1026, 1029, 1064 (nur `!dungeon N D`).
+- Dungeons: Verhalten und Stärke der Bosse (C5), gewöhnliche Gegner, Gruppensuche, Begleiter und Sperrzeiten fehlen. Bosse ohne Platz im Client fehlen. Kein Eingang bekannt: 1007, 1008, 1013, 1014, 1016, 1017, 1026, 1029, 1064 (nur `!dungeon N D`).
 - Gilden: ein Teil der Fähigkeiten und Aufgaben (oben), Protokoll, Reparaturkasse, Umbenennen, Lager (camp), Absetzen des Leiters, Gildenland, Boss und Krieg fehlen. Der Server beantwortet diese Nachrichten nicht.
 - Auktionshaus: keine Zeitkarten. Briefe des Hauses sind englisch. Die Suche geht alle Angebote durch und ist für sehr viele Angebote nicht gebaut.
 - Freunde: Notizen (553), Gruppen (463, 280, 480, 25), Stimmung (458), Vorschläge (531), Freundschaftspunkte, der eigene Chat unter Freunden (169) sowie Meister und Schüler fehlen. Der Server beantwortet diese Nachrichten nicht.
@@ -258,15 +272,14 @@ Der Server heißt CloudriseReborn (seit 25.12.2026, Repository `RunZoR/Cloudrise
 - Selbsttest: Der Teil Schutz hat zwei Minuten Zeit für die gesamte Prüfung. Der Freundestest wartet vor direkten SQL-Anweisungen auf die Testfiguren in der Datenbank. Beim Sammeltest ist ein seltener Fund ein gültiges Ergebnis und die Umwandlung wird anschließend mit einem Rohstoff geprüft.
 - Im LAN ist das Spiel selbst nur schwach verschlüsselt: Wer den Weg dazwischen mitliest, sieht den Chat und könnte eine laufende Verbindung verändern. Das Passwort sieht er nicht. Im Internet-Modus schützt TLS beides.
 - Der Internet-Modus kennt nur IPv4. Gegen große Datenfluten (DDoS) hilft nur der Anbieter.
-- Der Server lehnt Fähigkeiten ohne genug Qi noch nicht ab.
 - Verliert der Client die Verbindung, braucht er ein neues Ticket, also einen neuen Start über `start.cmd`.
 - Wer einen Tunnel oder Proxy vor den Server stellt, lässt alle als „dieser Rechner“ erscheinen. Dann greifen die Grenzen je Adresse nicht richtig.
 - Beim Eintritt meldet der Client in `gujianol.log`: alle 10 Sekunden `SetRotation` mit ungültigem Wert. Ursache unbekannt, das Spiel läuft weiter.
 - Fast alle Anfragen des Clients nach dem Eintritt bleiben unbeantwortet, siehe `server.log`.
-- Kampf: Alle Gegner benutzen denselben Standardangriff (2154). Ob jedes Modell dazu eine Bewegung hat, ist offen. Verkürzung der Abklingzeit durch Tempo und Angriffe zwischen
-  Spielern prüft der Server noch nicht. Fähigkeitenlernen und der Wechsel der Kampfkonfiguration stehen noch aus.
-- Buffs: Schaden oder Heilung über Zeit, Schilde, Unverwundbarkeit und Buffs aus Skripten oder Passiven fehlen. „Gravitational Pull“
-  soll 5 Sekunden betäuben und heranziehen, bei uns hält es 0,8 Sekunden fest. Gegner geben noch keine Buffs.
+- Kampf: 51 Gegner benutzen noch den Standardangriff (2154). Verkürzung der Abklingzeit durch Tempo und Angriffe zwischen
+  Spielern prüft der Server noch nicht. Fähigkeiten bleiben auf Stufe 1, die meisten Glyphen (148 von 167) und passiven Fähigkeiten wirken nur in Skripten des alten Servers und verändern den Kampf nicht.
+- Buffs: Unverwundbarkeit und Buffs aus Skripten oder Passiven fehlen. Bedingung 3 (vermutlich „nicht das Hauptziel“) prüft der Server nicht, Geschosse treffen sofort. „Gravitational Pull“
+  soll 5 Sekunden betäuben und heranziehen, bei uns hält es 0,8 Sekunden fest.
 - Nach einem Kartenwechsel meldet der Client beim Aufbau der Fähigkeitenleiste „actor already freed“ (`SHORTCUTS.EVENT_SKILL_SLOT_UPDATE`).
   Beim Verlassen der Karte kommen `UpdateSynRangeLine` und `CloseOrOpenSceneEquip` mit fehlendem Akteur dazu. Ursache unbekannt, das Spiel läuft weiter.
 - Shop: Geschenke, Gutscheine, gebundene Münzen, Themenseite, Gesichter, Begleiter und Möbel fehlen. Drei zusätzliche Anhängerplätze (36 bis 38), Verschieben von Anhängern (170), andere Formen (327) und
@@ -300,7 +313,7 @@ Die Aufgaben mit Fundstellen, Reihenfolge und Aufteilung stehen in `docs/PLAN.md
 
 1. Mehrspieler mit zwei Clients prüfen: Springen und Drehen im Stand, Sichtgrenzen, Flüstern und Namensfehler. Dazu Ende des Sprungs, Ziel des Ziels und Heilzahlen.
 2. Internetbetrieb: gebaut und geprüft, es fehlt der Test mit dem echten Spiel und mit Mitspielern aus anderen Netzen
-3. Kampf ausbauen: eigene Angriffe je Gegner, Fähigkeiten lernen
+3. Kampf ausbauen: Verhalten der Bosse (C5), Fähigkeitsstufen, Geschosse
 4. Ruf und seine Läden, Edelsteine (Rest von A6)
 5. Quests ohne NPC-Standort und ohne prüfbares Ziel, siehe `docs/QUESTS.md`
 6. Übrige Systeme: Gruppen, Gilden, Handel, Berufe, PvP, Bosse, Housing. Umfang siehe `docs/PLAN.md`.

@@ -41,11 +41,19 @@ static partial class SelfTest
         var perks = new Perks([1010047]);
         var plain = new Combat.Hit(840389, 0, 1, 0, 0, 1, 1);
         Expect(Math.Abs(perks.Hit(1011008, plain).Ratio - 1.1 * 1.48) < 1e-9 && perks.Hit(5, plain with { Id = 6 }).Ratio == 1, "ein Talent verändert nur seine Fähigkeiten");
-        var (row, talent) = Combat.TalentsOf(0).First(t => t.Value.Mastery == 1 && t.Value.Options.Any(o => !o.Passive));
-        int option = Array.FindIndex(talent.Options, o => !o.Passive) + 1, skill = talent.Options[option - 1].Id;
-        var chosen = Talents.With(Talents.Of(null), 1, 1, row, option);
-        Expect(Talents.Known(0, chosen)[skill] is 1 && Talents.Known(0, Talents.Of(null))[skill] is null && Talents.Known(1, chosen)[skill] is null && Combat.TalentSkill(0, skill) == skill, "eine Fähigkeit aus einem Talent gibt es erst mit ihm");
-        Expect(Talents.Known(0, Talents.With(Talents.Of(null), 1, 2, row, option))[skill] is null, "eine andere Konfiguration zählt noch nicht");
+        var choice = Combat.ChoicesOf(0).First(o => o.Options.Any(p => !p.Skill.Passive));
+        int option = Array.FindIndex(choice.Options, o => !o.Skill.Passive) + 1, skill = choice.Options[option - 1].Skill.Id;
+        Expect(Combat.IsChoice(0, skill) && !Combat.IsChoice(0, Combat.Learned(0, false).Hash.Select(p => Convert.ToInt32(p.Key)).First()), "eine Fähigkeit aus einer Auswahl gibt es erst mit ihr");
+        LuaTable Chosen(int way, int configuration, long which, long pick) => new LuaTable().Set((long)Combat.Chosen, Combat.Choices(null, way, configuration, which, pick));
+        var first = Combat.ChoicesOf(1).First(o => o.Id == 201);
+        int passive = first.Options[0].Skill.Id;
+        Expect(Combat.PassivesOf(1, Chosen(1, 1, 201, 1)).Contains(passive) && !Combat.PassivesOf(1, Chosen(1, 2, 201, 1)).Contains(passive)
+            && !Combat.PassivesOf(1, Chosen(1, 1, 201, 1).Set((long)Combat.Mastery, 1L)).Contains(passive), "nur Kampfart und Konfiguration in Gebrauch zählen");
+        var (of, glyph) = Enumerable.Range(0, 11).SelectMany(v => Combat.GlyphsOf(v).Select(g => (v, g))).First(x => x.g.Mastery is 0 or 1 && Combat.PassiveOf(x.g.Passive)?.Mods.Any(m => m is { Effect: false, Prop: "cd", How: "abs" or "per", Value: < 0 }) == true);
+        var with = new LuaTable().Set((long)Combat.GlyphPages, Combat.WithGlyph(null, of, glyph.Id, true, 1, 1));
+        Expect(Combat.GlyphsOn(of, with).Single() == glyph && Combat.PassivesOf(of, with).Contains(glyph.Passive) && !Combat.PassivesOf(of, null).Contains(glyph.Passive), "eine eingesetzte Glyphe zählt");
+        int faster = Combat.PassiveOf(glyph.Passive)!.Mods.First(m => m is { Effect: false, Prop: "cd", Value: < 0 }).Id;
+        Expect(new Perks([glyph.Passive]).Cooldown(faster) < Combat.CooldownOf(faster), "und verkürzt die Abklingzeit ihrer Fähigkeit");
     }
 
     static async Task EnemiesAndTalents(Peer c, long pid)
@@ -92,17 +100,18 @@ static partial class SelfTest
         Expect(ticked, "Schaden über Zeit trifft den Gegner (348, Art 2)");
         Expect(shown && struck, "der Gegner greift mit einer eigenen Fähigkeit an");
 
-        // Talents of class 1
-        await c.Send(0xFF, Pickle.Pack(Talents.Choose, 201, 1, 1, 1));
-        Expect(await Get(Talents.Chosen) is [_, 201L, 1L, 1L, 1L] && await Get(Talents.Add) is [_, var one, 1020036L, 1L] && Equals(one, pid), "ein Talent wird gewählt (326, 448)");
-        await c.Send(0xFF, Pickle.Pack(Talents.Choose, 201, 2, 1, 1));
+        // Choices of class 1
+        await Say("!level 73");
+        await c.Send(0xFF, Pickle.Pack(Combat.Choose, 201, 1, 1, 1));
+        Expect(await Get(Combat.ChoiceMade) is [_, 201L, 1L, 1L, 1L] && await Get(Talents.Add) is [_, var one, 1020036L, 1L] && Equals(one, pid), "ein Talent wird gewählt (326, 448)");
+        await c.Send(0xFF, Pickle.Pack(Combat.Choose, 201, 2, 1, 1));
         Expect(await Get(Talents.Remove, Talents.Add) is [72L, _, 1020036L] && await Get(Talents.Add) is [_, _, 1020035L, 1L], "eine andere Wahl ersetzt es (72)");
-        await c.Send(0xFF, Pickle.Pack(Talents.Choose, 101, 1, 1, 1)); // another class
-        await c.Send(0xFF, Pickle.Pack(Talents.Choose, 201, 3, 1, 1)); // no such option
-        await c.Send(0xFF, Pickle.Pack(Talents.Choose, 201, 1, 2, 1)); // belongs to the other way of fighting
-        await c.Send(0xFF, Pickle.Pack(Talents.Choose, 211, 1, 2, 9));
-        await c.Send(0xFF, Pickle.Pack(Talents.Choose, 211, 1, 2, 3));
-        Expect(await Get(Talents.Chosen) is [_, 211L, 1L, 2L, 3L], "ungültige Wünsche bleiben ohne Antwort");
+        await c.Send(0xFF, Pickle.Pack(Combat.Choose, 101, 1, 1, 1)); // another class
+        await c.Send(0xFF, Pickle.Pack(Combat.Choose, 201, 3, 1, 1)); // no such option
+        await c.Send(0xFF, Pickle.Pack(Combat.Choose, 211, 1, 2, 3));
+        Expect(await Get(Combat.ChoiceMade) is [_, 211L, 1L, 2L, 3L], "ungültige Wünsche bleiben ohne Antwort");
+        await c.Send(0xFF, Pickle.Pack(Talents.Look, pid));
+        Expect((await Get(Talents.Theirs))[2] is LuaTable seen && Pickle.Pack(seen).AsSpan().SequenceEqual(Pickle.Pack(Combat.Choices(Combat.Choices(null, 1, 1, 201, 2), 2, 3, 211, 1))), "die Auswahl eines anderen ansehen (526)");
 
         c.WithTalents = true;
         await c.Send(World.ClientLeave, []);
@@ -113,11 +122,12 @@ static partial class SelfTest
         byte[] entered;
         do entered = await c.Next(); while (c.LastType != World.SyncEnter);
         var expected = new Props();
-        expected.Add(Talents.Property, Talents.With(Talents.With(Talents.Of(null), 1, 1, 201, 2), 2, 3, 211, 1));
+        expected.Add(Combat.Chosen, Combat.Choices(Combat.Choices(null, 1, 1, 201, 2), 2, 3, 211, 1));
         Expect(entered.AsSpan().IndexOf(expected.ToArray()) >= 0, "Talente bleiben beim erneuten Anmelden (494)");
         var all = (LuaTable)(await Get(Talents.All))[2]!;
         Expect(all.Array.OfType<LuaTable>().Any(p => Equals(p["passive_skill_id"], 1020035L)) && !all.Array.OfType<LuaTable>().Any(p => Equals(p["passive_skill_id"], 1020036L)), "und wirken wieder (310)");
         c.WithTalents = false;
+        await Say("!level 1");
         await Say("!karte 3"); await Get(772); await c.Send(World.ClientEnter, new byte[21]); await Get(546);
         await Say("!buff 1034052"); // the steps with a second player look for it, entering again has ended the first one
         await Get(Buffs.Begin);

@@ -19,6 +19,7 @@ sealed partial class Game
     {
         // The groups first: their lock must not be taken while holding the list of players.
         var groups = shares.ToDictionary(s => s.Key, s => _teams!.LootRules(s.Key));
+        int difficulty = _instances.DifficultyOf(enemy.Scene); // 0 outside of dungeons
         lock (_world)
             foreach (var party in shares.Where(s => _online.GetValueOrDefault(s.Key)?.Items is not null)
                 .GroupBy(s => groups[s.Key]?.Team ?? -s.Key, s => (Pid: s.Key, Conn: _online[s.Key], Share: s.Value)))
@@ -26,7 +27,7 @@ sealed partial class Game
                 var members = party.ToList();
                 var rules = groups[members[0].Pid];
                 bool Usable(int tid) => members.Any(m => Items.For(tid, m.Conn.Items!.Vocation));
-                foreach (var (tid, count) in Loot.Now.Roll(enemy.Map, enemy.Npc.Tid, enemy.Npc.Level, Usable, members.Sum(m => m.Share) * Config.Now.Rates.Drops))
+                foreach (var (tid, count) in Loot.Now.Roll(enemy.Map, enemy.Npc.Tid, enemy.Npc.Level, Usable, members.Sum(m => m.Share) * Config.Now.Rates.Drops, difficulty))
                 {
                     var can = members.Where(m => Items.For(tid, m.Conn.Items!.Vocation)).ToList();
                     if (rules is { Way: Teams.NeedFirst or Teams.LeaderAssigns } g && members.Count > 1 && Goods.QualityOf(tid) >= g.Grade)

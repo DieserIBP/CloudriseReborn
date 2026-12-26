@@ -4,6 +4,24 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- New: **Enemies fight with their own attacks.** Wolves bite, swordsmen strike and bosses use heavy blows and area attacks that you can step out of.
+  Skills, areas and times come from the game data, 641 of the 692 enemies in the world and the dungeon bosses have attacks of their own. How often each kind comes and how hard it hits is our own choice. Some attacks put effects on you. An enemy without anybody left to fight goes home and heals. The game data is read once more on the next start. Tested with the self-test only.
+- New: **Damage and healing over time, and shields.** Lasting effects now tick, and shields take damage before your health does.
+  Values and times come from the game data, the oldest shield is used up first. Effects that need another effect on the target check for it. Tested with the self-test only.
+- Improved: **Talents and glyphs work in fights.** Chosen passives and glyphs change cooldowns, costs, damage and areas where the game data says how.
+  42 passives of the skill choices and 19 glyphs have such values, the others worked through scripts of the original server and still do nothing. Only the way of fighting and the configuration in use count. A skill from a choice has to be chosen. Tested with the self-test only.
+- Improved: **Skills need enough qi.** The server refuses a skill when qi or class points are clearly missing.
+  A small difference to what the client counts is tolerated. Tested with the self-test only.
+
+- Improved: **Dungeon loot by difficulty.** Bosses now drop from the list of the difficulty you chose.
+  Where the game lists nothing for a difficulty, the next easier list counts. The game data is read once more on the next start. Tested with the self-test only.
+- New: **Skill choices, glyphs and ways of fighting.** Pick your skills and glyphs in the skill book and switch between the two ways of fighting of your class.
+  Also the five configurations and skills for the mouse buttons. Everything is saved for each character. In the game client a bard switched the way of fighting, chose skills and put in glyphs; the configurations are tested with the self-test only.
+  Skills stay at level 1, passive skills and glyphs do not change the damage yet, and seven glyph points for everybody are our own rule. The game data is read once more on the next start.
+- Fixed: **Start after an update.** The server starts even if Windows does not let it replace the note about the game data.
+  The note in `data/content` now has a name of its own for each version instead of `source.txt`.
+- New: **Learned cooking recipes.** Learn recipes from scrolls and use them at a kitchen.
+  The cook can choose a portion count, and the server checks each portion separately at the kitchen. Two portions from a learned recipe were tested in the game client.
 - New: **Cooking at a kitchen.** Combine ingredients and fuel at a kitchen to make dishes.
   The server checks the ingredients and bag space before cooking and again when it finishes.
   The vegetable stew worked in the game client. The self-test also waits for the friendship fixtures to be written and accepts rare gathering drops.
