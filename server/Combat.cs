@@ -14,16 +14,26 @@ static class Combat
     /// <summary>Lasts is 0 if the buff has its usual time.</summary>
     public sealed record Given(int Buff, int Stack, int Lasts);
     /// <summary>Control: bits, see <see cref="Buffs"/>. Shown: whether the original server told the clients about it. Script: whether the client runs the script of the buff.</summary>
-    public sealed record Buff(int Time, int Stacks, int Control, bool Shown, Change[] Changes, bool Script = false);
+    public sealed record Buff(int Time, int Stacks, int Control, bool Shown, Change[] Changes, bool Script = false, Beat[]? Beats = null);
+    /// <summary>What a buff does to its owner again and again, in milliseconds. Resource 0 is damage, 1 health, 4 qi, 5 points, -1 only gives buffs.</summary>
+    public sealed record Beat(int Id, int First, int Every, int Resource, double Amount, int Property, double Ratio, bool Pure, Given[] Gives);
     /// <summary>What a buff changes. The value counts once per stack, or as often as the step of the stack says.</summary>
     public sealed record Change(string Prop, double Value, double[] Steps);
     /// <summary>A skill that can be used several times in a row. Its group has Most charges and gets one back in Time, a use takes Cost.</summary>
     public sealed record Charge(int Group, int Most, int Time, int Cost);
     /// <summary>What a skill costs: qi or points. Kind: see <see cref="Resources"/>.</summary>
     public sealed record Cost(bool Points, int Kind, double Value);
-    /// <summary>What a skill gives. Resource 1 is health, 4 qi, 5 points. Property says of what the ratio is taken.</summary>
-    public sealed record Gain(int Id, int Time, int Resource, bool Self, int Shape, double Radius, double Amount, int Property, double Ratio, int Max);
-    sealed record File(Dictionary<int, Skill[]> Skills, Dictionary<int, SkillHits> Hits, Dictionary<int, int> Cooldowns, Dictionary<int, Charge> Charges, Dictionary<int, Cost[]> Costs, Dictionary<int, Gain[]> Gains, Dictionary<int, int[]> Points, Dictionary<int, Give[]> Gives, Dictionary<int, Buff> Buffs, Dictionary<int, Dictionary<string, JsonElement>> Monsters,
+    /// <summary>What a skill gives. Resource 1 is health, 4 qi, 5 points, 12 a shield that the buff Shield carries. Property says of what the ratio is taken.</summary>
+    public sealed record Gain(int Id, int Time, int Resource, bool Self, int Shape, double Radius, double Amount, int Property, double Ratio, int Max, int Shield = 0);
+    /// <summary>An attack of an enemy. Kind: basic, heavy, area, combo or ranged. Sing is how long it announces the attack, Lasts how long it takes with that. Strength times the ratios of the hits is what it does in blows.</summary>
+    public sealed record Attack(int Skill, string Kind, int Sing, int Lasts, double Reach, double Strength);
+    /// <summary>One row of talents in the skill book, see <see cref="Talents"/>. Level is the one of the player.</summary>
+    public sealed record Talent(int Vocation, int Mastery, Option[] Options);
+    public sealed record Option(int Id, bool Passive, int Group, int Level);
+    /// <summary>What a passive changes: properties of the character, and values of a skill or (Effect) one of its effects.</summary>
+    public sealed record Passive(Change[] Changes, Mod[] Mods);
+    public sealed record Mod(bool Effect, int Id, string Prop, string How, double Value);
+    sealed record File(Dictionary<int, Talent> Talents, Dictionary<int, Passive> Passives, Dictionary<int, Attack[]> Attacks, Dictionary<int, Skill[]> Skills, Dictionary<int, SkillHits> Hits, Dictionary<int, int> Cooldowns, Dictionary<int, Charge> Charges, Dictionary<int, Cost[]> Costs, Dictionary<int, Gain[]> Gains, Dictionary<int, int[]> Points, Dictionary<int, Give[]> Gives, Dictionary<int, Buff> Buffs, Dictionary<int, Dictionary<string, JsonElement>> Monsters,
         Dictionary<int, Dictionary<int, long>> Equips, Dictionary<int, int> Weapons, Dictionary<int, double[]> Fighters, Dictionary<int, string> Mains);
 
     static readonly File Data = Content.Load<File>("combat.json");
@@ -38,12 +48,20 @@ static class Combat
     public static int PointsOf(int vocation, int mastery) => Data.Points.GetValueOrDefault(vocation, [0, 0])[mastery];
     /// <summary>A skill that heals and has no cooldown, for the self-test.</summary>
     public static int AnyHeal => Data.Gains.First(g => g.Value.Any(x => x is { Resource: 1, Property: 95, Ratio: > 0 }) && CooldownOf(g.Key) == 0 && !Data.Hits.ContainsKey(g.Key)).Key;
+    /// <summary>What the enemy fights with, the usual attack first. Empty if its body has no moves for any skill we know.</summary>
+    public static Attack[] AttacksOf(int tid) => Data.Attacks.GetValueOrDefault(tid, []);
     public static bool IsClass(long vocation) => vocation is >= 0 and < 100 && Of((int)vocation).Length > 0;
     /// <summary>Whether the class has the skill, whatever its number.</summary>
     public static bool Knows(int vocation, int skill) => Of(vocation).Any(s => s.Id == skill);
-    public static bool KnowsGroup(int vocation, int group) => Of(vocation).Any(s => !s.Passive && s.Group == group);
+    public static bool KnowsGroup(int vocation, int group) => Of(vocation).Any(s => !s.Passive && s.Group == group) || TalentsOf(vocation).Any(t => t.Value.Options.Any(o => !o.Passive && o.Group == group));
     /// <summary>Skills of every class, such as 1000011, which the client sends with each jump. Only as long as they do nothing on the server.</summary>
     public static bool IsShared(int skill) => skill / 10000 == 100 && HitsOf(skill) is null && GainsOf(skill).Length == 0 && GivesOf(skill).Length == 0;
+    public static Talent? TalentOf(int row) => Data.Talents.GetValueOrDefault(row);
+    public static IEnumerable<KeyValuePair<int, Talent>> TalentsOf(int vocation) => Data.Talents.Where(t => t.Value.Vocation == vocation);
+    public static Passive? PassiveOf(int id) => Data.Passives.GetValueOrDefault(id);
+    public static IEnumerable<int> PassivesOf(int vocation) => Of(vocation).Where(s => s.Passive).Select(s => s.Id);
+    /// <summary>This skill if it comes from a talent of the class.</summary>
+    public static int? TalentSkill(int vocation, int skill) => TalentsOf(vocation).SelectMany(t => t.Value.Options).FirstOrDefault(o => !o.Passive && o.Id == skill)?.Id;
     static Skill[] Of(int vocation) => Data.Skills.GetValueOrDefault(vocation, []);
 
     /// <summary>Sprint (1000001, 1000002, 1000019), sitting down and getting up (1000003, 1000004), jumps (1000011, 1000012), slow fall (1000060 to 1000062),
@@ -51,7 +69,7 @@ static class Combat
     static readonly int[] Movement = [1000001, 1000002, 1000003, 1000004, 1000011, 1000012, 1000019, 1000036, 1000040, 1000060, 1000061, 1000062];
     public const int SprintSkill = 1000001, SprintBuff = 1090002;
 
-    /// <summary>Every skill of the class at level 1. Learning them is not built yet.</summary>
+    /// <summary>Every skill of the class at level 1, without those from talents.</summary>
     public static LuaTable Learned(int vocation, bool passive)
     {
         var t = new LuaTable();

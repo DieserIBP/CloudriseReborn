@@ -32,6 +32,7 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public Crafting.State? Craft;
     public object? Casting; // what is being gathered or made right now
     public Resources? Resources;
+    public Perks Perks = Perks.None; // what the passives of the character change
     public long Team; // id of the group, 0 for none
     public readonly Friends.State Friends = new();
     public readonly Guilds.State Guild = new();

@@ -19,7 +19,7 @@ sealed partial class Game
                 if (c.Admin) c.Log($"← Skill {cast.Skill}, {p.Length} bytes: {Convert.ToHexString(p)}");
                 if (!KnowsSkill(c, cast.Skill)) break;
                 if (Travel.Face(p) is { } look) c.Place = c.Place with { Face = look };
-                if (_cooldowns.Use(me, cast.Skill) is { } refusal)
+                if (_cooldowns.Use(me, cast.Skill, c.Perks) is { } refusal)
                 {
                     c.Log($"Skill {cast.Skill} is not ready yet");
                     await c.Send(stop, (int)refusal[0]!, refusal[1..]);

@@ -17,9 +17,11 @@ sealed class Resources(int vocation, bool second)
     // Class 1 only with its second way of fighting, class 2 and 7 always. The others get points from their skills.
     static bool Recovers(int vocation, bool second) => vocation is 2 or 7 || vocation == 1 && second;
 
-    public void Pay(int skill)
+    public void Pay(int skill) => Pay(Combat.CostsOf(skill));
+
+    public void Pay(Combat.Cost[] costs)
     {
-        foreach (var c in Combat.CostsOf(skill))
+        foreach (var c in costs)
         {
             double has = c.Points ? Points : Qi, most = c.Points ? MaxPoints : MaxQi;
             // 1 an amount, 2 a share of the maximum, 3 a share of what is left, 5 a multiple of the base value

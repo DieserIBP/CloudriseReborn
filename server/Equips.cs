@@ -120,6 +120,7 @@ sealed class Stats
 
     public readonly double Health, Attack, Critical, Reduction, Power;
     readonly List<(int Id, double Value, bool Whole)> _shown = [];
+    public const double BaseCritical = 0.1;
     /// <summary>Without equipment.</summary>
     public static readonly Stats Bare = new(0, Levels.First, []);
 
@@ -143,7 +144,7 @@ sealed class Stats
         double through = Math.Max(Of("pdef_minus_lv"), Of("mdef_minus_lv"));
         Health = Math.Round(own[2] + Of("vit") * 10 + Of("hp_max"));
         Attack = Math.Round(own[0] * 7 + sum.GetValueOrDefault(main) + attack * 2);
-        Critical = Math.Min(0.6, 0.1 + (critical + Of("luc")) / 5000);
+        Critical = Math.Min(0.6, BaseCritical + (critical + Of("luc")) / 5000);
         Reduction = defence / (defence + 2000);
         Power = 1 + (through + Of("skillful_lv")) / 5000;
         double level = Math.Round(gear / 16.4);

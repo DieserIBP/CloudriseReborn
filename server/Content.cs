@@ -9,9 +9,9 @@ using Table = Dictionary<object, object?>;
 /// Game data the server needs: quests, NPCs, maps, travel points. It is read from the user's own client
 /// on the first start and kept in the data folder. The project itself contains no game texts.
 /// </summary>
-static class Content
+static partial class Content
 {
-    public const int Version = 45; // raise it when the exported files change, then they are created again
+    public const int Version = 48; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
@@ -63,6 +63,7 @@ static class Content
         ["scene"] = 3, ["traffic"] = 6,
         ["quest_name"] = 5, ["quest"] = 6, ["quest_target"] = 5, ["new_npcs"] = 5, ["quest_camera"] = 10, ["quest_level"] = 3,
         ["skill_book_by_vocation"] = 4, ["skill"] = 4, ["instant_effect"] = 3, ["buff"] = 4, ["skill_combo"] = 3, ["vocation_initequip_templ"] = 5, ["vocation_templ"] = 3, ["fight_npc_prop"] = 2, ["mastery_templ"] = 3,
+        ["model_avatar_configs"] = 2, ["weapon_avatar_configs"] = 2, ["catalog_boss_list"] = 3, ["skill_choice"] = 3, ["passive_skill"] = 3,
         ["items"] = 5, ["item_source"] = 3, ["recipe"] = 5, ["material"] = 6,
         ["equip_pool"] = 8, ["equip_rand_mother"] = 6,
         ["shops"] = 3, ["npcs"] = 3,
@@ -332,7 +333,7 @@ static class Content
         Write("travel.json", new { stations = from.Stations, maps = from.Maps, births });
     }
 
-    static void WriteCombat(Source from) => Write("combat.json", CombatContent(from.Tables));
+    static void WriteCombat(Source from) => Write("combat.json", CombatContent(from));
 
     static void WriteItems(Source from) => Write("items.json", ItemContent(from.Tables), true);
 
@@ -596,13 +597,14 @@ static class Content
     }
 
     /// <summary>The skills in the skill book of each class, and the monsters quests ask for.</summary>
-    static object CombatContent(Dictionary<string, Table> t)
+    static object CombatContent(Source from)
     {
+        var t = from.Tables;
         var skills = new SortedDictionary<int, Combat.Skill[]>();
         foreach (var (voc, book) in t["skill_book_by_vocation"])
         {
             if (!int.TryParse(voc.ToString(), out int v) || book is not Table b) continue;
-            skills[v] = [.. b.Values.OfType<Table>().OrderBy(e => Int(e, "ID")).Select(e =>
+            skills[v] = [.. b.Values.OfType<Table>().Where(e => Int(e, "Type") is 1 or 2).OrderBy(e => Int(e, "ID")).Select(e =>
             {
                 int id = Int(e, "SubID");
                 bool passive = Int(e, "Type") == 2;
@@ -610,12 +612,29 @@ static class Content
                 return new Combat.Skill(id, passive, Int(s, "group"), Int(s, "mastery"), Int(s, "cd"));
             })];
         }
+        // Rows of talents (3): one of up to three passives (2) or skills (1)
+        var talents = new SortedDictionary<int, Combat.Talent>();
+        foreach (var (voc, book) in t["skill_book_by_vocation"])
+            foreach (var e in (book as Table)?.Values.OfType<Table>().Where(e => Int(e, "Type") == 3) ?? [])
+                if (int.TryParse(voc.ToString(), out int v) && Sub(t["skill_choice"], (long)Int(e, "SubID")) is { } c)
+                    talents[Int(e, "SubID")] = new(v, Int(e, "Block"), [.. Enumerable.Range(1, 3).Select(i => (Type: Int(c, $"Choice{i}Type"), Id: Int(c, $"Choice{i}ID"), Level: Int(c, $"NeedPlayerLv{i}")))
+                        .Where(o => o.Type is 1 or 2 && o.Id != 0).Select(o => new Combat.Option(o.Id, o.Type == 2, o.Type == 1 ? Int(Sub(t["skill"], (long)o.Id), "group") : 0, o.Level))]);
+        var passives = new SortedDictionary<int, Combat.Passive>();
+        foreach (int id in skills.Values.SelectMany(s => s).Where(s => s.Passive).Select(s => s.Id).Concat(talents.Values.SelectMany(x => x.Options).Where(o => o.Passive).Select(o => o.Id)))
+            if (Sub(t["passive_skill"], (long)id) is { } p)
+                passives[id] = new(Changed(p, "duration_effects_type", "duration_effects_params", 4),
+                    // Where the value is a text it belongs to something the server does not calculate with.
+                    [.. Enumerable.Range(1, 6).Where(i => Str(p, "imp_type" + i) is "skill" or "ie" && Str(p, "imp_val_str" + i) == "" && Str(p, "imp_func" + i) is "abs" or "per" or "overwrite")
+                        .Select(i => new Combat.Mod(Str(p, "imp_type" + i) == "ie", Int(p, "imp_id" + i), Str(p, "imp_prop" + i), Str(p, "imp_func" + i), Num(p, "imp_val" + i)))]);
         var monsters = new SortedDictionary<int, Table>();
         foreach (var target in t["quest_target"].Values.OfType<Table>())
             for (int i = 1; i <= 3; i++)
                 foreach (int tid in Ints(Sub(target, "TargetMonsterIDs" + i)))
                     if (tid != 0 && Sub(t["new_npcs"], (long)tid) is { } all) monsters[tid] = all;
         Program.Log($"{skills.Values.Sum(s => s.Length)} skills and {monsters.Count} enemies");
+        // The bosses of the dungeons are not asked for by quests.
+        var carriers = t["quest_target"].Values.OfType<Table>().SelectMany(q => Enumerable.Range(1, 3).SelectMany(i => Ints(Sub(q, "TargetInterNpcIDs" + i)))).Where(n => n != 0); // those who have something a quest wants
+        var attacks = AttackContent(from, monsters.Keys.Concat(carriers).Concat(t["catalog_boss_list"].Values.OfType<Table>().SelectMany(b => Ints(Sub(b, "npcID"))).Where(n => n != 0)));
         // What a new character wears, by equipment slot. There are three sets, the first one is taken.
         var equips = new SortedDictionary<int, Dictionary<string, object?>>();
         foreach (var (voc, sets) in Sub(t["vocation_initequip_templ"], "CteateEquips") ?? [])
@@ -623,8 +642,9 @@ static class Content
         var weapons = equips.Keys.ToDictionary(v => v, v => Int(Sub(t["vocation_templ"], (long)v), "WeaponEnum"));
         // What the skills hit. A skill in the book stands for its whole group, the later steps of a combo are not in it.
         var known = skills.Values.SelectMany(s => s).Where(s => !s.Passive).ToArray();
-        var ids = known.Select(s => s.Id).ToHashSet();
-        var groups = known.Select(s => s.Group).Where(g => g != 0).ToHashSet();
+        var ids = known.Select(s => s.Id).Concat(talents.Values.SelectMany(x => x.Options).Where(o => !o.Passive).Select(o => o.Id)).ToHashSet();
+        var enemies = attacks.Values.SelectMany(a => a).Select(a => a.Skill).ToHashSet();
+        var groups = known.Select(s => s.Group).Concat(talents.Values.SelectMany(x => x.Options).Select(o => o.Group)).Where(g => g != 0).ToHashSet();
         var hits = new SortedDictionary<int, Combat.SkillHits>();
         var cooldowns = new SortedDictionary<int, int>();
         var charges = new SortedDictionary<int, Combat.Charge>();
@@ -636,16 +656,48 @@ static class Content
         static int Whole(Table? p, long n) => p?.GetValueOrDefault(n) switch { string s => int.TryParse(s, out int i) ? i : 0, _ => (int)Num(p, n) };
         // Condition 6: only those who do not have the buff yet. The others are not evaluated.
         static int Unless(Table e) => Int(e, "condition_type1") == 6 ? Whole(Sub(e, "condition_params1"), 1) : 0;
+        // What an effect adds: 2 gives a buff
+        Combat.Given[] Added(Table e)
+        {
+            var given = new List<Combat.Given>();
+            for (int i = 1; i <= 4; i++)
+                if (Int(e, "addition_result" + i) == 2 && Sub(e, "addition_params" + i) is { } add && Whole(add, 1) is var tid && Keep(tid)) given.Add(new(tid, Whole(add, 2), Whole(add, 3)));
+            return [.. given];
+        }
+        bool Keep(int tid)
+        {
+            if (Sub(t["buff"], (long)tid) is not { } b) return false;
+            if (buffs.ContainsKey(tid)) return true;
+            buffs[tid] = Kept(b, Int(b, "sync_type") != 0); // first, the effects of a buff may give the same one
+            if (Beats(b) is { Length: > 0 } beats) buffs[tid] = buffs[tid] with { Beats = beats };
+            return true;
+        }
+        // Effects that come again and again while the buff lasts, on the one who has it. An effect without a value gets it from a script of the original server.
+        Combat.Beat[] Beats(Table b)
+        {
+            var beats = new List<Combat.Beat>();
+            foreach (var (n, v) in Sub(b, "duration_effect") ?? [])
+            {
+                if (v is not long id || Sub(t["instant_effect"], id) is not { } e || Int(e, "range_type") > 1) continue;
+                bool worth = Num(e, "basic_value") > 0 || Num(e, "ratio1") > 0 && Int(e, "property1") != 0;
+                int resource = Int(e, "effect_type") switch { >= 1 and <= 4 when worth && Int(e, "IFF") == 1 => 0, 5 or 9 when worth && Int(e, "resource") is 1 or 4 or 5 => Int(e, "resource"), _ => -1 };
+                var added = Added(e);
+                if (resource >= 0 || added.Length > 0)
+                    beats.Add(new((int)id, (int)Num(Sub(b, "duration_effect_first"), n), (int)Num(Sub(b, "duration_effect_interval"), n), resource, Num(e, "basic_value"), Int(e, "property1"), Num(e, "ratio1"), Int(e, "effect_type") == 4, added));
+            }
+            return [.. beats];
+        }
         // Effect 11 changes a property, by its name
+        static Combat.Change[] Changed(Table b, string type, string values, int most) => [.. Enumerable.Range(1, most).Where(k => Int(b, type + k) == 11).Select(k => Sub(b, values + k)).OfType<Table>()
+            .Where(p => p.GetValueOrDefault(1L) is string).Select(p => new Combat.Change((string)p[1L]!, Num(p, 2L), [.. (Sub(p, 3L) ?? []).OrderBy(x => x.Key is long at ? at : 0).Select(x => Num(Sub(p, 3L), x.Key))]))];
         static Combat.Buff Kept(Table b, bool shown) => new(Int(b, "duration"), Int(b, "max_stack"), Int(b, "crowd_controls"), shown,
-            [.. Enumerable.Range(1, 8).Where(k => Int(b, "duration_effects_type" + k) == 11).Select(k => Sub(b, "duration_effects_params" + k)).OfType<Table>()
-                .Where(p => p.GetValueOrDefault(1L) is string).Select(p => new Combat.Change((string)p[1L]!, Num(p, 2L), [.. (Sub(p, 3L) ?? []).OrderBy(x => x.Key is long at ? at : 0).Select(x => Num(Sub(p, 3L), x.Key))]))], b.GetValueOrDefault("run_script_on_client") is true);
+            Changed(b, "duration_effects_type", "duration_effects_params", 8), b.GetValueOrDefault("run_script_on_client") is true);
         // Sprinting: a script gives this buff, no skill table does. The client has to know it for the slow fall.
         if (Sub(t["buff"], (long)Combat.SprintBuff) is { } sprint) buffs[Combat.SprintBuff] = Kept(sprint, true);
         foreach (var s in t["skill"].Values.OfType<Table>())
         {
             int id = Int(s, "ID");
-            if (!ids.Contains(id) && !groups.Contains(Int(s, "group"))) continue;
+            if (!ids.Contains(id) && !groups.Contains(Int(s, "group")) && !enemies.Contains(id)) continue;
             // Skills with charges come back by the rule of their group. Below 0 only other skills give the charges back, that is not built.
             if (Int(s, "charge_cost") > 0 && Sub(t["skill_combo"], (long)Int(s, "group")) is { } combo && Int(combo, "max_layer_num") > 0 && Int(combo, "layer_charge_time") > 0)
                 charges[id] = new(Int(s, "group"), Int(combo, "max_layer_num"), Int(combo, "layer_charge_time"), Int(s, "charge_cost"));
@@ -654,27 +706,23 @@ static class Content
             var cost = (Sub(s, "cost_property") ?? []).Where(c => c.Value is "MP" or "KP")
                 .Select(c => new Combat.Cost(c.Value is "KP", (int)Num(Sub(s, "cost_point_type"), c.Key), Num(Sub(s, "cost_point_value"), c.Key))).Where(c => c.Value > 0).ToArray();
             if (cost.Length > 0) costs[id] = cost;
-            // What helps: healing (5) and getting qi or points (9). Resource 1 is health, 4 qi, 5 points.
+            // What helps: healing (5) and getting qi or points (9). Resource 1 is health, 4 qi, 5 points, 12 a shield.
             var gain = new List<Combat.Gain>();
             foreach (var (n, v) in Sub(s, "ie_id") ?? [])
-                if (v is long good && Sub(t["instant_effect"], good) is { } h && Int(h, "effect_type") is 5 or 9 && Int(h, "IFF") == 2 && Int(h, "resource") is 1 or 4 or 5)
+                if (v is long good && Sub(t["instant_effect"], good) is { } h && Int(h, "effect_type") is 5 or 9 && Int(h, "IFF") == 2 && (Int(h, "resource") is 1 or 4 or 5 || Int(h, "resource") == 12 && Keep(Int(h, "shield_buff_tid"))))
                     gain.Add(new((int)good, Num(times, n) is var when and > 0 ? (int)when : 200, Int(h, "resource"), Int(h, "target_relation") == 5, Int(h, "range_type"), Num(h, "range_param1"),
-                        Num(h, "basic_value"), Int(h, "property1"), Num(h, "ratio1"), Int(h, "max_effected")));
+                        Num(h, "basic_value"), Int(h, "property1"), Num(h, "ratio1"), Int(h, "max_effected"), Int(h, "resource") == 12 ? Int(h, "shield_buff_tid") : 0));
             if (gain.Count > 0) gains[id] = [.. gain];
             var give = new List<Combat.Give>();
             foreach (var (n, v) in Sub(s, "ie_id") ?? [])
                 if (v is long effect && Sub(t["instant_effect"], effect) is { } e && Int(e, "condition_type1") is 0 or 6)
                 {
-                    var given = new List<Combat.Given>();
-                    for (int i = 1; i <= 4; i++)
-                        if (Int(e, "addition_result" + i) == 2 && Sub(e, "addition_params" + i) is { } add && Whole(add, 1) is var tid && Sub(t["buff"], (long)tid) is { } b) // 2 gives a buff
-                        {
-                            given.Add(new(tid, Whole(add, 2), Whole(add, 3)));
-                            buffs[tid] = Kept(b, Int(b, "sync_type") != 0);
-                        }
-                    if (given.Count > 0)
+                    var given = Added(e);
+                    // Many buffs of enemies only do something in a script of the original server. Players would see a sign without a meaning.
+                    if (!ids.Contains(id) && !groups.Contains(Int(s, "group"))) given = [.. given.Where(g => buffs[g.Buff] is { Control: not 0 } or { Changes.Length: > 0 } or { Beats: not null })];
+                    if (given.Length > 0)
                         give.Add(new((int)effect, Num(times, n) is var when and > 0 ? (int)when : 200, Int(e, "IFF") != 2, Int(e, "target_relation") == 5, Int(e, "range_type"), Num(e, "range_param1"), Num(e, "range_param2"),
-                            Int(e, "max_effected"), Unless(e), [.. given]));
+                            Int(e, "max_effected"), Unless(e), given));
                 }
             if (give.Count > 0) gives[id] = [.. give];
             var list = new List<Combat.Hit>();
@@ -695,7 +743,7 @@ static class Content
         var points = new SortedDictionary<int, int[]>();
         foreach (var (voc, v) in t["mastery_templ"])
             if (int.TryParse(voc.ToString(), out int m) && Sub(v as Table, 0L) is { } first) { mains[m] = Str(first, "MainProps"); points[m] = [Int(first, "KpExchange"), Int(Sub(v as Table, 1L), "KpExchange")]; }
-        return new { fighters, mains, skills, hits, cooldowns, charges, costs, gains, points, gives, buffs, equips, weapons, monsters = monsters.ToDictionary(m => m.Key, m => NpcFields.Where(m.Value.ContainsKey).ToDictionary(f => f, f => m.Value[f])) };
+        return new { attacks, talents, passives, fighters, mains, skills, hits, cooldowns, charges, costs, gains, points, gives, buffs, equips, weapons, monsters = monsters.ToDictionary(m => m.Key, m => NpcFields.Where(m.Value.ContainsKey).ToDictionary(f => f, f => m.Value[f])) };
     }
 
     /// <summary>

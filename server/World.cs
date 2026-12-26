@@ -92,7 +92,8 @@ static class World
         outfit.AddHead(p);
         for (int show = 110; show <= 113; show++) { p.Add(show, true); p.Add(show + 19, true); } // chest, wrist, boot, weapon
         if (self) p.Add(468, Travel.Unlocked());           // travel points the map lets the player click
-        p.Add(490, Combat.Learned(vocation, false));       // prop_combat_skills: {[skill]=level}
+        var talents = Talents.Of(actor);
+        p.Add(Talents.Skills, Talents.Known(vocation, talents)); // prop_combat_skills: {[skill]=level}
         p.Add(493, Combat.Learned(vocation, true));        // the passive ones
         if (self)
         {
@@ -103,6 +104,7 @@ static class World
                     if (key is long id and (PlayerPreferences.Game or PlayerPreferences.Chat or PlayerPreferences.ItemShortcuts or PlayerPreferences.MouseSkills
                         or PlayerPreferences.HudSelected or PlayerPreferences.HudFirst or PlayerPreferences.HudSecond) && value is not null)
                         PlayerPreferences.Write(p, (int)id, value);
+            p.Add(Talents.Property, talents);
             p.Add(491, Combat.Pages());                    // prop_combat_remnant_pages
             p.Add(496, Combat.ConfigNames());              // prop_combat_config_name
             p.Add(427, new LuaTable().Set("maxCount", 0).Set("currentIndex", 1)); // prop_sys_feature_face_list
@@ -342,12 +344,16 @@ static class World
     }
 
     /// <summary>
-    /// The values of message 348: who, whom, immune, missed, critical, countered, the change of health, kind and id of the source, two unknown,
-    /// time and direction of a heavy hit, damage shared with others, three unknown, the effect, one unknown.
+    /// The values of message 348: who, whom, immune, missed, critical, countered, the change of health, kind (1 a skill, 2 a buff) and id of the source, two unknown,
+    /// time and direction of a heavy hit, what shields took (buff, who gave it, how much, one after the other), three unknown, the effect, one unknown.
     /// The four must be real booleans: for the client a 0 means "yes", and it shows no damage. A negative damage is a heal.
     /// </summary>
-    public static object?[] HitMessage(long from, long to, double damage, int skill, int effect, bool critical = false) =>
-        [CombatResult, from, to, false, false, critical, false, -damage, 1, skill, 0, 0, 0, 0, null, 0, 0, 0, effect, 0];
+    public static object?[] HitMessage(long from, long to, double damage, int source, int effect, bool critical = false, bool buff = false, (int Tid, long From, double Amount)[]? absorbed = null) =>
+        [CombatResult, from, to, false, false, critical, false, -damage, buff ? 2 : 1, source, 0, 0, 0, 0,
+            absorbed is { Length: > 0 } ? new LuaTable([.. absorbed.SelectMany(a => new object?[] { a.Tid, a.From, a.Amount })]) : null, 0, 0, 0, effect, 0];
+
+    /// <summary>What the shields of a player still take: prop_num_cur_shield.</summary>
+    public static byte[] Shield(long id, double left) { var p = new Props(); p.Add(299, (long)Math.Ceiling(left)); return Update(id, p); }
 
     static byte[] Frame(long id, byte type, int templateId, Props p)
     {

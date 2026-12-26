@@ -130,6 +130,7 @@ sealed partial class Game
         or 554 or 37 or 450 or 534 or 56 or 433 or 470 or 20 or 539 or 55 or 340 or 119 or 36 or 60 or 133 or 288 or 75 or 155 // guilds
         or AuctionHouse.Search or AuctionHouse.MySales or AuctionHouse.MyBids or AuctionHouse.PlaceBid or AuctionHouse.Buyout or AuctionHouse.Put or AuctionHouse.Cancel or AuctionHouse.Market
         or MakeRecipe or StudyRecipe or RefineMaterial or ExtractFromSlot or ExtractByItem
+        or Talents.Choose
         or 167; // mounts
 
     async Task Dispatch(Connection c, int msg, object?[] a, CancellationToken stop)
@@ -138,6 +139,7 @@ sealed partial class Game
             await WorldMessage(c, msg, a, stop) ||
             await CharacterMessage(c, msg, a, stop) ||
             await PreferenceMessage(c, msg, a, stop) ||
+            await TalentMessage(c, msg, a, stop) ||
             await QuestMessage(c, msg, a, stop) ||
             await ItemMessage(c, msg, a, stop) ||
             await ShopMessage(c, msg, a, stop) ||

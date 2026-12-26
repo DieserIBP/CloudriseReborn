@@ -1,0 +1,123 @@
+using System.Buffers.Binary;
+
+namespace CloudriseReborn;
+
+/// <summary>Attacks of the enemies, damage over time, shields and talents.</summary>
+static partial class SelfTest
+{
+    static void CombatRules()
+    {
+        var tids = Quests.Enemies.Values.SelectMany(e => e).Select(e => e.Tid).Distinct().ToArray();
+        int own = tids.Count(t => Combat.AttacksOf(t).Length > 0);
+        Expect(own > tids.Length * 9 / 10, $"{own} von {tids.Length} Gegnern haben eigene Angriffe");
+        Expect(tids.SelectMany(Combat.AttacksOf).All(a => Combat.HitsOf(a.Skill) is { Hits.Length: > 0 } h && a.Reach > 0 && a.Lasts > a.Sing && h.Hits.Sum(x => x.Ratio) * a.Strength is > 0.5 and < 5), "jeder Angriff trifft und bleibt im Rahmen");
+
+        var at = new Place(1, 0, 0, 0, 0);
+        Expect(Fight.Covers(at, 200, 0, 0, 3, 250, 90) && !Fight.Covers(at, -200, 0, 0, 3, 250, 90) && !Fight.Covers(at, 400, 0, 0, 3, 250, 90)
+            && Fight.Covers(at, -200, 0, 0, 2, 250, 0) && Fight.Covers(at, 500, 50, 0, 4, 600, 100) && !Fight.Covers(at, 500, 200, 0, 4, 600, 100), "wer aus dem Bereich geht, wird nicht getroffen");
+
+        var sent = new List<object?[]>();
+        var b = new Buffs((_, m) => sent.Add(m));
+        b.Give(7, 1060055, 1, 0, 9); // 4 % health every 3 seconds, first after 2.8
+        Expect(b.Due().Count == 0, "Heilung über Zeit beginnt erst nach ihrer Frist");
+        b.Give(7, 1060070, 1, 0, 9); // damage every 1.7 seconds, at once
+        Expect(b.Due() is [{ Owner: 7, From: 9, Tid: 1060070, Beat.Resource: 0 }] && b.Due().Count == 0, "Schaden über Zeit kommt einmal je Takt");
+        b.Give(7, 1060070, 1, 0, 9);
+        Expect(b.Due().Count == 0, "Erneuern bringt keinen zusätzlichen Takt");
+
+        b.Protect(8, 1011098, 300, 1000, 8); b.Protect(8, 1025061, 900, 1000, 8);
+        Expect(b.ShieldOf(8) == 1000, "Schilde zusammen höchstens so viel wie die Lebenspunkte");
+        Expect(b.Absorb(8, 400) is [(1011098, 8, 300), (1025061, 8, 100)] && b.ShieldOf(8) == 600 && !b.Has(8, 1011098) && b.Has(8, 1025061), "das älteste Schild hält zuerst, ein leeres endet");
+        Expect(b.Absorb(8, 5000).Sum(s => s.Amount) == 600 && b.ShieldOf(8) == 0, "mehr als da ist hält ein Schild nicht");
+        var hit = World.HitMessage(1, 2, 0, 3, 4, absorbed: [(1011098, 8, 300)]);
+        Expect(hit.Length == 20 && hit[14] is LuaTable { Array: [1011098, 8L, 300.0] }, "der Client erfährt, was Schilde halten (348)");
+
+        // 1010047: three skills 48 % stronger, one effect 0.1 more
+        var perks = new Perks([1010047]);
+        var plain = new Combat.Hit(840389, 0, 1, 0, 0, 1, 1);
+        Expect(Math.Abs(perks.Hit(1011008, plain).Ratio - 1.1 * 1.48) < 1e-9 && perks.Hit(5, plain with { Id = 6 }).Ratio == 1, "ein Talent verändert nur seine Fähigkeiten");
+        var (row, talent) = Combat.TalentsOf(0).First(t => t.Value.Mastery == 1 && t.Value.Options.Any(o => !o.Passive));
+        int option = Array.FindIndex(talent.Options, o => !o.Passive) + 1, skill = talent.Options[option - 1].Id;
+        var chosen = Talents.With(Talents.Of(null), 1, 1, row, option);
+        Expect(Talents.Known(0, chosen)[skill] is 1 && Talents.Known(0, Talents.Of(null))[skill] is null && Talents.Known(1, chosen)[skill] is null && Combat.TalentSkill(0, skill) == skill, "eine Fähigkeit aus einem Talent gibt es erst mit ihm");
+        Expect(Talents.Known(0, Talents.With(Talents.Of(null), 1, 2, row, option))[skill] is null, "eine andere Konfiguration zählt noch nicht");
+    }
+
+    static async Task EnemiesAndTalents(Peer c, long pid)
+    {
+        async Task<object?[]> Get(params long[] ids)
+        {
+            while (true)
+            {
+                var p = await c.Next();
+                if (c.LastType == World.ScriptFrame && Pickle.Unpack(p) is var m && m[0] is long id && ids.Contains(id)) return m;
+            }
+        }
+        Task Say(string text) => c.Send(0xFF, Pickle.Pack(115, 0, text));
+        var cast = new byte[233];
+        async Task Cast(int skill, long target = 0)
+        {
+            BinaryPrimitives.WriteInt32LittleEndian(cast.AsSpan(165), skill);
+            BinaryPrimitives.WriteInt64LittleEndian(cast.AsSpan(169), target);
+            await c.Send(9, cast);
+        }
+
+        // A shield on the player itself, 6 % of its health
+        await Cast(1013069);
+        var shield = await Get(Buffs.Begin);
+        Expect(Equals(shield[1], pid) && Equals(shield[10], 1011098L), "ein Schild kommt mit seinem Buff");
+        while (true) if ((await c.Next()) is { Length: > 10 } f && c.LastType == World.SyncUpdate && BinaryPrimitives.ReadInt64LittleEndian(f) == pid && (BinaryPrimitives.ReadUInt16LittleEndian(f.AsSpan(8)) & 0xFFF) == 299) break;
+        Expect(true, "und mit seiner Größe (299)");
+
+        // Damage over time, and an enemy that answers with an attack of its own
+        var (map, enemy) = Quests.Enemies.SelectMany(m => m.Value.Select(e => (Map: m.Key, Enemy: e))).First(e => e.Map is not (2 or 5) && Travel.Maps.TryGetValue(e.Map, out var known) && Travel.Stations.ContainsKey(known.Station) && Combat.AttacksOf(e.Enemy.Tid) is { Length: > 1 } a && a[0].Reach < 1000 && Stats.EnemyHealth(e.Enemy.Level) > 2000);
+        await Say($"!karte {map}"); await Get(772); await c.Send(World.ClientEnter, new byte[21]); await Get(546); await Task.Delay(100);
+        await c.Send(0xFF, Pickle.Pack(97, new LuaTable().Set("x", enemy.X - 150.0).Set("y", (double)enemy.Y).Set("z", (double)enemy.Z)));
+        await Cast(1082051, enemy.Uid);
+        var skills = Combat.AttacksOf(enemy.Tid).Select(a => a.Skill).ToHashSet();
+        bool shown = false, ticked = false, struck = false;
+        for (long end = Environment.TickCount64 + 12000; !(shown && ticked && struck) && Environment.TickCount64 < end;)
+        {
+            var p = await c.Next();
+            if (c.LastType == World.MoveCombat && p.Length > 35 && BinaryPrimitives.ReadInt64LittleEndian(p) == enemy.Uid) shown |= skills.Contains(BinaryPrimitives.ReadInt32LittleEndian(p.AsSpan(31)));
+            if (c.LastType != World.ScriptFrame || Pickle.Unpack(p) is not { Length: 20 } m || !Equals(m[0], 348L)) continue;
+            ticked |= Equals(m[2], enemy.Uid) && Equals(m[8], 2L) && Equals(m[9], 1081013L) && Convert.ToDouble(m[7]) < 0;
+            struck |= Equals(m[1], enemy.Uid) && Equals(m[2], pid) && m[9] is long by && skills.Contains((int)by);
+        }
+        Expect(ticked, "Schaden über Zeit trifft den Gegner (348, Art 2)");
+        Expect(shown && struck, "der Gegner greift mit einer eigenen Fähigkeit an");
+
+        // Talents of class 1
+        await c.Send(0xFF, Pickle.Pack(Talents.Choose, 201, 1, 1, 1));
+        Expect(await Get(Talents.Chosen) is [_, 201L, 1L, 1L, 1L] && await Get(Talents.Add) is [_, var one, 1020036L, 1L] && Equals(one, pid), "ein Talent wird gewählt (326, 448)");
+        await c.Send(0xFF, Pickle.Pack(Talents.Choose, 201, 2, 1, 1));
+        Expect(await Get(Talents.Remove, Talents.Add) is [72L, _, 1020036L] && await Get(Talents.Add) is [_, _, 1020035L, 1L], "eine andere Wahl ersetzt es (72)");
+        await c.Send(0xFF, Pickle.Pack(Talents.Choose, 101, 1, 1, 1)); // another class
+        await c.Send(0xFF, Pickle.Pack(Talents.Choose, 201, 3, 1, 1)); // no such option
+        await c.Send(0xFF, Pickle.Pack(Talents.Choose, 201, 1, 2, 1)); // belongs to the other way of fighting
+        await c.Send(0xFF, Pickle.Pack(Talents.Choose, 211, 1, 2, 9));
+        await c.Send(0xFF, Pickle.Pack(Talents.Choose, 211, 1, 2, 3));
+        Expect(await Get(Talents.Chosen) is [_, 211L, 1L, 2L, 3L], "ungültige Wünsche bleiben ohne Antwort");
+
+        c.WithTalents = true;
+        await c.Send(World.ClientLeave, []);
+        await Get(World.LogoutMessage);
+        await c.Send(0xFF, Pickle.Pack(10, pid));
+        await Get(World.LoadSceneMessage);
+        await c.Send(World.ClientEnter, new byte[21]);
+        byte[] entered;
+        do entered = await c.Next(); while (c.LastType != World.SyncEnter);
+        var expected = new Props();
+        expected.Add(Talents.Property, Talents.With(Talents.With(Talents.Of(null), 1, 1, 201, 2), 2, 3, 211, 1));
+        Expect(entered.AsSpan().IndexOf(expected.ToArray()) >= 0, "Talente bleiben beim erneuten Anmelden (494)");
+        var all = (LuaTable)(await Get(Talents.All))[2]!;
+        Expect(all.Array.OfType<LuaTable>().Any(p => Equals(p["passive_skill_id"], 1020035L)) && !all.Array.OfType<LuaTable>().Any(p => Equals(p["passive_skill_id"], 1020036L)), "und wirken wieder (310)");
+        c.WithTalents = false;
+        await Say("!karte 3"); await Get(772); await c.Send(World.ClientEnter, new byte[21]); await Get(546);
+        await Say("!buff 1034052"); // the steps with a second player look for it, entering again has ended the first one
+        await Get(Buffs.Begin);
+        await Task.Delay(200);
+        await c.Send(World.ClientTimeSync, new byte[13]);
+        do await c.Next(); while (c.LastType != World.TimeSync);
+    }
+}
