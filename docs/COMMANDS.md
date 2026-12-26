@@ -57,6 +57,7 @@ Parts in parentheses are optional.
 | `!buff ID` | Give yourself a buff, for testing |
 | `!learn ID-or-all (player)` | Learn a recipe without teacher and price, for testing |
 | `!material ID COUNT (player)` | Put materials into the pocket, up to what it holds; a negative count takes them out |
+| `!life LEVEL (player)` | Set the profession level (1 to 12), for testing |
 
 The German forms `!karte`, `!stufe`, `!gegner` and `!hilfe` work too, `!goto` is the same as `!tp`.
 

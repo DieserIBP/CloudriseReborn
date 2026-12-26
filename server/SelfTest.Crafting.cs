@@ -112,7 +112,7 @@ static partial class SelfTest
     static void Professions(string dir)
     {
         var (id, recipe) = Crafting.Recipes.First(r => r.Value is { Station: > 0, Money: > 0, Materials.Length: > 0, Items.Length: > 0, Reputation: false, After.Length: 0 });
-        Expect(Crafting.Count > 300 && recipe.Materials.All(m => Crafting.MaterialOf(m.Id) is { Capacity: > 0 }) && recipe.Products.All(p => Items.Of(p.Id) is not null),
+        Expect(Crafting.Count > 300 && recipe.Materials.All(m => Crafting.MaterialOf(m.Id) is { Capacities.Length: > 0 }) && recipe.Products.All(p => Items.Of(p.Id) is not null),
             "Rezepte und Materialien aus dem Client");
         Expect(Crafting.Recipes.Where(r => r.Value.Station > 0).All(r => Quests.On(5).Any(n => n.Tid == r.Value.Station))
             && Crafting.Recipes.Where(r => r.Value.Trainers.Length > 0).All(r => r.Value.Trainers.Any(t => Quests.On(5).Any(n => n.Tid == t))),
@@ -142,7 +142,7 @@ static partial class SelfTest
         var material = gives![0];
         bag.Give(raw, 3);
         Expect(s.Extract(raw, 2, bag) && bag.Count(raw) == 1 && s.Has(material.Id) == 2 * material.Count && !s.Extract(raw, 2, bag), "Rohstoff wird Material");
-        s.Materials[material.Id] = Crafting.MaterialOf(material.Id)!.Capacity;
+        s.Materials[material.Id] = Crafting.MaterialOf(material.Id)!.CapacityAt(s.Level);
         Expect(!s.Extract(raw, 1, bag) && bag.Count(raw) == 1, "eine volle Materialtasche nimmt nichts");
 
         var (better, refined) = Enumerable.Range(1000, 4000).Select(i => (i, Crafting.MaterialOf(i))).First(m => m.Item2 is { Items.Length: 0, Materials.Length: > 0 });
@@ -155,9 +155,26 @@ static partial class SelfTest
         full.Loot(Potion, Items.Of(Potion)!.Stack * 30);
         Expect(!full.CanHold([new(raw, 1)]) && full.CanHold([]), "volle Tasche wird erkannt");
 
+        // The profession level: thresholds of the client, the rest carries over, and there is an end.
+        var grow = new Crafting.State();
+        Expect(Crafting.TopLevel == 12 && Crafting.Needed(1) == 1000 && Crafting.Needed(12) == 0, "Berufsstufen aus dem Client");
+        Expect(grow.Gain(999) && grow.Level == 1 && grow.Gain(6001 + 5) && grow.Level == 3 && grow.Exp == 5, "Erfahrung steigt über mehrere Stufen");
+        Expect(Crafting.MaterialOf(material.Id)!.CapacityAt(1) < Crafting.MaterialOf(material.Id)!.CapacityAt(12), "die Materialtasche wächst mit der Stufe");
+        grow.Gain(int.MaxValue); grow.Gain(int.MaxValue);
+        Expect(grow.Level == 12 && grow.Exp == 0 && !grow.Gain(1), "nach der höchsten Stufe kommt nichts mehr");
+        var (worthy, teaches) = Crafting.Recipes.First(r => r.Value is { CraftExp: > 0, FirstExp: > 0, LearnExp: > 0, Cooking: false });
+        var maker = new Crafting.State { Level = 1 };
+        maker.Learned[worthy] = (0, 0);
+        var stock = Bag.From(null, 1);
+        foreach (var n in teaches.Items) stock.Give(n.Id, n.Count * 2);
+        foreach (var n in teaches.Materials) maker.Materials[n.Id] = n.Count * 2;
+        stock.Pay(teaches.Money * 2);
+        Expect(maker.Make(worthy, stock, 0) && maker.Exp == teaches.CraftExp + teaches.FirstExp, "das erste Stück bringt mehr Erfahrung");
+
+        t.SetLevel(5);
         t.Learned[id] = (4, 99);
         var again = Crafting.State.From(t.Save());
-        Expect(again.Learned[id] == (4, 99) && again.Has(better) == 2, "Stand der Berufe bleibt erhalten");
+        Expect(again.Learned[id] == (4, 99) && again.Has(better) == 2 && again.Level == 5, "Stand der Berufe bleibt erhalten");
         var folder = Path.Combine(dir, "professions");
         Directory.CreateDirectory(folder);
         using (var db = new Database(folder))
@@ -168,7 +185,7 @@ static partial class SelfTest
         using (var db = new Database(folder))
         {
             var read = Crafting.State.From((LuaTable)db.Load("local").Single()[IStorage.CraftKey]!);
-            Expect(read.Learned[id] == (4, 99) && read.Has(better) == 2, "Berufe in der Datenbank");
+            Expect(read.Learned[id] == (4, 99) && read.Has(better) == 2 && read.Level == 5, "Berufe in der Datenbank");
         }
     }
 }

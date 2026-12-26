@@ -22,7 +22,13 @@ sealed class Database : IStorage
     /// The steps from an empty file to the tables of today. The file knows how many it has (PRAGMA user_version), the rest runs at the start after a copy
     /// was made. A step that has been published is never changed, a new one goes to the end.
     /// </summary>
-    internal static readonly string[] Steps = [First, Second, Third, Fourth, Fifth, Sixth, Seventh, Eighth, Ninth, Tenth, Eleventh, Twelfth, Thirteenth];
+    internal static readonly string[] Steps = [First, Second, Third, Fourth, Fifth, Sixth, Seventh, Eighth, Ninth, Tenth, Eleventh, Twelfth, Thirteenth, Fourteenth];
+
+    // The profession level and the experience within it.
+    const string Fourteenth = """
+        ALTER TABLE characters ADD COLUMN life_level INTEGER NOT NULL DEFAULT 1 CHECK (life_level BETWEEN 1 AND 100);
+        ALTER TABLE characters ADD COLUMN life_exp INTEGER NOT NULL DEFAULT 0 CHECK (life_exp >= 0);
+        """;
 
     const string First = """
         CREATE TABLE accounts (
@@ -829,6 +835,8 @@ sealed class Database : IStorage
         {
             Sync("character_recipes", pid, ["recipe_id"], ["crafted", "next_at"], List(craft["recipes"]).OfType<LuaTable>().Select(o => o.Array.ToArray()));
             Sync("character_materials", pid, ["material_id"], ["count"], List(craft["materials"]).OfType<LuaTable>().Select(o => o.Array.ToArray()));
+            if (craft["life"] is LuaTable { Array: [var level, var exp] })
+                Do(_write, "UPDATE characters SET life_level = @1, life_exp = @2 WHERE id = @0", pid, N(level), N(exp));
         }
         if (c.Mounts is { } r)
         {
@@ -1219,7 +1227,9 @@ sealed class Database : IStorage
         if (Rich(r[15]) is LuaTable preferences) actor.Set(IStorage.PreferenceKey, preferences);
         LuaTable Lines(string columns, string table) => new([.. Of(columns, table).Select(o => (object?)new LuaTable(o))]);
         var (recipes, materials) = (Lines("recipe_id, crafted, next_at", "character_recipes"), Lines("material_id, count", "character_materials"));
-        if (recipes.Array.Count + materials.Array.Count > 0) actor.Set(IStorage.CraftKey, new LuaTable().Set("recipes", recipes).Set("materials", materials));
+        var life = Rows(_read, "SELECT life_level, life_exp FROM characters WHERE id = @0", pid)[0];
+        if (recipes.Array.Count + materials.Array.Count > 0 || life[0] is not 1L || life[1] is not 0L)
+            actor.Set(IStorage.CraftKey, new LuaTable().Set("recipes", recipes).Set("materials", materials).Set("life", new LuaTable(life)));
         return actor.Set(IStorage.PlaceKey, new LuaTable(r[8..13]))
             .Set(IStorage.QuestKey, new LuaTable()
                 .Set("done", new LuaTable([.. quests.Where(q => q[1] is "done").Select(q => q[0])]))

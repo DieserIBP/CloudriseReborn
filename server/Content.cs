@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static class Content
 {
-    public const int Version = 52; // raise it when the exported files change, then they are created again
+    public const int Version = 53; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
@@ -68,7 +68,7 @@ static class Content
         ["scene"] = 3, ["traffic"] = 6,
         ["quest_name"] = 5, ["quest"] = 6, ["quest_target"] = 5, ["new_npcs"] = 5, ["quest_camera"] = 10, ["quest_level"] = 3,
         ["skill_book_by_vocation"] = 4, ["skill_choice"] = 4, ["skill_upgrade"] = 5, ["remnant_page"] = 3, ["skill"] = 4, ["instant_effect"] = 3, ["buff"] = 4, ["skill_combo"] = 3, ["vocation_initequip_templ"] = 5, ["vocation_templ"] = 3, ["fight_npc_prop"] = 2, ["mastery_templ"] = 3,
-        ["items"] = 5, ["item_source"] = 3, ["recipe"] = 5, ["material"] = 6, ["cook_recipe"] = 5,
+        ["items"] = 5, ["item_source"] = 3, ["recipe"] = 5, ["material"] = 6, ["cook_recipe"] = 5, ["pocket_upgrade"] = 3,
         ["equip_pool"] = 8, ["equip_rand_mother"] = 6,
         ["shops"] = 3, ["npcs"] = 3,
         ["strengthen_cost"] = 7, ["strengthen_bonus"] = 3, ["enchant_prop_table"] = 5, ["gem_enchant_lv_max"] = 6,
@@ -184,14 +184,18 @@ static class Content
             recipes[Int(r, "id")] = new(Int(r, "money"), Int(r, "chant_time"), Int(r, "cd"), Int(r, "npc_restriction"),
                 Needs(Sub(r, "elements"), "tid", "count"), Needs(Sub(r, "materials"), "mid", "count"), products,
                 Ints(Sub(source, "npc")), Ints(Sub(source, "quest")), Int(r, "study_cost_money"), Needs(Sub(r, "study_cost_item"), "tid", "count"),
-                Int(r, "study_level_restriction"), Ints(Sub(r, "study_recipe_restriction")), Sub(r, "study_repute_restriction") is { Count: > 0 }, cooking);
+                Int(r, "study_level_restriction"), Ints(Sub(r, "study_recipe_restriction")), Sub(r, "study_repute_restriction") is { Count: > 0 }, cooking,
+                Int(r, "craft_exp"), Int(r, "first_craft_exp"), Int(r, "master_exp"));
         }
 
         var materials = new SortedDictionary<int, Crafting.Material>();
         foreach (var m in t["material"].Values.OfType<Table>())
         {
             var demand = Sub(m, "item_demand");
-            materials[Int(m, "ID")] = new((int)Num(Sub(m, "capacity"), 0L), (int)Num(Sub(m, "chant_time"), 0L),
+            // The capacity of each profession level, the one at 0 is what the client shows without a level.
+            var byLevel = Sub(m, "capacity");
+            int[] capacities = [.. Enumerable.Range(0, byLevel?.Count ?? 0).Select(level => (int)Num(byLevel, (long)level))];
+            materials[Int(m, "ID")] = new(capacities, (int)Num(Sub(m, "chant_time"), 0L),
                 Needs(Sub(demand, "items"), "tid", "num"), Needs(Sub(demand, "materials"), "tid", "num"));
         }
 
@@ -256,7 +260,10 @@ static class Content
             if (here.Count > 0) stands[map] = here;
         }
         Program.Log($"{recipes.Count} recipes, {materials.Count} materials, gathering nodes on {yields.Keys.Count(stands.ContainsKey)} maps");
-        return new { recipes, materials, ores, scrolls, yields, stands };
+        // What each profession level (神工) asks for before the next one.
+        var pocket = t["pocket_upgrade"];
+        int[] levels = [.. Enumerable.Range(1, pocket.Count).Select(level => Int(Sub(pocket, (long)level), "exp"))];
+        return new { recipes, materials, ores, scrolls, yields, stands, levels };
     }
 
     static void WriteDungeons(Source from) => Write("dungeons.json", DungeonContent(from), true);
@@ -625,7 +632,7 @@ static class Content
 
     // Merchants by the word in their title, the shops of all their levels, and one from the city of Jiangdu for maps without an own one
     static readonly (string[] Titles, int[] Shops, int Anyone)[] Trades =
-        [(["武器商"], [1, 53, 52], 5534), (["防具商"], [2, 55, 54], 5527), (["食材商", "食品商"], [57], 5535), (["杂货商", "道具商"], [3, 4], 5536), (["仓库"], [CloudriseReborn.Shops.Bank], 5531), (["信使"], [CloudriseReborn.Shops.Post], 5532),
+        [(["武器商"], [1, 53, 52], 5534), (["防具商"], [2, 55, 54], 5527), (["食材商", "食品商"], [57, 349, 531], 5535 /* 349 sells recipes, 531 goods for quests */), (["杂货商", "道具商"], [3, 4], 5536), (["仓库"], [CloudriseReborn.Shops.Bank], 5531), (["信使"], [CloudriseReborn.Shops.Post], 5532),
             (["龙星商会"], [CloudriseReborn.Shops.Auction], 5523), (["盟会管理员", "盟会管事"], [CloudriseReborn.Shops.Guild], 5522), ([], [CloudriseReborn.Shops.GuildBank], 7753)];
 
     /// <summary>
