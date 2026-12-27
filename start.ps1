@@ -69,6 +69,9 @@ if ($running) {
     if (($Port -and $Port -ne $running.Port) -or ($LoginPort -and $LoginPort -ne $running.LoginPort)) { Stop-WithMessage 'The running server uses other ports.' }
     $state = $running
     Write-Host "The server is already running (PID $($state.ProcessId))."
+    if ($running.NewerSources) {
+        Write-Warning 'Server code has changed. Reusing the old server. To update, press Ctrl+C in the server window and start again. This disconnects all players.'
+    }
 }
 else {
     $sdk = if (Get-Command dotnet -ErrorAction SilentlyContinue) { dotnet --list-sdks | Where-Object { $_ -match '^(\d+)\.' -and [int]$Matches[1] -ge 10 } }

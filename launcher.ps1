@@ -130,6 +130,7 @@ function Update-Launcher {
     if ($state.Active -and -not $join) {
         $mode = @{local='this PC only'; accounts='this PC with password'; lan='LAN'; internet='internet'}[$state.Active.Mode]
         $ui.Hint.Text = if ($conflict) { "A server is already running ($mode, port $($state.Active.Port)). Stop it first: click its window and press Ctrl+C. This window then continues by itself. Anyone playing right now gets disconnected." }
+            elseif ($state.Active.NewerSources) { 'Server code has changed. Start game will reuse the old server. To update, press Ctrl+C in the server window, then start again. This disconnects all players.' }
             else { "The server is already running ($mode, port $($state.Active.Port))." }
     }
     $ui.Launch.IsEnabled = -not $conflict -and -not $job.Pending
@@ -386,6 +387,9 @@ if ($Selbsttest) {
     Test-LauncherResult $ui.Launch.IsEnabled 'Beitreten geht trotz laufendem Server'
     $ui.Local.IsChecked = $true
     Test-LauncherResult ($ui.Launch.IsEnabled -and $ui.Hint.Text -like 'The server is already running*') 'Dieselbe Betriebsart geht weiter'
+    Set-LocalServer ([pscustomobject]@{ Mode = 'local'; Port = 8001; ProcessId = 0; NewerSources = $true })
+    Update-Launcher
+    Test-LauncherResult ($ui.Launch.IsEnabled -and $ui.Hint.Text -like '*old server*Ctrl+C*') 'Warnung bei neuerem Servercode'
     $ui.Public.IsChecked = $true
     Set-LocalServer $null
     Update-Launcher

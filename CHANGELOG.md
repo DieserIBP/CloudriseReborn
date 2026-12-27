@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- Improved: **Server update warning.** The launcher warns you when joining a running server would leave newer server code unused.
+  The command-line starter also checks source timestamps against the local Release build. Restarting remains manual.
+
 - New: **Travel by city name.** Administrators can use `!tp Cloudrise` or `!map Cloudrise` to reach the city.
   English and German map names come from the client. Online players take priority with `!tp`.
 

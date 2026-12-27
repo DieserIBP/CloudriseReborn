@@ -6,4 +6,10 @@ if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { return }
 $answer = & $exe --status --check-config --data $Data
 if ($LASTEXITCODE -eq 3) { return }
 if ($LASTEXITCODE -ne 0) { throw 'The running server could not be queried.' }
-if ($answer) { $answer | ConvertFrom-Json }
+if ($answer) {
+    $status = $answer | ConvertFrom-Json
+    $built = (Get-Item -LiteralPath (Join-Path (Split-Path $exe) 'CloudriseReborn.dll')).LastWriteTimeUtc
+    $sources = Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'server') -File |
+        Where-Object { $_.Extension -in '.cs','.csproj' -and $_.LastWriteTimeUtc -gt $built }
+    $status | Add-Member -NotePropertyName NewerSources -NotePropertyValue ([bool]$sources) -PassThru
+}

@@ -293,6 +293,9 @@ Der Server heißt CloudriseReborn (seit 25.12.2026, Repository `RunZoR/Cloudrise
 
 ## Bekannte Fehler und Lücken
 
+- Nachtest 27.12.2026 um 17:11 Uhr mit Export 62. Der Launcher verwendete den laufenden Server weiter. Shift sendete erneut 1000060, keine neue Anfrage für die Housing-Einführung. Die Release-DLL stimmte per SHA-256 mit Build 62 überein. Nach Serverende neu gebaut und mit dem getesteten Build 64 abgeglichen. Gleiten und Einführung mit diesem Stand am Client offen.
+- Launcher und Konsolenstart warnen beim Weiterverwenden eines Servers, wenn lokale C#- oder Projektdateien neuer als die Release-DLL sind. Zeitstempel sind nur ein Hinweis. Launcher-Selbsttest bestanden, Hinweis im laufenden Spielbetrieb noch nicht geprüft.
+
 **Nachtest mit Export 62, Änderungen in Export 63 (27.12.2026)**
 
 - Der Projektinhaber fiel weiter durch die Baufläche. Der Server löste um 16:55:21 tatsächlich 755 und 772 aus. Das neue Rückportal stand im Stein. Export 63 verschiebt es Richtung Ankunft und sendet den Inselzustand einmal nach dem Kartenaufbau erneut. Kollision und Erreichbarkeit bleiben am Client offen.
