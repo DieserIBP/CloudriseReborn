@@ -68,19 +68,22 @@ static class HomeRules
         return Far(close) < Enter ? close : 0;
     }
 
-    /// <summary>What stands on every island: NPC, ahead, left, up, turned.</summary>
+    /// <summary>
+    /// What stands on every island: NPC, ahead, left, up, turned. Bench, storehouse, first field and stone workshop stand as in scenes of quests that play on two of the islands.
+    /// The others are our own choice, on walkable ground.
+    /// </summary>
     public static readonly (int Tid, double X, double Y, double Z, double Turn)[] Spots =
     [
-        (Board, -300, 900, 80, 0), (Bench, -300, 1500, 110, 0), (Storehouse, -300, -1200, -90, 0), (Portal, -300, -600, 50, 0),
-        (Carpenter, -2400, 1800, -550, 0), (Smith, -2400, 600, -540, 0), (Tailor, -3600, 1200, -540, 0), (Stone, -3600, 2400, -530, 0),
-        (Soil, -4200, -4200, 190, 0), (Soil, -6000, -4200, 210, 0), (Lode, -1800, 7800, 100, 0), (Lode, -2400, 7800, 110, 0),
+        (Board, -300, 900, 80, 0), (Bench, -3914, 470, -498, 160), (Storehouse, -4552, 5678, -197, 270), (Portal, -300, -600, 50, 0),
+        (Carpenter, -2400, 1800, -550, 0), (Smith, -2400, 600, -540, 0), (Tailor, -3600, 1200, -540, 0), (Stone, -5175, 1665, -524, 38),
+        (Soil, -2523, 5572, -205, 0), (Soil, -2523, 6372, -205, 0), (Lode, -1800, 7800, 100, 0), (Lode, -2400, 7800, 110, 0),
     ];
 
     public const int Board = 11384, Bench = 11385, Storehouse = 11386, Soil = 11387, Lode = 11388, Carpenter = 11389, Smith = 11390, Tailor = 11391, Stone = 11392,
         Administrator = 11402, Portal = 11403, WorldPortal = 11545;
 
-    /// <summary>What stands next to travel points: number of the point, NPC, ahead, to the left. 203 is the middle of the home map, 204 the way there on map 14.</summary>
-    public static readonly (int Station, int Tid, double Ahead, double Left)[] Gates = [(203, Administrator, 500, 300), (203, Portal, 500, -300), (204, Administrator, 400, 300), (204, WorldPortal, 400, -300)];
+    /// <summary>What stands next to travel points: number of the point, NPC, ahead, to the left. 202 is the administrator on the home map (his place is from a scene), 203 its middle, 204 the way there on map 14.</summary>
+    public static readonly (int Station, int Tid, double Ahead, double Left)[] Gates = [(202, Administrator, 252, 8), (203, Portal, 500, -300), (204, Administrator, 400, 300), (204, WorldPortal, 400, -300)];
 
     const long FirstUid = 7_000_000;
     public static IEnumerable<(int Map, Quests.Npc Npc)> Npcs => Data.Stands.Select((s, i) => (s.Map, new Quests.Npc(s.Tid, FirstUid + i, s.Place[0], s.Place[1], s.Place[2], s.Place[3], s.Template, From: "guess")));

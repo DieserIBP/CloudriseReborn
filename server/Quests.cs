@@ -49,7 +49,8 @@ static class Quests
             Npcs[map] = [.. here, .. stands.Where(s => here.All(n => n.Tid != s.Tid)).Select(s => new Npc(s.Tid, ++craft, s.Place[0], s.Place[1], s.Place[2], s.Place[3], s.Template, From: "guess"))];
         }
         foreach (var here in Dungeons.Portals.GroupBy(p => p.Map)) Npcs[here.Key] = [.. Npcs.GetValueOrDefault(here.Key, []), .. here.Select(p => p.Npc)];
-        foreach (var here in HomeRules.Npcs.GroupBy(p => p.Map)) Npcs[here.Key] = [.. Npcs.GetValueOrDefault(here.Key, []), .. here.Select(p => p.Npc)];
+        // Those of the homes come instead of what the quests put there, a click finds them by their own number.
+        foreach (var here in HomeRules.Npcs.GroupBy(p => p.Map)) Npcs[here.Key] = [.. Npcs.GetValueOrDefault(here.Key, []).Where(n => here.All(h => h.Npc.Tid != n.Tid)), .. here.Select(p => p.Npc)];
         Enemies = Stand(c.Enemies, 0);
         long next = 2_000_000; // the same kind can stand on several maps, so each one gets a number of its own
         foreach (var here in Enemies.Values) for (int i = 0; i < here.Length; i++) here[i] = here[i] with { Uid = ++next };

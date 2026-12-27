@@ -178,10 +178,25 @@ static partial class SelfTest
         await Arrive(d);
         // The fields are too far away to walk there in a test.
         Expect(One(await Do(a, 414, 1, 1), 179) is null, "Housing: zum Anpflanzen muss man am Feld stehen");
-        homes.Change(id, h => h with { Soils = h.Soils.SetItem(1, new(1, 0, 0, 0, 0)) });
+        homes.Change(id, h => h with { Soils = h.Soils.SetItem(1, new(1, 0, 5_000, 0, 0)) });
+        // An administrator may take large steps, so this one has the garden.
+        long garden = homes.Buy("Verwalterin", 0, "Verwalterin", Planet, 4, "Garten")!.Id;
+        await Say(d, Button("PlayerTransport", Planet, 4));
+        await Arrive(d);
+        var field = HomeRules.OnIsland(4, -2523, 5572, -205);
+        await Do(d, 97, new LuaTable().Set("x", field.X).Set("y", field.Y).Set("z", field.Z));
+        homes.Change(garden, h => h with { Essences = h.Essences.SetItem(6, 1) });
+        Expect(One(await Do(d, 414, 1, 1, 6), 179) is [_, 1L, LuaTable grows] && grows["seed_id"] is 1L && grows["essence_id"] is 6L && homes.Of("Verwalterin")!.Essences.GetValueOrDefault(6) == 0, "Housing: angepflanzt mit Essenz");
+        Expect(One(await Do(d, 414, 1, 1), 179) is null && One(await Do(d, 414, 2, 4), 179) is null, "Housing: nur auf leerem Feld und mit passender Saat");
+        await Do(d, 115, 0, "!home grow");
+        Expect(One(await Do(d, 99, 1, Planet, 4), 103) is [_, 1L, 1L, long] && homes.Of("Verwalterin")!.Has(1) > 0, "Housing: gegossen, der Helfer bekommt etwas");
+        Expect(Hears(await Do(d, 99, 1, Planet, 4), "water"), "Housing: gleich noch einmal braucht es kein Wasser");
+        long earlier = homes.Of("Verwalterin")!.Has(1);
+        Expect(One(await Do(d, 86, 1), 376) is not null && homes.Of("Verwalterin") is { } reaped && reaped.Has(1) > earlier && !reaped.Soils.ContainsKey(1), "Housing: geerntet");
         homes.Change(id, h => h with { Level = 3, Resources = Enumerable.Range(1, 12).ToImmutableSortedDictionary(i => i, _ => 400L) });
         Expect(One(await Do(a, 432, 4), 464) is [_, 4L, 2L, LuaTable { Array.Count: 12 }] && homes.Of("Hausherr") is { } built && built.Facility(4) == 2 && built.Has(1) == 400 - HomeRules.Data.Facilities[4][2].Cost[0], "Housing: Werkstatt ausgebaut");
         Expect(Hears(await Do(a, 432, 4), "level 5") && Hears(await Do(a, 106), "need"), "Housing: Ausbau hat Bedingungen");
+        homes.Change(id, h => h with { Resources = Enumerable.Range(1, 12).ToImmutableSortedDictionary(i => i, _ => 400L) });
         Expect(One(await Do(a, 259), 696) is [_, 2L], "Housing: Baugrund erweitert");
         var (recipeId, recipe) = HomeRules.Data.Recipes.First(r => r.Value is { Count: > 0, Activity: 0, Money: > 0 and < 20_000, Items.Length: 0, Materials.Length: 0 } v && v.Need.All(n => n <= 1) && v.Resources.All(n => n <= 100) && v.Object != plain);
         Expect(One(await Do(a, 220, recipeId), 600) is not null && Hears(await Do(a, 220, recipeId), "learned"), "Housing: erst lernen, dann herstellen");
@@ -207,6 +222,6 @@ static partial class SelfTest
         Expect(after.Pieces.Count == before.Pieces.Count && before.Pieces.All(p => after.Pieces[p.Key] == p.Value) && after.Pond.SequenceEqual(before.Pond) && after.Objects.SequenceEqual(before.Objects) && after.Resources.SequenceEqual(before.Resources)
             && after.Recipes.SetEquals(before.Recipes) && after.Plans.Count == before.Plans.Count && after.Plans[(0, 1)].Pieces.SequenceEqual(before.Plans[(0, 1)].Pieces) && after.Soils.SequenceEqual(before.Soils)
             && (after.Level, after.Land, after.Music, after.Public, after.Island, after.LastPiece) == (before.Level, before.Land, before.Music, before.Public, before.Island, before.LastPiece), "Housing: nach dem Neustart steht alles wieder da");
-        Expect(reopened.HomeEntries().Count == 2 && new Homes(reopened).At(Planet, Island)?.Account == "Besucher", "Housing: beide Häuser nach dem Neustart");
+        Expect(reopened.HomeEntries().Count == 3 && new Homes(reopened).At(Planet, Island)?.Account == "Besucher", "Housing: alle Häuser nach dem Neustart");
     }
 }

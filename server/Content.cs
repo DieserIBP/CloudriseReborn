@@ -130,7 +130,7 @@ static class Content
         WriteHomes(from);
     }
 
-    /// <summary>Levels, prices and furniture of the homes. Where things stand on an island is our own choice, see <see cref="HomeRules.Spots"/>. Here they get the height of the ground.</summary>
+    /// <summary>Levels, prices and furniture of the homes. Where things stand on an island is mostly our own choice, see <see cref="HomeRules.Spots"/>. Here they get the height of the ground.</summary>
     static void WriteHomes(Source from)
     {
         var t = from.Tables;
