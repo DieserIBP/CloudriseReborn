@@ -1,11 +1,11 @@
 # Client-Testplan
 
-Stand: 27.12.2026. Grundlage: `main` auf GitHub (064cd49, einschließlich der Housing-Korrekturen). Dieser Plan ist zum Abhaken am echten Spiel gedacht, nicht als Bestätigung, dass die Punkte funktionieren.
+Stand: 27.12.2026. Grundlage: bereinigter `main` auf GitHub (einschließlich der Housing-Korrekturen). Dieser Plan ist zum Abhaken am echten Spiel gedacht, nicht als Bestätigung, dass die Punkte funktionieren.
 
 ## 0. Vor dem Test
 
 - [ ] Spiel und eigener Server ordentlich beenden. Im Hauptordner `git status --short --branch` prüfen. Bei fremden Änderungen anhalten, nichts verwerfen.
-- [ ] Lokal den Stand holen: `git pull --ff-only origin main`, danach `git log -1 --oneline`. Falls der Git-Index schreibgeschützt ist, in der eigenen PowerShell außerhalb der eingeschränkten Sitzung ausführen. Kein Reset und kein Force-Pull.
+- [ ] **Bei jeder Arbeitskopie aus der Zeit vor der Historienbereinigung:** Erst lokal sichern und frisch klonen, nicht pullen oder zusammenführen. `data/` mit den Spielerständen nach Serverende in die neue Kopie übernehmen. Keine alten Commits pushen. In einer bereits frisch geklonten Arbeitskopie den Stand mit `git pull --ff-only origin main` holen, danach `git log -1 --oneline`.
 - [ ] Bei ausgeschaltetem Server eine Sicherung von `data/` außerhalb des Arbeitsordners anlegen (insbesondere `players.db`, Shop- und Server-Einstellungen). Version 15 der Datenbank enthält Housing. Die echten Figuren nicht für destruktive Tests verwenden.
 - [ ] `dotnet build server -c Release`, danach `dotnet run -c Release --project server -- --selftest`. Alle acht Teile müssen bestehen. Bei einer neueren Test-Datenbank in `%TEMP%\cloudrise-none` einen neuen TEMP-Ordner für den Selbsttest verwenden, nicht die Spielerdaten löschen.
 - [ ] `start.cmd -Account TestA`; für einen zweiten Client noch einmal `start.cmd -Account TestB`. Zwei verschiedene Testkonten und Figuren anlegen (für Housing zwei Konten, nicht nur zwei Figuren desselben Kontos). Standardbetrieb bleibt lokal; alle Konten sind hier Verwalter. Die Rollenprüfung später separat mit einem normalen Konto durchführen.
@@ -110,6 +110,6 @@ Bei Fehlern zusätzlich die reproduzierbaren Schritte und passenden kurzen Logau
 
 ## Branches und nächste Schritte
 
-Die Prüfung der GitHub-Branches am 27.12.2026 ergab 33 Nebenbranches: 31 vollständig in der Historie von main, zwei (`aufgabe/freunde`, `aufgabe/post`) mit abweichenden alten Commits. Deren Funktionen sind auf main neu übernommen und erweitert; vor dem Löschen noch die jeweiligen Unterschiede abschließend prüfen. Housing, Dungeons, Kampf, Gilden, Berufe, Kochen und Aufwerten (Kern) sind auf main; nur nach dieser Liste am Client bestätigen.
+Am 27.12.2026 wurden 31 vollständig in main übernommene Nebenbranches nach lokaler Sicherung entfernt. Zwei Nebenbranches (`aufgabe/freunde`, `aufgabe/post`) bleiben mit abweichenden alten Commits erhalten. Deren Funktionen sind auf main neu übernommen und erweitert; vor dem Löschen noch die jeweiligen Unterschiede abschließend prüfen. Housing, Dungeons, Kampf, Gilden, Berufe, Kochen und Aufwerten (Kern) sind auf main; nur nach dieser Liste am Client bestätigen.
 
-Lokal gibt es eine nicht abgeschlossene Edelstein-/Fassungsarbeit in `.worktrees/aufwerten` (einschließlich neuer `server/Gems.cs`) und einen unvollendeten Merge in `.worktrees/housing`. Die vier lokalen Housing-Codekorrekturen stimmen mit dem aktuellen GitHub-Stand überein; den Merge und die Arbeitskopien erst nach Sicherung/Prüfung aufräumen. Auch Arbeitskopien mit eigenem `data/` nie blind löschen. Der lokale PvP-Zweig hat noch keine eigenen Fortschritts-Commits. Die nächste Umsetzung nach den Client-Korrekturen richtet sich nach [PLAN.md](PLAN.md).
+Lokal gesichert sind die nicht abgeschlossene Edelstein-/Fassungsarbeit aus `.worktrees/aufwerten` (einschließlich neuer `server/Gems.cs`) und der unvollendete Merge aus `.worktrees/housing`. Die vier lokalen Housing-Codekorrekturen stimmen mit dem aktuellen GitHub-Stand überein; den Merge und die Arbeitskopien erst nach Sicherung/Prüfung aufräumen. Auch Arbeitskopien mit eigenem `data/` nie blind löschen. Der lokale PvP-Zweig hat noch keine eigenen Fortschritts-Commits. Die nächste Umsetzung nach den Client-Korrekturen richtet sich nach [PLAN.md](PLAN.md).

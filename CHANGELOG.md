@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- Improved: **Repository maintenance.** The client test guide now explains how to start from a clean checkout.
+  Old merged branches were removed after verification; the server files were unchanged and the full self-test passed.
+
 - Improved: **Client testing guide.** A checklist helps testers verify recently added features in the game.
   Documentation only; the guide separates known gaps from features waiting for a real client test.
 

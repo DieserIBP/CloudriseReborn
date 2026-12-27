@@ -338,8 +338,9 @@ Ziel ist, das Projekt später sauber zu veröffentlichen. Bis der Projektinhaber
 ## Client-Prüfung und Arbeitszweige
 
 - Die [Client-Testliste](CLIENT-TEST.md) bündelt die offenen Prüfungen am echten Spiel. Ergebnisse erst nach tatsächlichem Test als bestätigt eintragen.
-- GitHub-Stand vom 27.12.2026: 31 der 33 Nebenbranches sind in `main` enthalten; Freunde und Post wurden mit anderer Historie übernommen. Branches erst nach Abschlussprüfung und Sicherung der Arbeitskopien entfernen.
-- Lokal noch nicht abgeschlossen: Edelsteine und Fassungen in der Arbeitskopie `aufwerten`; Housing-Arbeitskopie mit altem, unvollendetem Merge (Housing ist bereits in GitHub-`main`). PvP hat noch keinen eigenen Implementierungsstand.
+- GitHub-Stand vom 27.12.2026: 31 vollständig übernommene Nebenbranches wurden nach Sicherung und Prüfung entfernt. Die beiden verbleibenden Zweige Freunde und Post enthalten abweichende alte Commits, ihre Kernfunktionen sind in `main` neu übernommen und erweitert. Keine alten Zweige ungeprüft zusammenführen; erst am Client prüfen und letzte Unterschiede bewerten.
+- Git-Historie bereinigt, aktueller Dateibaum unverändert; vollständiger Selbsttest bestanden. Arbeitskopien aus der Zeit vor der Bereinigung müssen frisch geklont werden (kein Pull oder Merge des alten Verlaufs). Spielerstände und unfertige Arbeit lokal sichern.
+- Lokal gesichert und noch nicht abgeschlossen: Edelsteine und Fassungen aus der früheren Arbeitskopie `aufwerten`; die vier Housing-Codekorrekturen sind bereits in `main`, ihre alte Merge-Arbeitskopie bleibt gesichert. Änderungen aus der Sicherung nur gezielt auf einen neuen Zweig übertragen. PvP hat noch keinen eigenen Implementierungsstand.
 
 ## Fahrplan
 
