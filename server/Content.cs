@@ -78,7 +78,7 @@ static partial class Content
         ["collection"] = 4, ["emotion_act"] = 3, ["model_binds_client"] = 2, ["model_binds_action_client"] = 2, ["monster_action"] = 4,
         ["guild_lv"] = 3, ["guild_ability"] = 5, ["guild_quest"] = 4, ["guild_quest_progress"] = 4,
         ["submaps"] = 3, ["areas"] = 3,
-        ["dungeons"] = 3, ["catalog_boss_list"] = 3,
+        ["dungeons"] = 3, ["catalog_boss_list"] = 3, ["arena_queue"] = 3,
     };
 
     /// <summary>What the files are made from. Each file has its own method below, a new one also gets a line in <see cref="Export"/>.</summary>
@@ -293,6 +293,9 @@ static partial class Content
         var rows = from.Tables["catalog_boss_list"].Values.OfType<Table>().OrderBy(r => Int(r, "ID")).ToArray();
         var all = new SortedDictionary<int, Dungeons.Dungeon>();
         var ordinary = OrdinaryContent(from);
+        // 3 and 6 are the kinds the entrance window of the client looks for: dungeons and large dungeons.
+        var searches = from.Tables["arena_queue"].Values.OfType<Table>().Where(q => Int(q, "queue_type") is 3 or 6).OrderBy(q => Int(q, "id"))
+            .GroupBy(q => (Int(q, "scene_tid"), Int(q, "scene_lv"))).ToDictionary(g => g.Key, g => new Dungeons.Search(Int(g.First(), "id"), Int(g.First(), "max_num"), Int(g.First(), "commit_time")));
         foreach (var d in from.Tables["dungeons"].Values.OfType<Table>())
         {
             int id = Int(d, "ID");
@@ -300,7 +303,7 @@ static partial class Content
             var modes = new SortedDictionary<int, Dungeons.Mode>();
             foreach (var (i, difficulty) in Sub(d, "difficulty") ?? [])
                 if (IsOpen(Str(Sub(d, "open_time"), i)) && Str(Sub(d, "array"), i).Split('-') is [var least, var most] && int.TryParse(least, out int min) && int.TryParse(most, out int max))
-                    modes[(int)(long)difficulty!] = new((int)Num(Sub(d, "level"), i), min, max);
+                    modes[(int)(long)difficulty!] = new((int)Num(Sub(d, "level"), i), min, max) { Search = searches.GetValueOrDefault((id, (int)(long)difficulty!)) };
             if (modes.Count == 0) continue;
 
             var ground = from.GroundOf(id);

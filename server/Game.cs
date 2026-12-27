@@ -62,6 +62,7 @@ sealed partial class Game
             pid => { lock (_world) return _online.GetValueOrDefault(pid); },
             _fight.LifeOf,
             (pid, team) => { var frame = World.Team(pid, team); lock (_world) foreach (var o in Viewers(pid)) o.Post(World.SyncUpdate, frame); });
+        _finder = new(_teams.Mates, _teams.SizeOf, _teams.Leads, (c, level) => Allowed(c, (c.Items?.Level ?? 0) >= level, "level too low for the group search"), group => _ = Task.Run(() => EnterTogether(group)));
         _trades = new(pid => { lock (_world) return _online.GetValueOrDefault(pid); });
         _friends = new(_store, pid => { lock (_lock) return _holders.GetValueOrDefault(pid); });
         _mail = new(_store, pid => { lock (_lock) return _holders.GetValueOrDefault(pid); }, Keep, (from, to) => _guilds!.Share(from, to, GuildRules.FreeLetters));
@@ -153,6 +154,7 @@ sealed partial class Game
             await MountMessage(c, msg, a, stop) ||
             await TeamMessage(c, msg, a, stop) ||
             c.InWorld && DropMessage(c, msg, a) ||
+            c.InWorld && FinderMessage(c, msg, a) ||
             FriendMessage(c, msg, a) ||
             await MailMessage(c, msg, a, stop) ||
             await GuildMessage(c, msg, a, stop) ||
@@ -196,6 +198,7 @@ sealed partial class Game
         if (c.InWorld) { SavePlace(c); _fight.Left(Pid(c.Selected!)); }
         Vanish(c);
         LetGo(c);
+        _finder.Left(c); // before the group, it tells the others
         _teams.Left(c);
         _friends.Left(c);
         _guilds.Left(c);

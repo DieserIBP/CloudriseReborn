@@ -51,7 +51,7 @@ sealed partial class Game
         return true;
     }
 
-    async Task EnterDungeon(Connection c, int map, int difficulty, CancellationToken stop)
+    async Task EnterDungeon(Connection c, int map, int difficulty, CancellationToken stop, bool found = false)
     {
         var rules = Config.Now.Dungeons;
         long pid = Pid(c.Selected!);
@@ -61,11 +61,13 @@ sealed partial class Game
         if (!Allowed(c, c.Items!.Level >= mode.Level, "level too low for the dungeon")) { await Tell(c, $"This dungeon needs level {mode.Level - Levels.First + 1}", stop); return; }
         var mates = _teams.Mates(pid);
         int size = Math.Max(1, mates.Count);
-        if (rules.FullGroups && !Allowed(c, size >= mode.Min, "group too small for the dungeon")) { await Tell(c, $"This difficulty needs a group of at least {mode.Min} players", stop); return; }
+        // A group that has begun may come back in smaller numbers, for example one that the finder put together by the settings.
+        bool begun = _instances.Find(map, OwnerOf(c)) is { } own && own.Difficulty == difficulty;
+        if (rules.FullGroups && !found && !begun && !Allowed(c, size >= mode.Min, "group too small for the dungeon")) { await Tell(c, $"This difficulty needs a group of at least {mode.Min} players", stop); return; }
 
         // Whoever was in the dungeon alone and then founded a group has brought its copy along.
         string owner = OwnerOf(c);
-        var copy = _instances.Find(map, [owner, OwnerOf(pid), .. mates.Where(m => m.Selected is not null).Select(m => OwnerOf(Pid(m.Selected!)))]);
+        var copy = _instances.Find(map, found ? [owner] : [owner, OwnerOf(pid), .. mates.Where(m => m.Selected is not null).Select(m => OwnerOf(Pid(m.Selected!)))]);
         if (copy is not null)
         {
             var there = Inside(copy);

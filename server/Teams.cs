@@ -95,6 +95,9 @@ sealed class Teams(Func<long, Connection?> online, Func<long, double> lifeOf, Ac
 
     public bool Leads(long pid) { lock (_lock) return _of.GetValueOrDefault(pid)?.Leader == pid; }
 
+    /// <summary>How many are in the group, also those who are not in the world. 0 without a group.</summary>
+    public int SizeOf(long pid) { lock (_lock) return _of.GetValueOrDefault(pid)?.Members.Count ?? 0; }
+
     /// <summary>The members who are in the world, for the chat.</summary>
     public List<Connection> Mates(long pid) { lock (_lock) return [.. (_of.GetValueOrDefault(pid)?.Members ?? []).Select(m => m.Conn).OfType<Connection>().Where(c => c.InWorld)]; }
 
@@ -222,6 +225,26 @@ sealed class Teams(Func<long, Connection?> online, Func<long, double> lifeOf, Ac
             if (online(pid) is not { InWorld: true } o) return;
             if (yes && !t.Full && !_of.ContainsKey(pid)) Add(t, o);
             else Tell(o, Refused, t.Id, PidOf(c), NameOf(c.Selected));
+        }
+    }
+
+    /// <summary>
+    /// Puts players into one group, the first one leads it. Groups they had before end, unless it is the same one already.
+    /// False if somebody has gone.
+    /// </summary>
+    public bool Gather(Connection[] players)
+    {
+        lock (_lock)
+        {
+            if (players.Length == 0 || players.Any(c => !c.InWorld || online(PidOf(c)) != c)) return false;
+            if (players.Length == 1) return true;
+            var old = players.Select(c => _of.GetValueOrDefault(PidOf(c))).Distinct().ToArray();
+            if (old is [{ } same] && same.Members.Count == players.Length) return true;
+            foreach (var t in old) if (t is not null) Dissolve(t);
+            var made = new Team(++_lastTeam) { Leader = PidOf(players[0]) };
+            foreach (var c in players) Seat(made, c);
+            foreach (var m in made.Members) Tell(m.Conn, Created, made.Detail());
+            return true;
         }
     }
 

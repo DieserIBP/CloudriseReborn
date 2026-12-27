@@ -255,6 +255,97 @@ static partial class SelfTest
         await Say(a, Go(1));
         Expect((await Arrive(a)).Copy == alone.Copy, "Dungeon: wer allein begonnen hat, bekommt seine Gruppe dazu");
 
+        // The group finder: a group of two and two players on their own
+        const int Search = 191; // for difficulty 2
+        foreach (var p in new[] { a, b }) { await Say(p, 115, 0, "!leave"); await Arrive(p); }
+        await Say(c, 131);
+        await Until(c);
+        foreach (var name in new[] { "Zweiter", "Dritte", "Vierter" }) await Do(a, 115, 0, $"!level 20 {name}");
+        Expect(Dungeons.Searches.Count > 30 && Dungeons.QueueOf(Search) is { Map: Cave, Difficulty: 2, Players: 10, Patience: 30_000 }, $"Gruppensuche: {Dungeons.Searches.Count} Schlangen aus dem Client");
+        Finder.Test = (4, 20_000);
+        try
+        {
+            foreach (object?[] bad in (object?[][])[[528], [528, "x", true], [528, 1L << 50, true, false, true], [348, Search], [430, Search, 1, 3], [430, Search], [227, Search, true, true, true], [227, -1], [471, "x"]]) await Say(c, bad);
+            Expect((await Until(c)).Said.All(m => m[0] is not (507L or 514L or 540L)), "Gruppensuche: falsche Angaben bewirken nichts");
+            Expect(Hears((await Do(c, 528, Search, true, false, false, true, false)).Said, "needs level 37"), "Gruppensuche: Stufe zu niedrig");
+            foreach (var name in new[] { "Zweiter", "Dritte", "Vierter" }) await Do(a, 115, 0, $"!level 40 {name}");
+            Expect(Hears((await Do(b, 528, Search, true, false, false, true, false)).Said, "Only its leader") && Hears((await Do(b, 528, Search, false, false)).Said, "Only the leader") && Hears((await Do(c, 528, Search, true, false)).Said, "at least one role"),
+                "Gruppensuche: für die Gruppe sucht nur die Leitung, allein braucht man eine Rolle");
+
+            await Say(a, 528, Search, false, false);
+            Expect((await Get(a, 507))[1] is (long)Search && (await Get(b, 507))[1] is (long)Search, "Gruppensuche: die Gruppe wird nach ihren Rollen gefragt");
+            await Say(b, 227, Search, false, false, false, true);
+            await Get(b, 2);
+            Expect(Hears((await Do(a, 471, Search)).Said, "does not want"), "Gruppensuche: sagt einer nein, sucht die Gruppe nicht");
+            await Say(a, 528, Search, false, false);
+            await Get(b, 507);
+            await Say(a, 227, Search, true, true, false);
+            await Say(b, 227, Search, false, true, true);
+            await Get(a, 540); await Get(b, 540);
+            await Say(c, 528, Search, true, false, false, true, false);
+            await Get(c, 540);
+            Expect((await Do(c, 528, Search, true, false, false, true, false)).Said.Any(m => m is [766L, long who] && who == pidC), "Gruppensuche: niemand steht zweimal an");
+            var state = (await Do(c, 471, Search)).Said.First(m => m[0] is 781L);
+            Expect(state is [_, (long)Search, _, true, _, LuaTable waiting, > 0L, ..] && waiting["state"] is 0L, "Gruppensuche: der Client erfährt, dass er wartet");
+            await Task.Delay(1500, all);
+            Expect((await Until(c)).Said.All(m => m[0] is not 514L), "Gruppensuche: drei sind noch keine Gruppe");
+            await Say(d, 528, Search, true, false, false, true, true);
+
+            var offers = new Dictionary<Peer, object?[]>();
+            async Task Offered() { foreach (var p in new[] { a, b, c, d }) offers[p] = await Get(p, 514); }
+            Task Reply(Peer p, long answer) => Say(p, 430, Search, offers[p][2], answer);
+            await Offered();
+            var members = (LuaTable)((LuaTable)offers[c][5]!)["team1"]!;
+            Expect(members.Hash.Count == 4 && offers.Values.All(o => Equals(o[2], offers[a][2]) && ((LuaTable)o[3]!)["queue_id"] is (long)Search && o[4] is 20_000L)
+                && ((LuaTable)offers[a][3]!)["match_info"] is "T" && offers.Values.Count(o => ((LuaTable)o[3]!)["match_info"] is "N") == 1 && ((LuaTable)offers[c][3]!)["match_info"] is "DPS", "Gruppensuche: vier gefunden, jeder mit seiner Rolle");
+            await Reply(a, 3);
+            Expect((await Get(d, 22)) is [_, (long)Search, long yes, 3L, 1L, 4L] && yes == pidA, "Gruppensuche: alle sehen, wer angenommen hat");
+            await Reply(c, 2);
+            Expect((await Get(a, 22)) is [_, _, _, 3L, ..] && (await Get(a, 22)) is [_, _, long no, 2L, ..] && no == pidC, "Gruppensuche: und wer abgelehnt hat");
+            await Get(c, 2);
+            foreach (var p in new[] { a, b, d }) { await Get(p, 125); await Get(p, 540); }
+            Expect((await Do(c, 471, Search)).Said.Any(m => m is [781L, _, _, false, ..]) && (await Do(a, 471, Search)).Said.Any(m => m is [781L, _, _, true, ..]), "Gruppensuche: wer ablehnt, ist heraus, die anderen warten weiter");
+
+            // Nobody answers
+            Finder.Test = (4, 1500);
+            await Say(c, 528, Search, true, false, false, true, false);
+            await Offered();
+            await Reply(a, 3);
+            await Reply(b, 3);
+            foreach (var p in new[] { c, d }) { await Get(p, 125); await Get(p, 2); }
+            foreach (var p in new[] { a, b }) { await Get(p, 125); await Get(p, 540); }
+            Finder.Test = (4, 20_000);
+
+            foreach (var p in new[] { c, d }) await Say(p, 528, Search, true, false, false, true, false);
+            await Offered();
+            foreach (var p in new[] { d, c, b, a }) await Reply(p, 3);
+            var group = (LuaTable)(await Get(d, 572))[1]!;
+            var found = new[] { await Arrive(a), await Arrive(b), await Arrive(c), await Arrive(d) };
+            Expect(group["leader_id"] is long first && first == pidA && ((LuaTable)group["members"]!).Hash.Count == 4 && found.All(f => f is { Map: Cave, Difficulty: 2 } && f.Copy == found[0].Copy), "Gruppensuche: alle nehmen an, eine Gruppe und eine Kopie für alle");
+            await Say(c, 115, 0, "!leave");
+            await Arrive(c);
+            await Say(c, 262, Travel.Maps[door.Map].Station);
+            await Arrive(c);
+            await Say(a, 115, 0, $"!dungeon {Cave}");
+            Expect((await Arrive(a)).Map == door.Map, "Gruppensuche: hinaus zum Eingang");
+            await Say(a, 115, 0, "!summon Dritte");
+            await Arrive(c);
+            await Say(c, Go(2));
+            Expect((await Arrive(c)).Copy == found[0].Copy, "Gruppensuche: zurück in die begonnene Kopie, auch zu viert");
+
+            // Somebody leaves the group while it is waiting
+            foreach (var p in new[] { b, c, d }) { await Say(p, 115, 0, "!leave"); await Arrive(p); }
+            Finder.Test = (5, 20_000);
+            await Say(a, 528, Search, false, false);
+            foreach (var p in new[] { a, b, c, d }) { await Get(p, 507); await Say(p, 227, Search, false, true, false); }
+            foreach (var p in new[] { a, b, c, d }) await Get(p, 540);
+            await Say(d, 131);
+            foreach (var p in new[] { a, b, c, d }) await Get(p, 2);
+            Expect((await Do(a, 471, Search)).Said.Any(m => m is [781L, _, _, false, ..]), "Gruppensuche: ändert sich die Gruppe, endet die Suche");
+            foreach (var p in new[] { a, b }) { await Say(p, Go(2)); await Arrive(p); }
+        }
+        finally { Finder.Test = null; }
+
         // The server ends while they are inside
         stop.Cancel();
         await serve;

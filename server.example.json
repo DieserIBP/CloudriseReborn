@@ -104,6 +104,7 @@
         "mostCopies": 200,
         "fullGroups": true,
         "groups": 3,
-        "groupSize": 3
+        "groupSize": 3,
+        "finderPlayers": 0
     }
 }

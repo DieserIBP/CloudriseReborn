@@ -9,7 +9,15 @@ namespace CloudriseReborn;
 static class Dungeons
 {
     /// <summary>Level as the client counts it, and the size of the group.</summary>
-    public sealed record Mode(int Level, int Min, int Most);
+    public sealed record Mode(int Level, int Min, int Most)
+    {
+        /// <summary>Only some difficulties have a group search in the client.</summary>
+        public Search? Search { get; init; }
+    }
+    /// <summary>The number the client knows the search by, how many players it brings together, and the milliseconds everybody has to accept.</summary>
+    public sealed record Search(int Id, int Players, int Patience);
+    /// <summary>A search together with what it is for.</summary>
+    public sealed record Queue(int Id, int Map, int Difficulty, int Level, int Players, int Patience);
     public sealed record Stand(int Map, float[] Place, Dictionary<string, JsonElement> Template);
     public sealed record Boss(int Tid, float[] Place, int[] Difficulties, Dictionary<string, JsonElement> Template);
     /// <summary>One or more bosses who stand together, where one arrives, the portal that leads on and the spots for groups of ordinary enemies.</summary>
@@ -22,6 +30,11 @@ static class Dungeons
 
     static readonly File Data = Content.Load<File>("dungeons.json");
     public static IReadOnlyDictionary<int, Dungeon> All => Data.Dungeons;
+
+    static readonly Dictionary<long, Queue> Queues = All.SelectMany(d => d.Value.Modes.Where(m => m.Value.Search is not null)
+        .Select(m => new Queue(m.Value.Search!.Id, d.Key, m.Key, m.Value.Level, m.Value.Search.Players, m.Value.Search.Patience))).ToDictionary(q => (long)q.Id);
+    public static IReadOnlyCollection<Queue> Searches => Queues.Values;
+    public static Queue? QueueOf(long id) => Queues.GetValueOrDefault(id);
 
     const long FirstDoor = 4_000_000, FirstGate = 4_100_000;
     /// <summary>The number of the way out in the list of the gates of a dungeon, the others are the stops.</summary>
