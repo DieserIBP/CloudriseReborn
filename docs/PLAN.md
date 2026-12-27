@@ -21,7 +21,7 @@ Vorrang hat seit dem 25.12.2026 der Shop, siehe „Shop, Reiten und Datenbank“
 | **2** | ~~A2 Rest dieser Quests~~ erledigt, ~~A3 Standorte~~ erledigt | ~~B2 Handel~~ erledigt, ~~B3 Post~~ gebaut | ~~C2 Mehrspieler-Feinschliff~~ gebaut, Test mit zwei Clients offen |
 | **3** | ~~A4 Beute~~ gebaut | B4 Gilden: Kern gebaut, Rest (Sonnet) | C3 Kampf ausbauen (Opus) |
 | **4** | A5 Berufe: Handwerk und Grundrezepte am Herd gebaut | B5 Auktionshaus (Sonnet) | ~~C4 Dungeons~~ Kern gebaut, C5 Bosse (Opus) |
-| **5** | ~~A6 Ausrüstung verbessern~~ Kern gebaut, Edelsteine offen | B6 Housing (Opus) | C6 PvP (Opus) |
+| **5** | ~~A6 Ausrüstung verbessern~~ Kern gebaut, Edelsteine offen | ~~B6 Housing~~ gebaut, am Client offen | C6 PvP (Opus) |
 | **offen** | T Tests im Spiel (Sonnet), zwischen den Schritten | | |
 
 Bei nur zwei Spuren zuerst A und B. C1 ist gebaut und ein zweites Mal geprüft. Für LAN unter Freunden reicht der heutige Stand
@@ -224,7 +224,10 @@ Am Client bestätigt ist der Tausch. Abbrechen (505), Ablehnen (290), Entsperren
 - `AuctionHouse.cs`, `Game.Auction.cs`, `Goods.cs`, Nachrichten in `docs/PROTOKOLL.md`. Am Client noch nicht gesehen.
 - Offen: Zeitkarten (Spielzeit gegen Silber) und die Beuteverteilung, die der Client im selben Modul führt.
 
-### B6 Housing (Opus, groß, in vier Schritten)
+### B6 Housing: alle vier Schritte gebaut am 27.12.2026, am Client offen
+
+Stand und Prüfliste in `STAND.md`, Nachrichten in `PROTOKOLL.md`. Es fehlen: Möbel als handelbare Gegenstände (Rezepte mit Anzahl 0, brauchen Aktivitätspunkte), Vorlagen als Gegenstände (210, 440), Funde aus Essenzen 1 bis 5, Nachrichtenbrett, Begleiter und Charakterfiguren im Haus, das Haus-Geld (362), das Protokoll über einen Neustart hinweg.
+Die ursprüngliche Aufteilung:
 
 Umfang: 23 Dateien, rund 20000 Zeilen Listing, 64 Nachrichten zum Client, 43 vom Client. Jeder Schritt ist eine eigene Sitzung.
 

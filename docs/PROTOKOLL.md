@@ -695,6 +695,45 @@ Der Server vergleicht die Zutaten mit `element_1` bis `element_4`. Diese Felder 
 Er prüft die Entfernung zum Herd (500 Einheiten), Besitz von Zutaten und Brennstoff, Silber und Platz in der Tasche. Fertige Gerichte kommen als gewöhnliche Gegenstände in die Tasche.
 Gelernte Rezepte verwenden ihre festen Kosten aus `recipe` statt der freien Zutatenkombination. Nach der Prüfung am Herd werden Rezeptfortschritt und Tasche zusammen gespeichert.
 
+### Housing (gelesen, am Client offen)
+
+Karte 4001, `scene_type` 4, 20 Inseln. Planeten zählt der Client mit `UniverseGalaxytoServerPlanetID`. Reisepunkte: 202 Verwalter, 203 Mitte, 204 der Weg dorthin auf Karte 14. Zeiten in Millisekunden. Vorräte haben 12 Arten, Gebäude 7: 1 Lager, 2 Feld, 3 Lagerstätte, 4 bis 7 Werkstätten.
+
+| Nachricht vom Client | Werte |
+|---|---|
+| 72, 564 | kaufen: Planet, Insel, Name; freies Grundstück: Galaxie, Name |
+| 515, 146, 13 | umziehen: Planet, Insel; zurückgeben; umbenennen |
+| 563, 67, 94 | offen für Besucher; Musik; Häuser eines Planeten (Antwort 425) |
+| 495, 552 | Mitbauen erlauben (Nummer, Angaben), beenden |
+| 106, 259, 432 | Haus, Baugrund, Gebäude (Nummer) ausbauen. Kosten und Bedingungen stehen in der Zeile der Zielstufe |
+| 414, 86, 417, 99 | anpflanzen: Feld, Saat, Essenz; ernten; entfernen; gießen: Feld, Planet, Insel |
+| 220, 423 | herstellen; Rezept lernen |
+| 15, 116 | aufstellen: Version, Art, Ort, Drehung, Größe, an der Wand, darunter; verschieben: Version, Stück und dieselben Werte |
+| 64, 475, 21 | entfernen: Version, Stück, mit allem darauf; Teich: Version, Feld 0 bis 1023, 1 oder 0; Eigenschaft: Version, Stück, `interactive`, `white` oder `links`, Wert |
+| 194 | Vorlage aufstellen: Version, Ort, Drehung, Größe, an der Wand, darunter, Liste |
+| 245, 555, 330 | Bauplan speichern, laden, benennen |
+| 124, 374, 210, 440 | Vorlage speichern, leeren, aus einem Gegenstand, in einen Gegenstand (die letzten zwei gehen noch nicht) |
+| 493, 156 | hinsetzen oder aufstehen; Gegenstand mit Buff berühren |
+| 467 | `home_common.lua`: `PlayerTransport` (Planet, Insel, 0 für die Mitte), `PlayerWaterSoil` (Planet, Insel, Feld), `PlayerHomeUnStuck`, `PlayerClearDecorations` |
+
+| Nachricht vom Server | Werte |
+|---|---|
+| 21 | das ganze eigene Haus. Ohne Haus dieselbe Tabelle mit `base.pid` 0. Der Client vergisst es beim Verlassen der Karte |
+| 392, 388, 586 | Insel betreten (Nummer, Daten oder nil), verlassen, noch einmal ganz |
+| 54, 425 | Nachbarn, Häuser eines Planeten |
+| 134, 653, 200, 222, 254, 283 | gekauft, umgezogen, zurückgegeben, Name, Musik, Mitbauende |
+| 90, 464, 696, 128 | Stufe, Gebäude, Baugrund, Vorräte des eigenen Hauses; 617, 218, 755 dasselbe für alle auf der Insel |
+| 179, 376, 655, 103, 298 | angepflanzt, geerntet, entfernt, gegossen, Text dazu; 246 für alle auf der Insel |
+| 337, 164, 144, 324, 738 | Rezept, Möbel, Essenz bekommen, Essenz verbraucht, Bestand für alle auf der Insel |
+| 444, 174, 89, 120, 162, 217 | Stück aufgestellt, Vorlage aufgestellt (Kinder, dann Wurzel), verschoben, entfernt, Teich, Eigenschaft |
+| 133 | sitzt: Spieler, Stück, Platz oder nil |
+| 357, 136, 502 | Bauplan gespeichert, geladen, benannt |
+| 104, 343, 771 | Vorlage gespeichert, geleert, für alle auf der Insel |
+| 600 | Rezept, Fehlernummer. 0 meldet keinen Fehler |
+| 116, 52, 403, 679 | Name, Musik, Mitbauender für alle auf der Insel; Zeile im Protokoll |
+
+Wem eine Insel gehört, erkennt der Client am Vergleich von `owner` mit der eigenen Kontonummer aus der Anmeldung. Der Aufbau der Tabellen steht in `OwnView` und `IslandView` (`server/Game.Homes.cs`).
+
 ### Gesehen, Bedeutung offen
 
 370, 496, 422 (wohl Chat-Einstellungen), 284, 343, 28, 447, 413, 361, 219, 141 und weitere, siehe `server.log`.

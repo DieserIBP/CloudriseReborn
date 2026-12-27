@@ -66,6 +66,11 @@
   Es wirken: Seiten (2, 7, 10, 13, 15), Mitglieder (4, 9, 12, 14, 16), Erfahrung für Gegner (1, 6), Briefe ohne Porto (11), Sammeln (101), kürzere Wartezeit am Ort (105), billigere Reparatur (113). Der Rest (3, 5, 8, 17–20, 102–104, 106–108, 111, 118) lässt sich nicht kaufen. Es zählen die Aufgaben 1 (Anmelden), 3 (Quest), 13 und 14 (Quests und Stufen neuer Mitglieder).
   **Am Client ist noch nichts davon gesehen.** Zum Testen in einer Gilde: `!guild exp 100000`, `!guild tokens 1000`, im Gildenfenster Fähigkeiten kaufen, dann `!npc 7753` und die Truhe „盟会仓库“ anklicken. Zuerst prüfen: steht die Truhe da und öffnet sie das Lager, lassen sich Sachen hinein- und herausziehen, teilen und stapeln, sieht der zweite Client es sofort, stimmen Stufe, Marken und Tageserfahrung, lässt sich eine Fähigkeit kaufen,
   stehen die Aufgaben mit Zählern da, lassen sich die Rechte je Seite einstellen, zeigt das Reparieren mit Fähigkeit 113 noch den vollen Preis (abgezogen werden 10 % weniger). Fehler in `gujianol.log` mit „guild“ notieren.
+- Housing, alle vier Schritte von B6 (`HomeRules.cs`, `Homes.cs`, `Game.Homes.cs`, `Game.Furniture.cs`, `Game.HomeWork.cs`, Daten in `homes.json`, Datenbankversion 15, Nachrichten in `docs/PROTOKOLL.md`): Grundstück kaufen, umziehen, zurückgeben, benennen. Möbel aufstellen, verschieben, drehen, entfernen, Teich, Baupläne, Vorlagen. Anbau, Gießen, Ausbau, Rezepte lernen und herstellen. Besuch, Mitbauen, Sitzen, Türen und Lampen.
+  Karte 4001 mit 20 Inseln, jeder Planet ist eine eigene Kopie (`Instances`). Ein Haus je Konto. Der Server prüft Besitz, Grenzen und Rechte noch einmal, bei Widerspruch bekommt der Client die Insel neu. Umbau an einer Kopie der echten Datenbank geprüft.
+  **Am Client ist noch nichts davon gesehen.** Zum Testen: `!money 300000`, `!home`, zum Verwalter (NPC 11402) gehen, Grundstück kaufen, `!home`. Dann `!home resources`, `!home furniture`, `!home recipes` und an der Tafel (11384) das Fenster öffnen.
+  Zuerst prüfen: lädt Karte 4001 und steht man auf dem Boden, öffnet der Verwalter das Kauffenster, sieht man danach Name und Insel, stehen Tafel, Werkbank, Feld und Werkstätten nicht in der Luft oder in Wänden, öffnen sie ihre Fenster, lässt sich ein Möbelstück aufstellen, verschieben und entfernen und steht es nach `!leave` und `!home` noch da.
+  Danach: anpflanzen und `!home grow`, Werkstatt ausbauen, herstellen, Bauplan speichern und laden, Lampe und Tür, hinsetzen. Mit zweitem Client (anderes Konto): besuchen, Änderungen sofort sehen, mitbauen erst nach Freigabe. Fehler in `gujianol.log` mit „HOMESYSTEM“ oder „home“ notieren, in `server.log` „Building message … is not possible“.
 - Dungeons, Kern von C4 (`Instances.cs`, `Dungeons.cs`, `Game.Dungeons.cs`, Daten in `dungeons.json`, Nachrichten in `docs/PROTOKOLL.md`): 31 Dungeons, 22 davon mit Eingang in der offenen Welt, 96 Bosse. Jede Gruppe (oder ein Spieler allein) bekommt ihre eigene Kopie der Karte mit eigenen Gegnern.
   Eingänge, Stufen, Gruppengrößen, Schwierigkeiten und die Plätze der Bosse stehen im Client. Gespeichert wird immer der Platz vor dem Eingang: Abmelden, Verbindungsabbruch, Gruppenwechsel und Neustart setzen niemanden fest. Geprüft mit zwei Gruppen gleichzeitig.
   **Am Client ist noch nichts davon gesehen.** Zum Testen: `!level 40`, `!dungeon 1028` (führt zum Eingang auf Karte 2), Portal ansprechen, erste Schwierigkeit, betreten. Oder `!dungeon 1028 1` direkt hinein. Zuerst prüfen: steht das Portal, öffnet und schließt sich das Fenster, lädt die Karte, steht man auf dem Boden, stehen die Bosse,
@@ -192,6 +197,8 @@
 ## Geraten
 
 - Glyphen: Alle Glyphen der Klasse gelten als gelernt, und jede Figur hat sieben Punkte. Wie viele es auf welcher Stufe waren, steht nicht im Client. Ohne eigene Wahl liegen auf den Maustasten die ersten zwei Fähigkeiten der Kampfart, bevorzugt ohne Abklingzeit.
+- Housing: Preise 200000 und 50000 Silber zeigt der Client. Standorte von Tafel, Portal, Lagerstätten, zweitem Feld und drei Werkstätten sind unsere, Werkbank, Lager, erstes Feld, Steinwerkstatt und Verwalter stehen wie in Zwischensequenzen. Der Verwalter auf Karte 14 und die Portale sind geraten.
+  Eigene Regeln: 5 Baupläne, höchstens 50 Mitbauende, Entfernen nimmt immer alles mit, was auf dem Stück steht. Jeder Besucher darf Lampen und Türen schalten. Beim Zurückgeben bleiben Möbel, Vorräte und Rezepte erhalten. Der Gießlohn (10-mal am Tag) zählt nach einem Neustart neu.
 - Dungeons, eigene Regeln (`dungeons` in `server.json`): Eine leere Kopie bleibt 10 Minuten, wer nicht mehr zur Gruppe gehört, wird nach 60 Sekunden hinausgebracht, höchstens 200 Kopien. Wer allein beginnt und dann eine Gruppe gründet, nimmt seine Kopie mit. Besiegte Gegner bleiben weg, bis zurückgesetzt wird.
   Ankunft etwa 15 m vor dem ersten Boss und die Portale von Boss zu Boss sind unsere, im Client steht dazu nichts. Bei Karten mit verschlüsseltem oder fehlendem Wegenetz (1009, 1021, 1033, 1034, 1040, 1050, 1056, 1057, dazu einzelne Bosse in 1022, 1041, 1042, 1048) sind es 4 m neben dem Boss auf seiner Höhe, dort kann man in einer Wand stehen.
   Eine Stufe aus `dungeons` lesen wir wie die Stufe des Spielers (49 ist angezeigt 13).
@@ -264,13 +271,13 @@ Der Server heißt CloudriseReborn (seit 25.12.2026, Repository `RunZoR/Cloudrise
 
 ## Bekannte Fehler und Lücken
 
+- Housing: Möbel und Vorlagen als handelbare Gegenstände, Essenzen 1 bis 5, Nachrichtenbrett, Figuren im Haus und das Haus-Geld fehlen. Das Protokoll im Fenster beginnt mit jedem Anmelden leer.
 - Dungeons: Verhalten und Stärke der Bosse (C5), gewöhnliche Gegner, Gruppensuche, Begleiter und Sperrzeiten fehlen. Bosse ohne Platz im Client fehlen. Kein Eingang bekannt: 1007, 1008, 1013, 1014, 1016, 1017, 1026, 1029, 1064 (nur `!dungeon N D`).
 - Gilden: ein Teil der Fähigkeiten und Aufgaben (oben), Protokoll, Reparaturkasse, Umbenennen, Lager (camp), Absetzen des Leiters, Gildenland, Boss und Krieg fehlen. Der Server beantwortet diese Nachrichten nicht.
 - Auktionshaus: keine Zeitkarten. Briefe des Hauses sind englisch. Die Suche geht alle Angebote durch und ist für sehr viele Angebote nicht gebaut.
 - Freunde: Notizen (553), Gruppen (463, 280, 480, 25), Stimmung (458), Vorschläge (531), Freundschaftspunkte, der eigene Chat unter Freunden (169) sowie Meister und Schüler fehlen. Der Server beantwortet diese Nachrichten nicht.
 - Nach dem Video an der Mauer in der ersten Quest war die Steuerung blockiert. Eine Korrektur ist eingebaut, am Client noch offen.
 - Fliegen auf Mounts ging im Spiel zuletzt nicht. Eine dritte Korrektur ist eingebaut, am Client noch offen. Langsames Fallen ist nach der letzten Korrektur ungeprüft.
-- Selbsttest: Liegt in `%TEMP%\cloudrise-none` eine Datenbank aus einem neueren Zweig, scheitert der Teil Schutz. Dann mit anderem `TEMP` starten.
 - Selbsttest: Der Teil Schutz hat zwei Minuten Zeit für die gesamte Prüfung. Der Freundestest wartet vor direkten SQL-Anweisungen auf die Testfiguren in der Datenbank. Beim Sammeltest ist ein seltener Fund ein gültiges Ergebnis und die Umwandlung wird anschließend mit einem Rohstoff geprüft.
 - Im LAN ist das Spiel selbst nur schwach verschlüsselt: Wer den Weg dazwischen mitliest, sieht den Chat und könnte eine laufende Verbindung verändern. Das Passwort sieht er nicht. Im Internet-Modus schützt TLS beides.
 - Der Internet-Modus kennt nur IPv4. Gegen große Datenfluten (DDoS) hilft nur der Anbieter.
@@ -318,7 +325,7 @@ Die Aufgaben mit Fundstellen, Reihenfolge und Aufteilung stehen in `docs/PLAN.md
 3. Kampf ausbauen: Verhalten der Bosse (C5), Fähigkeitsstufen, Geschosse
 4. Ruf und seine Läden, Edelsteine (Rest von A6)
 5. Quests ohne NPC-Standort und ohne prüfbares Ziel, siehe `docs/QUESTS.md`
-6. Übrige Systeme: Gruppen, Gilden, Handel, Berufe, PvP, Bosse, Housing. Umfang siehe `docs/PLAN.md`.
+6. Übrige Systeme: PvP, Bosse, Gildenland, Rest von Housing. Umfang siehe `docs/PLAN.md`.
 
 ## Was der Client nicht enthält
 

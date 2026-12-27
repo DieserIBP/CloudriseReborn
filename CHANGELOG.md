@@ -4,6 +4,15 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- New: **Your own home.** Buy an island on one of many planets, travel there and give it a name.
+  The administrator stands in the middle of a planet and on map 14, next to a portal. One home for each account; the first plot costs 200,000 silver, the next one after giving it back 50,000 (`housing` in `server.json`).
+  Database version 15, backed up before the update. The game data is read once more on the next start. Read from the client's scripts, tested with the self-test only, like the three entries below. `!home` brings an administrator to the own home and has test help.
+- New: **Furniture.** Put up, turn, move and remove furniture on your island, also on top of other pieces, and make a pond.
+  The server checks what you own, how much fits and where it stands. Taking a piece away always takes along what stands on it, everything goes back into the store. Five blueprints keep whole layouts, prefabs keep groups of pieces.
+- New: **Growing and making at home.** Plant fields and veins, use the harvest to extend your home and its workshops, and make furniture from recipes.
+  Costs, limits and recipes are the ones of the game. Watering helps the plant and gives the helper a little, ten times a day.
+- New: **Visiting homes.** Travel to other players, sit down, switch lamps and doors, or build together with players you allow it.
+  A home can be closed for visitors.
 - New: **Enemies fight with their own attacks.** Wolves bite, swordsmen strike and bosses use heavy blows and area attacks that you can step out of.
   Skills, areas and times come from the game data, 641 of the 692 enemies in the world and the dungeon bosses have attacks of their own. How often each kind comes and how hard it hits is our own choice. Some attacks put effects on you. An enemy without anybody left to fight goes home and heals. The game data is read once more on the next start. Tested with the self-test only.
 - New: **Damage and healing over time, and shields.** Lasting effects now tick, and shields take damage before your health does.
