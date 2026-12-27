@@ -86,7 +86,7 @@ static class HomeRules
     public static readonly (int Station, int Tid, double Ahead, double Left)[] Gates = [(202, Administrator, 252, 8), (203, Portal, 500, -300), (204, Administrator, 400, 300), (204, WorldPortal, 400, -300)];
 
     const long FirstUid = 7_000_000;
-    public static IEnumerable<(int Map, Quests.Npc Npc)> Npcs => Data.Stands.Select((s, i) => (s.Map, new Quests.Npc(s.Tid, FirstUid + i, s.Place[0], s.Place[1], s.Place[2], s.Place[3], s.Template, From: "guess")));
+    public static IEnumerable<(int Map, Quests.Npc Npc)> Npcs => Data.Stands.Select((s, i) => (s.Map, new Quests.Npc(s.Tid, FirstUid + i, s.Place[0], s.Place[1], s.Place[2], s.Place[3], s.Template, From: s.Map == Map && s.Tid is Administrator or Bench or Storehouse or Stone ? "scene" : "guess")));
     /// <summary>What was clicked, null if it is none of ours. Turn: which one of the same kind on the island, from 1.</summary>
     public static (Stand Stand, int Turn)? Of(long uid)
     {

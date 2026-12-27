@@ -11,7 +11,7 @@ sealed partial class Game
                 // The client shows the name from the second list, the group. The first one is only used if that is missing.
                 await c.Send(stop, 495, new LuaTable().Set(ServerId, Config.Now.ServerName), new LuaTable().Set(ServerId, Config.Now.RealmName),
                     new LuaTable().Set(ServerId, new LuaTable().Set("rid", ServerId).Set("sid", ServerId).Set("gid", ServerId)),
-                    new LuaTable(), ServerId, ServerId);
+                    new LuaTable(1), ServerId, ServerId);
                 break;
             case 292: // character list
                 await SendActors(c, stop);
