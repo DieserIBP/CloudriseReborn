@@ -674,6 +674,10 @@ Den Knopf zum Herstellen gibt der Client nur frei, wenn ein Akteur mit Eigenscha
 sobald das Rezept `npc_restriction` hat. Rohstoffe nennt `items.pocket_material`, Sammelpunkte `item_source.collect_source`, Rollen
 `effects.Effect_master_recipe`.
 
+Berufsstufe (神工): Eigenschaft 405 (`prop_sys_life_lv`) und 406 (`prop_sys_life_exp`, Erfahrung innerhalb der Stufe), beide nur an die eigene Figur.
+Die Schwellen stehen in `pocket_upgrade` (12 Stufen, `exp` bis zur nächsten), die Erfahrung je Rezept in `recipe` (`master_exp` beim Lernen, `first_craft_exp` beim ersten Stück, `craft_exp` jedes Mal).
+`material.capacity` nennt die Größe der Tasche je Stufe, der Eintrag 0 gilt ohne Stufe. 408 sind die ausgegebenen Talentpunkte der Tasche, die wir noch nicht benutzen.
+
 ### Kochen (gelesen in `item/cook` und `addons/Cook`)
 
 | Nummer | Richtung | Werte |

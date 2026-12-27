@@ -109,6 +109,11 @@ static class World
             p.Add(427, new LuaTable().Set("maxCount", 0).Set("currentIndex", 1)); // prop_sys_feature_face_list
             p.Add(428, new LuaTable().Set("maxCount", 0).Set("currentIndex", 1)); // prop_sys_feature_list
         }
+        if (self)
+        {
+            var life = Crafting.State.From(actor[IStorage.CraftKey] as LuaTable);
+            p.Add(405, life.Level); p.Add(406, life.Exp); // prop_sys_life_lv, _exp: the profession level
+        }
         // Current health (1458) must not be sent: the client computes it as maximum (304) * ratio (300)
         // whenever one of the two changes.
         outfit.Stats.Add(p, self); p.Add(300, 1.0);
@@ -293,6 +298,7 @@ static class World
     /// <summary>The way of fighting, 0 or 1.</summary>
     public static byte[] Fights(long id, long mastery) { var p = new Props(); p.Add(Combat.Mastery, mastery); return Update(id, p); }
     public static byte[] Purse(long id, long money) { var p = new Props(); p.Add(369, money); return Update(id, p); }
+    public static byte[] Life(long id, int level, int exp) { var p = new Props(); p.Add(405, level); p.Add(406, exp); return Update(id, p); } // prop_sys_life_lv, _exp
 
     /// <summary>The part of the map a player is in, see <see cref="Areas"/>.</summary>
     public static byte[] Area(long id, int area) { var p = new Props(); p.Add(227, area); return Update(id, p); }
