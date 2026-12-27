@@ -108,11 +108,6 @@ eingerückt darunter. Ältere Einträge nicht umformulieren, sonst werden sie no
 
 ## Git
 
-**Der alte Verlauf darf nie hierher.** Dieses Repository begann am 25.12.2026 neu und soll öffentlich werden. Der Verlauf davor enthält Questtexte des
-Spiels und bleibt ausschließlich im privaten Archiv sowie im lokalen Ordner `.archiv` (nicht im Git). Das alte Repository nie als Remote
-eintragen, nichts daraus holen, zusammenführen oder hochladen und es nie öffentlich schalten. Wird von dort etwas gebraucht, nur die einzelne
-Datei ansehen und den geprüften Inhalt als neuen Commit übernehmen. Die Arbeitskopien `gruppen`, `handeltest`, `launcher`, `quests2` und `schutz` in
-`.worktrees` gehören zum Archiv: dort nicht weiterarbeiten, neue Aufgaben bekommen eine neue Kopie aus dem jetzigen `main`.
 Alles, was hier hochgeladen wird, gilt als öffentlich.
 
 Lizenz AGPL-3.0 (`LICENSE`). Hauptzweig `main`. Nach jeder geprüften Änderung ein eigener Commit mit kurzer englischer

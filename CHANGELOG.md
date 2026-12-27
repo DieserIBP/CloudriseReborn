@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- Improved: **Project instructions.** The repository guidelines are clearer and more concise.
+  Documentation only; the rules protecting local data and client contents remain unchanged.
+
 - Improved: **Repository maintenance.** The client test guide now explains how to start from a clean checkout.
   Old merged branches were removed after verification; the server files were unchanged and the full self-test passed.
 

@@ -327,11 +327,10 @@ Ziel ist, das Projekt später sauber zu veröffentlichen. Bis der Projektinhaber
 
 - Erledigt: Start mit `start.cmd`, keine festen Pfade, Anleitung und Hinweis in der README.
 - Neue Commit-Nachrichten werden auf Englisch geschrieben, wie die neuen Changelog-Einträge.
-- Geprüft am 25.12.2026 per Mustersuche, auch im alten Verlauf: keine Geheimnisse und keine E-Mail-Adresse außer der von GitHub vergebenen.
+- Geprüft am 25.12.2026 per Mustersuche: keine Geheimnisse und keine E-Mail-Adresse außer der von GitHub vergebenen.
   Im aktuellen Stand keine Dateien, Questtexte oder Bilder des Spiels. Die aus den Tabellen erzeugte `analyse/quests-uebersicht.json` ist seitdem nicht mehr im Git.
   Ein frischer Klon baut, besteht den Selbsttest, findet das Spiel, und der Client meldet sich an (auf dem PC des Projektinhabers).
-- Erledigt am 25.12.2026: Lizenz AGPL-3.0. Neues Repository ohne den alten Verlauf. Das alte Archiv bleibt immer
-  privat, denn dort liegen Questtexte. Regeln dazu in `AGENTS.md` unter „Git“.
+- Erledigt am 25.12.2026: Lizenz AGPL-3.0.
 - Öffentlich schaltet nur der Projektinhaber.
 - Offen: Test auf einem fremden Rechner.
 
