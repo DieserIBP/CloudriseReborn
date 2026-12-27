@@ -15,7 +15,7 @@ static partial class SelfTest
         using var stop = new CancellationTokenSource(TimeSpan.FromMinutes(2));
         try
         {
-            Harmful();
+            await Harmful(dir);
             Configuring();
             StatusReport(dir);
             Saving(dir);
@@ -99,13 +99,15 @@ static partial class SelfTest
         return [.. f];
     }
 
-    static void Harmful()
+    static async Task Harmful(string dir)
     {
         var fine = SkillFrame(new LuaTable(1.5, 2L));
         Expect(World.Cast.From(fine)!.Checked()!.AsSpan().SequenceEqual(fine.AsSpan(165)), "eine ordentliche Fähigkeit geht unverändert an die anderen");
         Expect(new[] { SkillFrame(new LText("x")), SkillFrame(new byte[] { 0xFF, 0xFE }), SkillFrame(1L, float.NaN), SkillFrame(1L)[..^1], [.. SkillFrame(1L), 0], new byte[178] }.All(f => World.Cast.From(f)!.Checked() is null),
             "Objekte, rohe Daten und falsche Längen in Fähigkeiten gehen nicht an andere Spieler");
-        Expect(new Game(Path.Combine(Path.GetTempPath(), "cloudrise-none")).Admit("x", "local", IPAddress.Parse("192.168.1.9")) is null, "ohne Passwörter kommt kein anderer Rechner hinein");
+        var alone = new Game(Path.Combine(dir, "ohne-passwort"));
+        Expect(alone.Admit("x", "local", IPAddress.Parse("192.168.1.9")) is null, "ohne Passwörter kommt kein anderer Rechner hinein");
+        await alone.Closed(TimeSpan.FromSeconds(5));
         Expect(Throws<InvalidDataException>(() => Pickle.Unpack([1, .. Enumerable.Repeat((byte)13, 1_000_000)])), "endlos verschachtelte Objekte werden abgelehnt");
         Expect(Throws<InvalidDataException>(() => Pickle.Unpack([0xFF, 0xFF, 0xFF, 0xFF, 0])) && Throws<InvalidDataException>(() => Pickle.Unpack([0xFF, 1])), "falsche LZ4-Größen werden abgelehnt");
         Expect(Throws<InvalidDataException>(() => Pickle.Unpack([1, 11, 0xFF, 0xFF, 0xFF, 0x7F])), "eine Tabelle mit falscher Größe auch");
@@ -128,7 +130,7 @@ static partial class SelfTest
     static void Configuring()
     {
         static bool Bad(string text) => Throws<InvalidDataException>(() => Config.Parse(text));
-        Expect(Config.Parse("{}") == new Config() && Config.Now == new Config() && Config.Parse("// nur ein Name\r\n{\r\n  // Kommentar\r\n  \"realmName\": \"Jadewald // Süd\"\r\n}").RealmName == "Jadewald // Süd", "Einstellungen: was fehlt, bleibt die Vorgabe");
+        Expect(Config.Parse("{}") == new Config() && (Config.Now with { Gear = new Config().Gear }) == new Config() && Config.Parse("// nur ein Name\r\n{\r\n  // Kommentar\r\n  \"realmName\": \"Jadewald // Süd\"\r\n}").RealmName == "Jadewald // Süd", "Einstellungen: was fehlt, bleibt die Vorgabe");
         Expect(Bad("") && Bad("{ \"prot\": 1 }") && Bad("{ \"port\": 80 }") && Bad("{ \"serverName\": \"a:b\" }") && Bad("{ \"serverName\": null }") && Bad("{ \"rates\": { \"money\": -1 } }") && Bad("{ \"rates\": null }")
             && Bad("{ \"address\": \"192.168.1.2\" }") && Bad("{ \"lan\": true, \"address\": \"8.8.8.8\" }") && Bad("{ \"port\": 65500 }"), "Tippfehler und unsinnige Werte werden gemeldet");
         var c = Config.Parse("{ \"lan\": true, \"rates\": { \"money\": 1.5 } }");

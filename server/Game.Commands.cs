@@ -38,6 +38,7 @@ sealed partial class Game
         ("buff", "!buff ID: give yourself a buff, for testing"),
         ("learn", "!learn ID or all (player): learn a recipe, for testing"),
         ("material", "!material ID COUNT (player): put pocket materials, for testing"),
+        ("life", "!life LEVEL (player): set the profession level, for testing"),
     ];
 
     const int MostGiven = 1000;
@@ -157,11 +158,24 @@ sealed partial class Game
                 await OnTarget(c, From(3), stop, async t =>
                 {
                     var craft = Craft(t);
-                    int now = Math.Clamp(craft.Has(kind) + Math.Clamp(count, -MostGiven, MostGiven), 0, material.Capacity);
+                    int now = Math.Clamp(craft.Has(kind) + Math.Clamp(count, -MostGiven, MostGiven), 0, material.CapacityAt(craft.Level));
                     if (now > 0) craft.Materials[kind] = now; else craft.Materials.Remove(kind);
                     Store(t, IStorage.CraftKey, craft.Save());
                     await Materials(t, [kind], stop);
                     await Say($"{NameOf(t)} now has {now} of material {kind}");
+                });
+                break;
+            }
+            case "life":
+            {
+                if (!Number(1, out int step) || step < 1 || step > Crafting.TopLevel) { await Usage("life"); break; }
+                await OnTarget(c, From(2), stop, async t =>
+                {
+                    var craft = Craft(t);
+                    craft.SetLevel(step);
+                    Store(t, IStorage.CraftKey, craft.Save());
+                    await LifeNews(t, craft, stop);
+                    await Say($"{NameOf(t)} now has profession level {craft.Level}");
                 });
                 break;
             }

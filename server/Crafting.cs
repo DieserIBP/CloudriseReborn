@@ -14,15 +14,20 @@ static class Crafting
 
     /// <summary>Station is the NPC the player has to stand at, 0 for none. Level as the client counts it.</summary>
     public sealed record Recipe(int Money, int Chant, int Cd, int Station, Need[] Items, Need[] Materials, Need[] Products,
-        int[] Trainers, int[] Quests, int StudyMoney, Need[] StudyItems, int StudyLevel, int[] After, bool Reputation, bool Cooking);
+        int[] Trainers, int[] Quests, int StudyMoney, Need[] StudyItems, int StudyLevel, int[] After, bool Reputation, bool Cooking,
+        int CraftExp = 0, int FirstExp = 0, int LearnExp = 0); // experience of the profession level: each time, the first time, on learning
 
     /// <summary>A pocket material. Items and Materials are what one of it is refined from, empty for the basic ones.</summary>
-    public sealed record Material(int Capacity, int Chant, Need[] Items, Need[] Materials);
+    public sealed record Material(int[] Capacities, int Chant, Need[] Items, Need[] Materials)
+    {
+        /// <summary>How many of it the pocket holds at a profession level. The client lists a number for each level.</summary>
+        public int CapacityAt(int level) => Capacities.Length == 0 ? 0 : Capacities[level > 0 && level < Capacities.Length ? level : 0];
+    }
 
     public sealed record Stand(int Tid, float[] Place, Dictionary<string, JsonElement> Template);
 
     sealed record File(Dictionary<int, Recipe> Recipes, Dictionary<int, Material> Materials, Dictionary<int, Need[]> Ores, Dictionary<int, int> Scrolls,
-        Dictionary<int, Dictionary<int, int[]>> Yields, Dictionary<int, Stand[]> Stands);
+        Dictionary<int, Dictionary<int, int[]>> Yields, Dictionary<int, Stand[]> Stands, int[] Levels);
 
     static readonly File Data = Content.Load<File>("crafting.json");
 
@@ -32,6 +37,10 @@ static class Crafting
     public const long FirstUid = 3_000_000;
 
     public static int Count => Data.Recipes.Count;
+    /// <summary>The highest profession level.</summary>
+    public static int TopLevel => Math.Max(1, Data.Levels.Length);
+    /// <summary>Experience from this level to the next, 0 at the highest one.</summary>
+    public static int Needed(int level) => level >= 1 && level < TopLevel ? Data.Levels[level - 1] : 0;
     public static IEnumerable<KeyValuePair<int, Recipe>> Recipes => Data.Recipes;
     public static Recipe? Of(int id) => Data.Recipes.GetValueOrDefault(id);
     public static Material? MaterialOf(int id) => Data.Materials.GetValueOrDefault(id);
@@ -67,6 +76,21 @@ static class Crafting
         public readonly SortedDictionary<int, (long Crafted, long Next)> Learned = []; // Next: not before this time, in seconds
         public readonly SortedDictionary<int, int> Materials = [];
         public int Has(int material) => Materials.GetValueOrDefault(material);
+        /// <summary>The profession level (神工) and the experience within it.</summary>
+        public int Level = 1, Exp;
+
+        /// <summary>Adds experience. True if level or experience changed.</summary>
+        public bool Gain(int exp)
+        {
+            if (exp <= 0 || Level >= TopLevel) return false;
+            long total = (long)Exp + exp;
+            while (Level < TopLevel && total >= Needed(Level)) total -= Needed(Level++);
+            Exp = Level < TopLevel ? (int)total : 0;
+            return true;
+        }
+
+        /// <summary>For the administrator command.</summary>
+        public void SetLevel(int level) => (Level, Exp) = (Math.Clamp(level, 1, TopLevel), 0);
 
         public static State From(LuaTable? t)
         {
@@ -76,12 +100,15 @@ static class Crafting
                 if (x is LuaTable { Array: [var id, var crafted, var next] } && Of((int)N(id)) is not null) s.Learned[(int)N(id)] = (N(crafted), N(next));
             foreach (var x in (t?["materials"] as LuaTable)?.Array ?? [])
                 if (x is LuaTable { Array: [var id, var count] } && MaterialOf((int)N(id)) is not null && N(count) > 0) s.Materials[(int)N(id)] = (int)Math.Min(N(count), 1_000_000);
+            if (t?["life"] is LuaTable { Array: [var level, var exp] })
+                (s.Level, s.Exp) = ((int)Math.Clamp(N(level), 1, TopLevel), (int)Math.Clamp(N(exp), 0, 1_000_000_000));
             return s;
         }
 
         public LuaTable Save() => new LuaTable()
             .Set("recipes", new LuaTable([.. Learned.Select(r => (object?)new LuaTable((long)r.Key, r.Value.Crafted, r.Value.Next))]))
-            .Set("materials", new LuaTable([.. Materials.Select(m => (object?)new LuaTable((long)m.Key, (long)m.Value))]));
+            .Set("materials", new LuaTable([.. Materials.Select(m => (object?)new LuaTable((long)m.Key, (long)m.Value))]))
+            .Set("life", new LuaTable((long)Level, (long)Exp));
 
         /// <summary>Why the recipe cannot be learned, null if it can. The level and the price are the client's.</summary>
         public string? CannotLearn(int id, Bag bag)
@@ -102,6 +129,7 @@ static class Crafting
             foreach (var n in r.StudyItems) bag.Remove(n.Id, n.Count);
             bag.Pay(-r.StudyMoney);
             Learned[id] = (0, 0);
+            Gain(r.LearnExp);
             return true;
         }
 
@@ -125,6 +153,7 @@ static class Crafting
             foreach (var n in r.Materials) Take(n.Id, n.Count);
             bag.Pay(-r.Money);
             foreach (var n in r.Products) bag.Give(n.Id, n.Count, n.Bound);
+            Gain(r.CraftExp + (Learned[id].Crafted == 0 ? r.FirstExp : 0));
             Learned[id] = (Learned[id].Crafted + 1, r.Cd > 0 ? now + r.Cd / 1000 : 0);
             return true;
         }
@@ -140,7 +169,7 @@ static class Crafting
         {
             if (count is < 1 or > 9999 || OreOf(item) is not { } gives) return "this item holds no material";
             if (bag.Count(item) < count) return "not that many items";
-            return gives.Any(g => Has(g.Id) + (long)g.Count * count > MaterialOf(g.Id)!.Capacity) ? "the pocket is full" : null;
+            return gives.Any(g => Has(g.Id) + (long)g.Count * count > MaterialOf(g.Id)!.CapacityAt(Level)) ? "the pocket is full" : null;
         }
 
         /// <summary>Turns raw items into pocket materials. The place and slot say which stack goes first.</summary>
@@ -158,7 +187,7 @@ static class Crafting
             if (times is < 1 or > 999 || MaterialOf(material) is not { } m || m.Items.Length + m.Materials.Length == 0) return "this material is not refined from others";
             if (m.Items.Any(n => bag.Count(n.Id) < (long)n.Count * times)) return "items are missing";
             if (m.Materials.Any(n => Has(n.Id) < (long)n.Count * times)) return "materials are missing";
-            return Has(material) + times > m.Capacity ? "the pocket is full" : null;
+            return Has(material) + times > m.CapacityAt(Level) ? "the pocket is full" : null;
         }
 
         public bool Refine(int material, int times, Bag bag)

@@ -46,6 +46,8 @@ Große Tabellen brauchen Speicher: `node --stack-size=4000 --max-old-space-size=
 Wichtige Tabellen: `quest_name`, `quest_target`, `quest`, `quest_dialog`, `quest_camera`, `new_npcs`, `npcs`, `scene`,
 `maps`, `traffic`, `vocation_templ`, `items`, `item_source` (woher ein Gegenstand kommt), `equip_pool` (Ausrüstungswerte).
 
+Bewegungen je Skelett stehen nicht in den Tabellen, sondern in `asset/action.act` (gelesen in `server/Content.Attacks.cs`).
+
 ## Export für den Server
 
 Macht der Server selbst: `server/Content.cs` liest die Tabellen beim ersten Start und schreibt nach `data/content`.

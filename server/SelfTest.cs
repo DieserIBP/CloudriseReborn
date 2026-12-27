@@ -80,6 +80,7 @@ static partial class SelfTest
             Spots();
             Looting(dir);
             Professions(dir);
+            CombatRules();
             // No loot by chance in the steps below, they do not expect new items. The group step sets its own.
             Loot.Now = new() { Listed = new(), Common = new() };
             await Quest(c);
@@ -88,6 +89,7 @@ static partial class SelfTest
             await Places(c);
             await Scripted(c);
             await Fighting(c);
+            await EnemiesAndTalents(c, (long)actor["pid"]!);
             await Carrying(c);
             await Trading(c);
             await c.Send(2, new byte[13]);

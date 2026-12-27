@@ -4,6 +4,19 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- New: **Enemies fight with their own attacks.** Wolves bite, swordsmen strike and bosses use heavy blows and area attacks that you can step out of.
+  Skills, areas and times come from the game data, 641 of the 692 enemies in the world and the dungeon bosses have attacks of their own. How often each kind comes and how hard it hits is our own choice. Some attacks put effects on you. An enemy without anybody left to fight goes home and heals. The game data is read once more on the next start. Tested with the self-test only.
+- New: **Damage and healing over time, and shields.** Lasting effects now tick, and shields take damage before your health does.
+  Values and times come from the game data, the oldest shield is used up first. Effects that need another effect on the target check for it. Tested with the self-test only.
+- Improved: **Talents and glyphs work in fights.** Chosen passives and glyphs change cooldowns, costs, damage and areas where the game data says how.
+  42 passives of the skill choices and 19 glyphs have such values, the others worked through scripts of the original server and still do nothing. Only the way of fighting and the configuration in use count. A skill from a choice has to be chosen. Tested with the self-test only.
+- Improved: **Skills need enough qi.** The server refuses a skill when qi or class points are clearly missing.
+  A small difference to what the client counts is tolerated. Tested with the self-test only.
+- New: **Profession levels.** Learning recipes and crafting now raises your profession level, and your material pocket grows with it.
+  Twelve levels with the thresholds and pocket sizes of the client, saved for each character (database version 14). A new character starts at level 1, so a basic material now holds 48 instead of 60 until you level up.
+  `!life LEVEL` sets the level for testing. Tested with the self-test only.
+- New: **Recipes for sale.** The food merchants now sell recipe scrolls.
+  The goods of the client's recipe shop and quest food shop; which merchant sells them is our choice. Scrolls that the client only lists as drops or reputation rewards are still missing. The game data is read once more on the next start.
 - Improved: **Dungeon loot by difficulty.** Bosses now drop from the list of the difficulty you chose.
   Where the game lists nothing for a difficulty, the next easier list counts. The game data is read once more on the next start. Tested with the self-test only.
 - New: **Skill choices, glyphs and ways of fighting.** Pick your skills and glyphs in the skill book and switch between the two ways of fighting of your class.

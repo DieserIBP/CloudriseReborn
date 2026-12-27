@@ -94,6 +94,7 @@ Eine abgelehnte Eigenschaft bricht den Rest des Blocks ab. Alle Namen: `node ana
 | 67, 70, 253 | Lebensbalken: im Kampf, immer, Figur ist im Kampf |
 | 430 | Leisten `[meisterschaft 0/1][konfiguration][leiste][platz]={type=1, id=gruppe}`, dazu `singleBars` |
 | 7 | Meisterschaft (Kampfart), 0 oder 1 |
+| 299 | Größe aller Schilde zusammen |
 | 491 | Glyphen `{study={[id]=true}, [meisterschaft 1/2][konfiguration]={point_used, [id]=true}}` |
 | 492 | Glyphenpunkte |
 | 494 | Auswahl im Fähigkeitsbuch `[meisterschaft 1/2][konfiguration]={[auswahl]=1 bis 3}` |
@@ -180,6 +181,9 @@ Für 352 schickt der Server den schwer verletzten Zustand über Typ 10 (Lebensan
 | 334 → 139 | Client → Server → Client | Meisterschaft (0 oder 1), Leiste (1–23), Platz (1–12), Eintrag oder `nil` zum Leeren, gemeinsam genutzte Leiste (Wahrheitswert). |
 | 487 | Client | Meisterschaft (0 oder 1), Maustaste (1 oder 2), Fähigkeitsgruppe. Eigenschaft 426 `[Meisterschaft 1/2][Konfiguration][Taste]`. |
 | 35 → 326 | Client → Server → Client | Auswahl im Fähigkeitsbuch: Auswahl, Nummer (1 bis 3), Meisterschaft (1 oder 2), Konfiguration. 326 trägt dasselbe und muss vor der Änderung von 494 kommen. |
+| 436 → 526 | Client → Server → Client | Auswahl eines anderen Spielers ansehen: seine Nummer. Antwort: Nummer, seine Eigenschaft 494. |
+| 310 | Server | alle Passiven der eigenen Figur nach dem Eintritt: Nummer der Figur, Liste `{passive_skill_id, lv}`. |
+| 448, 72 | Server | ein Passiv kommt dazu (Figur, Passiv, Stufe) oder fällt weg (Figur, Passiv). Gelesen, am Client nicht gesehen. |
 | 294 | Client | Glyphe an oder aus: Nummer, Wahrheitswert, Meisterschaft (1 oder 2), Konfiguration (der Client schickt `nil`), NPC. Antwort ist Eigenschaft 491. |
 | 492 | Client | Meisterschaft wechseln (1 oder 2). Antwort ist Eigenschaft 7. |
 | 378 → 479 | Client → Server → Client | Konfiguration wechseln: Meisterschaft (1 oder 2), Konfiguration (1 bis 5). |
@@ -670,6 +674,10 @@ Den Knopf zum Herstellen gibt der Client nur frei, wenn ein Akteur mit Eigenscha
 sobald das Rezept `npc_restriction` hat. Rohstoffe nennt `items.pocket_material`, Sammelpunkte `item_source.collect_source`, Rollen
 `effects.Effect_master_recipe`.
 
+Berufsstufe (神工): Eigenschaft 405 (`prop_sys_life_lv`) und 406 (`prop_sys_life_exp`, Erfahrung innerhalb der Stufe), beide nur an die eigene Figur.
+Die Schwellen stehen in `pocket_upgrade` (12 Stufen, `exp` bis zur nächsten), die Erfahrung je Rezept in `recipe` (`master_exp` beim Lernen, `first_craft_exp` beim ersten Stück, `craft_exp` jedes Mal).
+`material.capacity` nennt die Größe der Tasche je Stufe, der Eintrag 0 gilt ohne Stufe. 408 sind die ausgegebenen Talentpunkte der Tasche, die wir noch nicht benutzen.
+
 ### Kochen (gelesen in `item/cook` und `addons/Cook`)
 
 | Nummer | Richtung | Werte |
@@ -724,3 +732,11 @@ Der Client enthält keine Spawnliste. Brauchbare Quellen, an 3822 bekannten NPCs
 | `npcs.category` (Ordner, oft ein Gebietsname) → `areas.centerPoint` (`x#y`, Karte `map_id`) | Mitte des Gebiets | 11458, 33327 | `area` |
 
 100 Einheiten sind etwa 1 Meter. `TargetRegionID` nennt meist Auslösernamen ohne Koordinaten. `world_boss` hat Koordinaten im Text, ist hier nicht benutzt.
+
+## Angriffe der Gegner, Wirkungen über Zeit, Schilde (gelesen, nicht am Client gesehen)
+
+- `asset/action.act` nennt je Skelett die Bewegungen (`action_cache_name`). Eine Fähigkeit aus `skill` passt zu einem Gegner, wenn sein Skelett (`model_avatar_configs.skel_name`) ihre Bewegung hat, bei Menschen dazu die Waffe (`weapon_avatar_configs`). Zuordnung in `server/Content.Attacks.cs`.
+- 348, Art der Quelle: 1 Fähigkeit, 2 Buff. Das Feld nach der Richtung des schweren Treffers ist eine flache Liste `{buff, geber, menge, …}` dessen, was Schilde gehalten haben. Ist die Änderung der Lebenspunkte etwa 0 und die Liste da, zeigt der Client „Absorb“.
+- `buff.duration_effect` nennt Wirkungen über Zeit, `duration_effect_first` und `duration_effect_interval` ihre Zeiten in ms. `instant_effect` mit `resource` 12 gibt einen Schild, getragen von `shield_buff_tid`.
+- `condition_type1`: 6 nur ohne den Buff in `condition_params1`, 2 nur mit ihm, 3 ohne Parameter (vermutlich nicht das Hauptziel), 1 Vergleich einer Eigenschaft.
+- `passive_skill`: `imp_type` `skill` oder `ie`, `imp_id`, `imp_prop`, `imp_func` (`abs`, `per`, `overwrite`), `imp_val` ändern Werte einer Fähigkeit oder Wirkung. `duration_effects_type` 11 ändert eine Eigenschaft. Eine Glyphe (`remnant_page`) wirkt über `passive_skill_id`.

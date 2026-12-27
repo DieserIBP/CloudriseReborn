@@ -9,26 +9,33 @@ static class Combat
     /// <summary>A choice in the skill book (skill_choice): one of up to three skills. Level is the character level it needs, Adds are learned along with it.</summary>
     public sealed record Choice(int Id, Option[] Options);
     /// <summary>A glyph of the skill book (remnant_page). Mastery is 0 if both ways of fighting can use it.</summary>
-    public sealed record Glyph(int Id, int Mastery, int Cost, int[] Classes);
+    public sealed record Glyph(int Id, int Mastery, int Cost, int[] Classes, int Passive = 0);
     public sealed record Option(Skill Skill, int Level, Skill[] Adds);
     /// <summary>Range is the distance to the target. Shape, A and B: see <see cref="Fight"/>. Ratio is the share of the attack value, Amount comes on top. Pure damage ignores the defence. Unless: who has this buff is not hit again.</summary>
     public sealed record SkillHits(int Range, Hit[] Hits);
     public sealed record Hit(int Id, int Time, int Shape, double A, double B, double Ratio, int Max, double Amount = 0, bool Pure = false, int Unless = 0);
-    /// <summary>An effect of a skill gives buffs: to the enemies in the area, to the player itself or to other players. Unless: not to those who have this buff.</summary>
+    /// <summary>An effect of a skill gives buffs: to the enemies in the area, to the player itself or to other players. Unless: not to those who have this buff, below 0 only to those.</summary>
     public sealed record Give(int Id, int Time, bool Enemies, bool Self, int Shape, double A, double B, int Max, int Unless, Given[] Buffs);
     /// <summary>Lasts is 0 if the buff has its usual time.</summary>
     public sealed record Given(int Buff, int Stack, int Lasts);
     /// <summary>Control: bits, see <see cref="Buffs"/>. Shown: whether the original server told the clients about it. Script: whether the client runs the script of the buff.</summary>
-    public sealed record Buff(int Time, int Stacks, int Control, bool Shown, Change[] Changes, bool Script = false);
+    public sealed record Buff(int Time, int Stacks, int Control, bool Shown, Change[] Changes, bool Script = false, Beat[]? Beats = null);
+    /// <summary>What a buff does to its owner again and again, in milliseconds. Resource 0 is damage, 1 health, 4 qi, 5 points, -1 only gives buffs.</summary>
+    public sealed record Beat(int Id, int First, int Every, int Resource, double Amount, int Property, double Ratio, bool Pure, Given[] Gives);
     /// <summary>What a buff changes. The value counts once per stack, or as often as the step of the stack says.</summary>
     public sealed record Change(string Prop, double Value, double[] Steps);
     /// <summary>A skill that can be used several times in a row. Its group has Most charges and gets one back in Time, a use takes Cost.</summary>
     public sealed record Charge(int Group, int Most, int Time, int Cost);
     /// <summary>What a skill costs: qi or points. Kind: see <see cref="Resources"/>.</summary>
     public sealed record Cost(bool Points, int Kind, double Value);
-    /// <summary>What a skill gives. Resource 1 is health, 4 qi, 5 points. Property says of what the ratio is taken.</summary>
-    public sealed record Gain(int Id, int Time, int Resource, bool Self, int Shape, double Radius, double Amount, int Property, double Ratio, int Max);
-    sealed record File(Dictionary<int, Skill[]> Skills, Dictionary<int, SkillHits> Hits, Dictionary<int, int> Cooldowns, Dictionary<int, Charge> Charges, Dictionary<int, Cost[]> Costs, Dictionary<int, Gain[]> Gains, Dictionary<int, int[]> Points, Dictionary<int, Give[]> Gives, Dictionary<int, Buff> Buffs, Dictionary<int, Dictionary<string, JsonElement>> Monsters,
+    /// <summary>What a skill gives. Resource 1 is health, 4 qi, 5 points, 12 a shield that the buff Shield carries. Property says of what the ratio is taken.</summary>
+    public sealed record Gain(int Id, int Time, int Resource, bool Self, int Shape, double Radius, double Amount, int Property, double Ratio, int Max, int Shield = 0);
+    /// <summary>An attack of an enemy. Kind: basic, heavy, area, combo or ranged. Sing is how long it announces the attack, Lasts how long it takes with that. Strength times the ratios of the hits is what it does in blows.</summary>
+    public sealed record Attack(int Skill, string Kind, int Sing, int Lasts, double Reach, double Strength);
+    /// <summary>What a passive changes: properties of the character, and values of a skill or (Effect) one of its effects.</summary>
+    public sealed record Passive(Change[] Changes, Mod[] Mods);
+    public sealed record Mod(bool Effect, int Id, string Prop, string How, double Value);
+    sealed record File(Dictionary<int, Passive> Passives, Dictionary<int, Attack[]> Attacks, Dictionary<int, Skill[]> Skills, Dictionary<int, SkillHits> Hits, Dictionary<int, int> Cooldowns, Dictionary<int, Charge> Charges, Dictionary<int, Cost[]> Costs, Dictionary<int, Gain[]> Gains, Dictionary<int, int[]> Points, Dictionary<int, Give[]> Gives, Dictionary<int, Buff> Buffs, Dictionary<int, Dictionary<string, JsonElement>> Monsters,
         Dictionary<int, Dictionary<int, long>> Equips, Dictionary<int, int> Weapons, Dictionary<int, double[]> Fighters, Dictionary<int, string> Mains, Dictionary<int, Choice[]>? Choices = null, Glyph[]? Glyphs = null);
 
     static readonly File Data = Content.Load<File>("combat.json");
@@ -43,12 +50,27 @@ static class Combat
     public static int PointsOf(int vocation, int mastery) => Data.Points.GetValueOrDefault(vocation, [0, 0])[mastery];
     /// <summary>A skill that heals and has no cooldown, for the self-test.</summary>
     public static int AnyHeal => Data.Gains.First(g => g.Value.Any(x => x is { Resource: 1, Property: 95, Ratio: > 0 }) && CooldownOf(g.Key) == 0 && !Data.Hits.ContainsKey(g.Key)).Key;
+    /// <summary>What the enemy fights with, the usual attack first. Empty if its body has no moves for any skill we know.</summary>
+    public static Attack[] AttacksOf(int tid) => Data.Attacks.GetValueOrDefault(tid, []);
     public static bool IsClass(long vocation) => vocation is >= 0 and < 100 && Of((int)vocation).Length > 0;
     /// <summary>Whether the class has the skill, whatever its number.</summary>
     public static bool Knows(int vocation, int skill) => AllOf(vocation).Any(s => s.Id == skill);
     public static bool KnowsGroup(int vocation, int group) => AllOf(vocation).Any(s => !s.Passive && s.Group == group);
     /// <summary>Skills of every class, such as 1000011, which the client sends with each jump. Only as long as they do nothing on the server.</summary>
     public static bool IsShared(int skill) => skill / 10000 == 100 && HitsOf(skill) is null && GainsOf(skill).Length == 0 && GivesOf(skill).Length == 0;
+    public static Passive? PassiveOf(int id) => Data.Passives.GetValueOrDefault(id);
+    /// <summary>Whether the skill is one of a choice in the skill book and not in the book itself.</summary>
+    public static bool IsChoice(int vocation, int skill) => Of(vocation).All(s => s.Id != skill) && ChoicesOf(vocation).Any(c => c.Options.Any(o => o.Adds.Prepend(o.Skill).Any(s => !s.Passive && s.Id == skill)));
+    /// <summary>What counts in a fight now: the passives of the class, those chosen for the way of fighting in use and those of its glyphs.</summary>
+    public static int[] PassivesOf(int vocation, LuaTable? preferences) => [.. Of(vocation).Where(s => s.Passive).Select(s => s.Id)
+        .Concat(Picked(vocation, preferences, (int)MasteryOf(preferences) + 1).Where(o => o.Skill.Passive).Select(o => o.Skill.Id)).Concat(GlyphsOn(vocation, preferences).Select(g => g.Passive).Where(p => p != 0)).Distinct()];
+    /// <summary>The glyphs that are switched on for the way of fighting and the configuration in use.</summary>
+    public static IEnumerable<Glyph> GlyphsOn(int vocation, LuaTable? preferences)
+    {
+        int mastery = (int)MasteryOf(preferences) + 1;
+        var page = Page(preferences?[(long)GlyphPages] as LuaTable, mastery, ConfigurationOf(preferences, mastery));
+        return GlyphsOf(vocation).Where(g => page?[(long)g.Id] is true);
+    }
     static Skill[] Of(int vocation) => Data.Skills.GetValueOrDefault(vocation, []);
     public static Choice[] ChoicesOf(int vocation) => Data.Choices?.GetValueOrDefault(vocation) ?? [];
     static IEnumerable<Skill> AllOf(int vocation) => Of(vocation).Concat(ChoicesOf(vocation).SelectMany(c => c.Options).SelectMany(o => o.Adds.Prepend(o.Skill)));
@@ -152,8 +174,9 @@ static class Combat
     }
 
     /// <summary>The chosen options that count now: of both masteries, each in the configuration in use.</summary>
-    static IEnumerable<Option> Picked(int vocation, LuaTable? preferences) =>
+    static IEnumerable<Option> Picked(int vocation, LuaTable? preferences, int only = 0) =>
         from mastery in Enumerable.Range(1, 2)
+        where only == 0 || mastery == only
         from pick in Page(preferences?[(long)Chosen] as LuaTable, mastery, ConfigurationOf(preferences, mastery))?.Hash ?? []
         let option = pick is { Key: long choice, Value: long number } ? OptionOf(vocation, choice, number) : null
         where option is not null

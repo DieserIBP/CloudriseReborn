@@ -58,6 +58,7 @@ sealed partial class Game
         int vocation = c.Items!.Vocation;
         return Allowed(c, skill / 10000 == 101 + vocation || Combat.Knows(vocation, skill) || Combat.IsShared(skill)
                 || Mounts.IsRidersSkill(skill) && _fight.Ridden(Pid(c.Selected!)) is not null, $"skill {skill} does not belong to class {vocation}")
+            && Allowed(c, HasTalentFor(c, skill), $"talent for skill {skill} is not chosen")
             && Allowed(c, c.Watch.Casts.Take(), "too many skills at once");
     }
 

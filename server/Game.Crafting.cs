@@ -43,6 +43,7 @@ sealed partial class Game
                     await ItemNews(c, stop);
                 }
                 await c.Send(stop, RecipeLearned, id);
+                await LifeNews(c, craft, stop);
                 break;
             case MakeRecipe or CookRecipe when c.InWorld && At(a, 0) is > 0 and <= int.MaxValue and var id:
                 await ProduceRecipe(c, craft, bag, (int)id, msg == CookRecipe, stop);
@@ -111,6 +112,7 @@ sealed partial class Game
             await Materials(c, recipe.Materials.Select(m => m.Id), CancellationToken.None);
             var known = craft.Learned[id];
             await c.Send(CancellationToken.None, cooking ? CookRecipeMade : RecipeMade, id, known.Crafted, known.Next);
+            await LifeNews(c, craft, CancellationToken.None);
             return true;
         }, stop, cooking ? id : 0);
     }
@@ -134,6 +136,10 @@ sealed partial class Game
         }
         await Materials(c, Crafting.OreOf(item)?.Select(g => g.Id) ?? [], stop);
     }
+
+    /// <summary>The profession level and its experience, which the client shows in its window for professions.</summary>
+    Task LifeNews(Connection c, Crafting.State craft, CancellationToken stop) =>
+        c.InWorld ? c.SendFrame(World.SyncUpdate, World.Life(Pid(c.Selected!), craft.Level, craft.Exp), stop) : Task.CompletedTask;
 
     static LuaTable Pocket(int material, int count) => new LuaTable().Set("tid", material).Set("num", count).Set("waiting_num", 0).Set("capacity_add", 0);
 
@@ -255,12 +261,17 @@ sealed partial class Game
             else
             {
                 craft.Learned[id] = (0, 0);
+                craft.Gain(Crafting.Of(id)!.LearnExp);
                 learned = true;
                 Store(c, IStorage.CraftKey, craft.Save());
             }
             await ItemNews(c, stop);
         }
-        if (learned) await c.Send(stop, RecipeLearned, id);
+        if (learned)
+        {
+            await c.Send(stop, RecipeLearned, id);
+            await LifeNews(c, craft, stop);
+        }
         return true;
     }
 
@@ -271,8 +282,9 @@ sealed partial class Game
         var craft = Craft(c);
         int[] due = [.. Crafting.Recipes.Where(r => !craft.Learned.ContainsKey(r.Key) && r.Value.Quests.Any(quests.Done.Contains)).Select(r => r.Key)];
         if (due.Length == 0) return;
-        foreach (int id in due) craft.Learned[id] = (0, 0);
+        foreach (int id in due) { craft.Learned[id] = (0, 0); craft.Gain(Crafting.Of(id)!.LearnExp); }
         Store(c, IStorage.CraftKey, craft.Save());
         foreach (int id in due) await c.Send(stop, RecipeLearned, id);
+        await LifeNews(c, craft, stop);
     }
 }

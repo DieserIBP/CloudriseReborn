@@ -66,6 +66,7 @@ sealed partial class Game
                 await Save(Combat.Chosen, chosen);
                 await c.Send(stop, Combat.ChoiceMade, choice, pick, way, configuration);
                 await c.SendFrame(World.SyncUpdate, World.Learned(Pid(actor), bag.Vocation, saved), stop);
+                await Relearn(c, stop);
                 c.Log($"Skill choice {choice}: {pick}, learned {option.Skill.Id}");
                 break;
             case Combat.ChangeMastery when args is [long way and (1 or 2), ..] && Combat.HasMastery(bag.Vocation, (int)way):
@@ -75,6 +76,7 @@ sealed partial class Game
                 c.Resources = new(bag.Vocation, way == 2);
                 await c.SendFrame(World.SyncUpdate, World.Fights(Pid(actor), way - 1), stop);
                 await c.SendFrame(World.SyncUpdate, World.Resource(Pid(actor), c.Resources), stop);
+                await Relearn(c, stop);
                 c.Log($"Way of fighting {way}");
                 break;
             case Combat.ChangeConfiguration when args is [long way and (1 or 2), long configuration and >= 1 and <= Combat.Configurations, ..]:
@@ -90,6 +92,7 @@ sealed partial class Game
                 await Save(Combat.Configuration, used);
                 await c.Send(stop, Combat.ConfigurationChanged, way, configuration);
                 await c.SendFrame(World.SyncUpdate, World.Learned(Pid(actor), bag.Vocation, saved), stop);
+                await Relearn(c, stop);
                 c.Log($"Way of fighting {way} uses configuration {configuration}");
                 break;
             }
@@ -100,6 +103,7 @@ sealed partial class Game
                 if (Combat.WithGlyph(saved, bag.Vocation, glyph, on, way, configuration) is not { } glyphs) { await Tell(c, "Not enough glyph points, or the glyph does not fit", stop); break; }
                 await Save(Combat.GlyphPages, glyphs);
                 await c.SendFrame(World.SyncUpdate, World.Glyphs(Pid(actor), bag.Vocation, saved), stop);
+                await Relearn(c, stop);
                 break;
             }
             default:

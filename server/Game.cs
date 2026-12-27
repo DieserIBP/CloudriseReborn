@@ -137,6 +137,7 @@ sealed partial class Game
         or AuctionHouse.Search or AuctionHouse.MySales or AuctionHouse.MyBids or AuctionHouse.PlaceBid or AuctionHouse.Buyout or AuctionHouse.Put or AuctionHouse.Cancel or AuctionHouse.Market
         or MakeRecipe or CookRecipe or StudyRecipe or RefineMaterial or ExtractFromSlot or ExtractByItem or CookIngredients
         or BuyHome or BuyFreeHome or MoveHome or ReturnHome or HomesOfPlanet or SavePlan or LoadPlan or KeepPrefab
+        or Combat.Choose or Combat.ChangeMastery or Combat.ChangeConfiguration or Combat.SwitchGlyph
         or 167; // mounts
 
     async Task Dispatch(Connection c, int msg, object?[] a, CancellationToken stop)
@@ -145,6 +146,7 @@ sealed partial class Game
             await WorldMessage(c, msg, a, stop) ||
             await CharacterMessage(c, msg, a, stop) ||
             await PreferenceMessage(c, msg, a, stop) ||
+            await TalentMessage(c, msg, a, stop) ||
             await QuestMessage(c, msg, a, stop) ||
             await ItemMessage(c, msg, a, stop) ||
             await ShopMessage(c, msg, a, stop) ||

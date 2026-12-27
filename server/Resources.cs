@@ -17,16 +17,22 @@ sealed class Resources(int vocation, bool second)
     // Class 1 only with its second way of fighting, class 2 and 7 always. The others get points from their skills.
     static bool Recovers(int vocation, bool second) => vocation is 2 or 7 || vocation == 1 && second;
 
-    public void Pay(int skill)
+    public void Pay(int skill) => Pay(Combat.CostsOf(skill));
+
+    public void Pay(Combat.Cost[] costs)
     {
-        foreach (var c in Combat.CostsOf(skill))
+        foreach (var c in costs)
         {
-            double has = c.Points ? Points : Qi, most = c.Points ? MaxPoints : MaxQi;
-            // 1 an amount, 2 a share of the maximum, 3 a share of what is left, 5 a multiple of the base value
-            double left = c.Kind switch { 1 => has - c.Value, 2 => has - most * c.Value / 100, 3 => has * (100 - c.Value) / 100, 5 => has - MaxQi * c.Value, _ => has };
-            Set(c.Points, left);
+            Set(c.Points, Left(c));
         }
     }
+
+    // 1 an amount, 2 a share of the maximum, 3 a share of what is left, 5 a multiple of the base value
+    double Left(Combat.Cost c) => ((c.Points ? Points : Qi), (c.Points ? MaxPoints : MaxQi)) switch
+        { var (has, most) => c.Kind switch { 1 => has - c.Value, 2 => has - most * c.Value / 100, 3 => has * (100 - c.Value) / 100, 5 => has - MaxQi * c.Value, _ => has } };
+
+    /// <summary>The client counts on its own between two updates, so a little less than the price is enough.</summary>
+    public bool Affords(Combat.Cost[] costs) => costs.All(c => Left(c) >= (c.Points ? -1 : -MaxQi * 0.1));
 
     public void Fill() => (Qi, Points) = (MaxQi, MaxPoints);
 

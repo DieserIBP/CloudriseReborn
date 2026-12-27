@@ -17,10 +17,10 @@ sealed class Cooldowns
     static long Now => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
     /// <summary>Uses the skill. If it still rests or has no charge, changes nothing and returns the message that puts the client right.</summary>
-    public object?[]? Use(long player, int skill)
+    public object?[]? Use(long player, int skill, Perks perks)
     {
-        int time = Combat.CooldownOf(skill);
-        var rule = Combat.ChargeOf(skill);
+        int time = perks.Cooldown(skill);
+        var rule = perks.Charge(skill);
         long now = Now;
         lock (_ends)
         {

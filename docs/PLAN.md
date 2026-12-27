@@ -164,7 +164,8 @@ Gebaut in `Loot.cs` und `Game.Loot.cs`, Stand in `STAND.md`, Tabellen und Nachri
 - Gebaut: `Crafting.cs`, `Game.Crafting.cs`, Nachrichten in `docs/PROTOKOLL.md`. Sammeln, Umwandeln, Veredeln, Lernen (Lehrer, Rolle, Quest) und Herstellen aller 340 angezeigten Rezepte aus `recipe`. Am Client noch nicht gesehen.
 - Gebaut: freie Zutatenkombinationen im Kochfenster (`cook_recipe`, Nachricht 525), ein Herd neben den Handwerksstationen und Prüfung von Zutaten, Brennstoff und Platz vor und nach dem Ladebalken. Gemüseeintopf am echten Client hergestellt.
 - Gebaut: gelernte Kochrezepte (88 vom Client), der vorhandene Rezeptstand speichert auch die hergestellten Portionen. Der Client fragt Folgeportionen einzeln an.
-- Offen: Bezugsquellen für Rezeptrollen und Zutaten, Zusatzwerte beim Kochen (`cook_pool`), Farbstoffe (18), Berufsstufen und Erfahrung (`craft_exp`, `master_exp`, `first_craft_exp`, Eigenschaft 405, Fenster `Life`), davon hängt die Größe der Materialtasche ab, sowie `upgrade` und kritische Ergebnisse. Prüfstand am echten Client in `docs/STAND.md`.
+- Gebaut: Berufsstufen mit Erfahrung aus den Rezepten und wachsender Materialtasche (Eigenschaften 405 und 406), dazu die Rezeptläden 349 und 531 bei den Lebensmittelhändlern.
+- Offen: die übrigen Rezeptrollen und Zutaten (laut `item_source` Ruf-Läden, Beute von NPCs, die wir noch nicht stellen, und Angeln), Zusatzwerte beim Kochen (`cook_pool`, braucht eigene Werte je Gegenstand), Farbstoffe (18), Talentpunkte der Tasche (408, `pocket_upgrade.talent_point`), `upgrade` und kritische Ergebnisse. Prüfstand am echten Client in `docs/STAND.md`.
 
 Ausgangspunkte:
 
@@ -257,14 +258,11 @@ Aufbau in `AGENTS.md`, Stand und Lücken in `STAND.md`, Anmeldung in `PROTOKOLL.
 - **Ebenfalls offen mit zwei Clients:** Endet der Sprung des anderen sauber, bricht eine aufgeladene Fähigkeit bei ihm rechtzeitig ab, zeigt das Zielfenster das Ziel des Ziels (Spieler und Gegner), schaut der andere sein Ziel an, erscheint die grüne Zahl beim Heilen.
 - Nicht gebaut: Beute in der Gruppe würfeln und zuteilen, Lasttest über längere Zeit (nur nach Rückfrage beim Projektinhaber).
 
-### C3 Kampf ausbauen (Opus, groß)
+### C3 Kampf ausbauen: gebaut am 27.12.2026, Prüfung am Client offen
 
-- Eigene Angriffe je Gegner statt 2154 für alle. `monster_action` (1387) enthält Bewegungen, `ai_data` in der Übersicht nur Nummern. Welcher Gegner welche Fähigkeit hat, wurde noch nicht gefunden. Suchstellen: `new_npcs`, `combat/skill`.
-- Buffs von Gegnern, Schaden und Heilung über Zeit, Schilde, Bedingungen (`condition_type`), Geschosse (`projectile`, 578).
-- Fähigkeiten lernen: 273 aktiv, 523 passiv (35 Auswahl ist gebaut). Tabellen `skill_upgrade` (596), `skill_choice` (104), `passive_skill` (2007). Leiste umlegen: Modul `shortcuts`, Eigenschaft 430.
-- Lesbar im Client: `combat/compute_result_system`, `combat/buff/<Nr>`, `combat/skill/<Nr>`, `combat/recovery`. Wie Attribute zu Werten werden, steht dort nicht.
-- Der Buff aus „Gravitational Pull“ ist ein gutes Beispiel für Wirkungen aus Skripten.
-- Einfaches Monsterverhalten als Daten in Tabellen, nicht im Code.
+- Gebaut: eigene Angriffe je Gegner (`Content.Attacks.cs`, `Fight.Enemies.cs`), Wirkungen über Zeit, Schilde, Buffs von Gegnern, Bedingungen 2 und 6, Prüfung auf Qi, Wirkung der Auswahl und Glyphen (`Talents.cs`). Stand und Test in `STAND.md`, Felder in `PROTOKOLL.md`.
+- Offen: Fähigkeitsstufen (273, 523, Tabelle `skill_upgrade`; laut Tabelle lernt man fast alle von selbst), Geschosse (`projectile`, 578) mit Flugzeit, Bedingungen 1 und 3, Passive und Buffs aus Skripten (`combat/buff/<Nr>`, `combat/skill/<Nr>`), zum Beispiel „Gravitational Pull“.
+- Wie Attribute zu Werten werden, steht nicht im Client.
 
 ### C4 Dungeons: Kern gebaut am 26.12.2026
 
@@ -464,7 +462,7 @@ Stand: **geht**, **teilweise**, **fehlt**, **offen** (nicht geprüft, ob der Cli
 | Zerlegen, Herausziehen | fehlt | klein bis mittel | Sonnet | 437, 519, 329 |
 | Kontobank | fehlt | klein | Sonnet | 17, 421, 546, Vorbild Bank |
 | Sterne-Talente (Stufenfortschritt) | fehlt | groß | Opus | `galaxy` 408, 492, `galaxy_sheets` |
-| Meisterschaft wechseln, Kernfähigkeiten, Restseiten | gebaut, Wirkung der Glyphen im Kampf fehlt | mittel | Opus | `combat` 35, 294, 378, 492; 535 fehlt, gehört zu C3 |
+| Meisterschaft wechseln, Kernfähigkeiten, Restseiten | gebaut, Glyphen wirken, wo die Tabellen Werte haben | mittel | Opus | `combat` 35, 294, 378, 492; 535 fehlt, gehört zu C3 |
 | Tägliche Aufgaben, Aktivitätskalender, Belohnungen | fehlt | groß | Sonnet nach dem 467-Verteiler | `PracticeRouteNew`, `ActivityRun`, siehe „Tägliche Quests“ |
 | Begleiter und Haustiere | fehlt | groß | Opus | `pet` (11 Nachrichten), `pets` |
 | Würfeln um Beute | gebaut, am Client offen | klein bis mittel | Sonnet | `drop` 160, 138, nach A4 |
