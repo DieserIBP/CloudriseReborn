@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- Fixed: **Residence fall recovery.** Falling through a building plot reloads the character at the island’s regular arrival point.
+  The ground collision itself is still under investigation.
+
 - Fixed: **Residence build and garden actions.** The build shortcut calls the exported client function, and an outdated watering window no longer changes the current plot.
   Residence task progress is saved with planting, harvesting or crafting. The server logs each fall rescue with the island and position.
 

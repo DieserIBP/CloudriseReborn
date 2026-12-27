@@ -758,7 +758,7 @@ Karte 4001, `scene_type` 4, 20 Inseln. Planeten zählt der Client mit `UniverseG
 | 21 | das ganze eigene Haus. Ohne Haus dieselbe Tabelle mit `base.pid` 0. Der Client vergisst es beim Verlassen der Karte |
 | 392, 388, 586 | Insel betreten (Nummer, Daten oder nil), verlassen, noch einmal ganz |
 | 744 | Nach 4877 zusätzlich zu HomeIntro die drei Listen `HomeSystem.QuestIDs`, `HomeSystem.QuestProgress`, `HomeSystem.QuestFinished` mit je drei Einträgen und zwei Nullbytes vor jedem Schlüssel. Aus Summary gelesen, Anzeige offen |
-| 714 | `HomeSystem.OpenHomeTransportUI` für Reisekarte und `HomeSystem.OpenHomePurchaseUI` für Kauf und Umzug, jeweils true, Planet, NPC-UID. `!build` ruft den Export `home.ChangeToBuildHome` ohne Argumente auf |
+| 714 | `HomeSystem.OpenHomeTransportUI` für Reisekarte und `HomeSystem.OpenHomePurchaseUI` für Kauf und Umzug, jeweils true, Planet, NPC-UID. `!build` verwendet `HOME.ChangeToBuildHome` ohne Argumente |
 | 54, 425 | Nachbarn, Häuser eines Planeten |
 | 134, 653, 200, 222, 254, 283 | gekauft, umgezogen, zurückgegeben, Name, Musik, Mitbauende |
 | 90, 464, 696, 128 | Stufe, Gebäude, Baugrund, Vorräte des eigenen Hauses; 617, 218, 755 dasselbe für alle auf der Insel |
@@ -777,9 +777,9 @@ Wem eine Insel gehört, erkennt der Client am Vergleich von `owner` mit der eige
 
 | Ablauf | Beobachtung |
 |---|---|
-| Anreise, Rückreise | Der neue Cloudrise-Zugang öffnete im Spiel über 11/714 die Reisekarte. Auf 94/425 und 467 `PlayerTransport` folgten 772, der Karteneintritt und 392. Die Rückreise am versetzten Portal ist im Selbsttest geprüft |
-| Baufläche | Der Client initialisiert die Inselmodelle beim lokalen Karteneintritt. 392 setzt die Insel, wendet Landstufe und Wasser an und legt eine temporäre Platte an. 586 setzt eine bereits aktuelle Insel neu auf und erzeugt diese Platte nicht. 379 ist eine Kartenquest-Anfrage, die der Server als einmaligen Anlass zum Nachladen nutzt. Der Sturz wurde im Spiel auch nach 586 beobachtet |
-| Baumodus und Möbel | Der Client lehnt `HomeSystem.OnChangeToBuildMode` per 714 als nicht exportiert ab. `home.ChangeToBuildHome` ist im Modul exportiert. 15, 116, 64 und die Antworten sind im Selbsttest geprüft. Der Test kann weder die Bauoberfläche noch die Kollision bestätigen |
+| Kauf, Anreise, Rückreise | Der Zufallskauf bei Lou über 564, Bezahlung und die Reise von Lou zur eigenen Insel sind am Client bestätigt. Der neue Cloudrise-Zugang öffnete im Spiel über 11/714 die Reisekarte. Auf 94/425 und 467 `PlayerTransport` folgten 772, der Karteneintritt und 392. Die Rückreise am versetzten Portal ist im Selbsttest geprüft |
+| Baufläche | Der Client initialisiert die Inselmodelle beim lokalen Karteneintritt. 392 setzt die Insel, wendet Landstufe und Wasser an und legt eine temporäre Platte an. 586 setzt eine bereits aktuelle Insel neu auf und erzeugt diese Platte nicht. 379 ist eine Kartenquest-Anfrage, die der Server als einmaligen Anlass zum Nachladen nutzt. Der Sturz wurde im Spiel auch nach 586 beobachtet. Die Rettung nutzt inzwischen die normale Reise zum Ankunftspunkt mit 772, Karteneintritt und 392 |
+| Baumodus und Möbel | Der Client lehnt `HomeSystem.OnChangeToBuildMode` per 714 als nicht exportiert ab. Auch der Modulname `home` in Kleinschreibung wurde am Client abgelehnt. `HOME.ChangeToBuildHome` öffnete am Client Raster und Werkzeuge. Die Baumvorschau erschien. Die Platzierungsanfrage 15 ging beim Versuch vom Rand nicht ein. 15, 116, 64 und die Antworten sind im Selbsttest geprüft |
 | Einführung und Residence Quests | 467 `AcceptGuideQuest`, NPC-Interaktion und Abgabe über 11/172, danach 744. Der Client forderte beim Betreten des Bauplatzes zusätzlich `ModifyQuest` für 4869, 4865, 4968 und 4969 an. Die vorhandene Behandlung ändert dabei keinen Queststand. Die drei Tagesaufgaben zählen serverseitig erfolgreiche Aktionen und prüfen die Abholung über 467 |
 | Anbau, Ausbau, Herstellung | Das Gießfenster sendet 467 mit Planet, Insel und Feld, das ältere 99 mit Feld, Planet und Insel. Beide prüfen das aktuelle Grundstück. Anpflanzen, Ernten und Herstellen speichern den Aufgabenfortschritt mit der Aktion. Fensterablauf und Fortschrittsanzeige im Spiel offen |
 | Nachrichtenbrett | 46 mit Kartennummer, Brettkennung, Planet und Insel wurde beim Reise- und Inselaufbau beobachtet und bleibt unbeantwortet |

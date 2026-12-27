@@ -73,9 +73,10 @@ static partial class SelfTest
         static bool Hears(List<object?[]> said, string part) => said.Any(m => m[0] is 378L && m[3] is string s && s.Contains(part, StringComparison.Ordinal));
         static object?[]? One(List<object?[]> said, long id) => said.LastOrDefault(m => Equals(m[0], id));
         static LuaTable Sub(LuaTable t, object key) => (LuaTable)t[key]!;
-        async Task<(long Copy, long Map, long Kind, List<object?[]> Said)> Arrive(Peer p)
+        async Task<(long Copy, long Map, long Kind, List<object?[]> Said)> Arrive(Peer p, Action<LuaTable>? checkPosition = null)
         {
             var m = await Get(p, 772);
+            checkPosition?.Invoke((LuaTable)m[3]!);
             await p.Send(World.ClientEnter, new byte[21]);
             var t = (LuaTable)m[2]!;
             return ((long)t["scene_uid"]!, (long)t["scene_tid"]!, (long)t["scene_type"]!, await Until(p));
@@ -153,9 +154,15 @@ static partial class SelfTest
         Expect(One(ready, 586) is [_, (long)Island, LuaTable snapshot] && Sub(snapshot, "facilities").Array.All(v => v is LuaTable f && f["upgrade_level"] is long level && Equals(f["level"], level))
             && One(await Do(a, 379, HomeRules.Map), 586) is null, "Housing: Boden nach Szenenaufbau einmal neu laden, alle Ausbaustufen gesetzt");
         Expect(home.Copy == middle.Copy && One(home.Said, 392) is [_, (long)Island, LuaTable mineView] && mineView["owner"] is 1L && Sub(mineView, "base")["name"] is "Blauberg" && Sub(Sub(mineView, "decorations"), "water_grid").Array.Count == 16, "Housing: zur eigenen Insel gereist, sie gehört mir");
+        var below = HomeRules.OnIsland(Island, 4171, -262, -600);
+        var arrival = HomeRules.OnIsland(Island, up: 60);
+        await Say(a, 97, Vector(below.X, below.Y, below.Z));
+        var rescued = await Arrive(a, pos => Expect(pos.Array.SequenceEqual(new object[] { arrival.X, arrival.Y, arrival.Z, arrival.Face }),
+            "Housing: Sturzrettung nutzt den regulären Ankunftspunkt"));
+        Expect(rescued.Copy == home.Copy && One(rescued.Said, 392) is [_, (long)Island, LuaTable], "Housing: Sturzrettung lädt die Figur und ihre Insel erneut");
         await Say(b, Button("PlayerTransport", Planet, Island));
         var visit = await Arrive(b);
-        Expect(One(await Do(a, 115, 0, "!build"), 714) is [_, "home", "ChangeToBuildHome"]
+        Expect(One(await Do(a, 115, 0, "!build"), 714) is [_, "HOME", "ChangeToBuildHome"]
             && One(await Do(b, 115, 0, "!build"), 714) is null, "Housing: exportierte Baufunktion nur mit Baurecht");
         Expect(visit.Copy == middle.Copy && One(visit.Said, 392) is [_, (long)Island, LuaTable theirView] && theirView["owner"] is long other && other != 1 && Sub(theirView, "base")["pid"] is long lord && lord == pidA, "Housing: der Besucher ist auf derselben Insel, sie gehört ihm nicht");
         Expect(One(await Do(b, 94, Planet), 425) is [_, _, LuaTable list] && list[(long)Island] is LuaTable plot && plot["name"] is "Blauberg" && plot["player_name"] is "Hausherr", "Housing: in der Liste des Planeten");

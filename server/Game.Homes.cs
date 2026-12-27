@@ -152,8 +152,8 @@ sealed partial class Game
         {
             StandUp(c);
             c.Log($"Housing: fall below planet {PlanetOf(c.Place)}, island {island} at ({c.Place.X:F0}, {c.Place.Y:F0}, {c.Place.Z:F0})");
-            if (island == c.Visit.Island && HomeHere(c) is { } h) await c.Send(stop, IslandAgain, island, IslandView(h, c));
-            await LiftTo(c, HomeRules.OnIsland(island, -300, 400, 150) with { Copy = c.Place.Copy }, stop);
+            await GoTo(c, HomeArrival(c.Place.Copy, island), stop);
+            return;
         }
         if (island == c.Visit.Island) return;
         StandUp(c);
@@ -393,7 +393,7 @@ sealed partial class Game
             if (command == "!build")
             {
                 if (HomeHere(c) is { } home && Builds(c, home))
-                    await c.Send(stop, World.InvokeClient, "home", "ChangeToBuildHome");
+                    await c.Send(stop, World.InvokeClient, "HOME", "ChangeToBuildHome");
                 else await Tell(c, "Stand on an island where you have permission to build.", stop);
                 return;
             }
@@ -422,8 +422,10 @@ sealed partial class Game
         if (c.Place.Copy is { Map: not HomeRules.Map }) { await Tell(c, "Leave the dungeon first", stop); return; }
         if (_homes.At(planet, island) is { Public: false } home && !Allowed(c, Builds(c, home), "this home is closed for visitors")) { await Tell(c, "This home is closed for visitors", stop); return; }
         if (PlanetCopy(planet) is not { } copy) { await Tell(c, "Too many planets are visited right now, please try again later", stop); return; }
-        await GoTo(c, (island == 0 ? copy.Entry : HomeRules.OnIsland(island, up: 60)) with { Copy = copy }, stop);
+        await GoTo(c, HomeArrival(copy, island), stop);
     }
+
+    static Place HomeArrival(Instance copy, int island) => (island == 0 ? copy.Entry : HomeRules.OnIsland(island, up: 60)) with { Copy = copy };
 
     async Task HomeUnstuck(Connection c, CancellationToken stop)
     {
