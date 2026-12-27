@@ -11,7 +11,7 @@ sealed partial class Game
     [
         ("help", "!help (command): lists the commands"),
         ("guild", "!guild disband NAME: end your own guild for good. Every player may use this one"),
-        ("leave", "!leave: leave the dungeon. Every player may use this one"),
+        ("leave", "!leave: leave the dungeon or the planet with the homes. Every player may use this one"),
         ("who", "!who: players online"),
         ("where", "!where (player): map and position"),
         ("level", "!level N (player): set the level, 1 to 73"),
@@ -30,6 +30,7 @@ sealed partial class Game
         ("npc", "!npc ID: travel to an NPC"),
         ("dungeon", "!dungeon (ID) (difficulty): list the dungeons, travel to an entrance, or enter at once"),
         ("boss", "!boss (NUMBER): list the bosses of the open world, or travel to one"),
+        ("home", "!home: travel to your home, or to the planet where plots are sold. For testing: !home resources (N), furniture, recipes, level N, facilities N, grow"),
         ("announce", "!announce text: message to everybody"),
         ("kick", "!kick player: disconnect a player"),
         ("ban", "!ban player or account: lock the account and disconnect"),
@@ -260,6 +261,9 @@ sealed partial class Game
                     foreach (var some in WorldBosses.All.Chunk(6)) await Say(string.Join(", ", some.Select(b => $"{b.Number}: map {b.Map}, level {WorldBosses.LevelOf(b) - Levels.First + 1}")));
                 else if (WorldBosses.All.FirstOrDefault(b => b.Number == number) is not { } wantedBoss) await Say("There is no boss with this number. !boss lists all");
                 else await With(c, stop, () => GoTo(c, new(wantedBoss.Map, wantedBoss.Place[0] + 300, wantedBoss.Place[1], wantedBoss.Place[2] + 50, 180), stop));
+                break;
+            case "home":
+                await With(c, stop, () => HomeCommand(c, w, stop));
                 break;
             case "announce":
             {

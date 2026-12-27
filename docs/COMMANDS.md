@@ -21,7 +21,7 @@ Players who register themselves are never administrators.
 
 `!guild disband NAME` ends your own guild for good. Only its leader can do that, and the name has to be typed in full. The client has no button for it.
 
-`!leave` brings you out of a dungeon, in front of its entrance.
+`!leave` brings you out of a dungeon, in front of its entrance, or away from the planet with the homes.
 
 ## Commands
 
@@ -50,6 +50,8 @@ Parts in parentheses are optional.
 | `!npc ID` | Travel to an NPC |
 | `!boss (NUMBER)` | Without anything the list of bosses in the open world, with a number to one of them |
 | `!dungeon (ID) (difficulty)` | Without anything the list of dungeons, with an ID to its entrance, with a difficulty straight into it |
+| `!home` | Travel to your own home, without one to the planet where plots are sold |
+| `!home resources (N)`, `furniture`, `recipes`, `level N`, `facilities N`, `grow` | For testing the own home: fill the resources, get a choice of furniture and water, know all recipes, set the level of the home (1 to 10) or of all workshops and fields (1 to 5), let everything planted ripen |
 | `!announce text` | Message to everybody, in the world chat |
 | `!kick player` | Disconnect a player |
 | `!ban player-or-account` | Lock the account and disconnect it. A player who is offline has to be named by the account. Needs accounts with passwords |

@@ -40,6 +40,7 @@ sealed partial class Game
                             await c.Send(stop, World.CutsceneStart, $"{lift.Cutscene}_{body}", 0, true, true);
                         }
                         if (await Quests.Arrive(c, active, stop)) await SaveQuests(c, stop);
+                        await LookAround(c, stop);
                     }
                     while (c.Quests is { } mine && c.Defeated.TryDequeue(out var won))
                     {
@@ -116,6 +117,7 @@ sealed partial class Game
                 _friends.Entered(c);
                 _mail.Entered(c);
                 _guilds.Entered(c);
+                await HomeEntered(c, stop);
                 break;
             case World.ClientLeave:
                 c.Log("← Client leaves the game world");
@@ -145,6 +147,7 @@ sealed partial class Game
         c.Casting = null;
         c.Target = 0;
         c.Resources = null;
+        c.Visit.Clear();
         c.Defeated.Clear();
     }
 
@@ -154,6 +157,8 @@ sealed partial class Game
         _fight.StopSprint(Pid(c.Selected!));
         _fight.StopGesture(Pid(c.Selected!));
         Vanish(c);
+        if (at.Map == HomeRules.Map && at.Copy is null) at = at with { Copy = PlanetCopy(PlanetFor(c)) };
+        c.Visit.Clear();
         if (at.Copy is null) c.Outside = null;
         else if (c.Place.Copy is null) c.Outside = c.Place;
         if (c.Guest != at.Copy) c.Guest = null;

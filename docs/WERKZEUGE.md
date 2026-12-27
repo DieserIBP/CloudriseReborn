@@ -24,6 +24,7 @@ Der Client enthält Lua-5.3-Bytecode. Die Listings sind Befehlslisten, kein Quel
 |---|---|
 | `node skripte-suchen.js find <regex> [Dateimuster]` | Text in allen Skripten |
 | `node skripte-suchen.js dis <Name>` | Listing eines Skripts |
+| `node lesbar.js <listing.luac.txt> [Funktion] [von] [bis]` | faltet ein Listing zu fast lesbarem Code: Aufrufe mit Werten, Tabellen und Bedingungen in einer Zeile |
 | `node konstante-suchen.js 262` | Funktionen, die eine Zahl benutzen, gut für Nachrichtennummern |
 | `node zahlen-index.js` | baut einen Index, danach nennt `node zahlen-index.js 921` sofort alle Skripte mit dieser Zahl |
 | `node eigenschaften.js` | alle Eigenschaften mit Nummer, Name, Typ |

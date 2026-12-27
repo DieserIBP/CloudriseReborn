@@ -1,0 +1,227 @@
+using System.Collections.Immutable;
+using System.Net;
+using System.Net.Sockets;
+
+namespace CloudriseReborn;
+
+/// <summary>Homes with a server of their own: an owner, a guest and an administrator on the same planet.</summary>
+static partial class SelfTest
+{
+    static async Task<bool> HousingPart()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "cloudrise-selftest-" + Guid.NewGuid().ToString("N"));
+        using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(90));
+        try
+        {
+            Directory.CreateDirectory(dir);
+            HomeData();
+            await AtHome(dir, new Accounts(dir), stop.Token);
+            Console.WriteLine("Teil Housing bestanden");
+            return true;
+        }
+        catch (Exception e) { Console.WriteLine("Teil Housing FEHLGESCHLAGEN: " + e); return false; }
+        finally { stop.Cancel(); if (Directory.Exists(dir)) try { Directory.Delete(dir, true); } catch (IOException) { } }
+    }
+
+    static void HomeData()
+    {
+        var d = HomeRules.Data;
+        Expect(d.Levels.Count == 10 && d.Facilities.Count == HomeRules.Facilities && d.Lands.Count == 3 && d.Seeds.Count == HomeRules.Kinds && d.Objects.Count > 1000 && d.Recipes.Count > 1000 && d.Lessons.Count > 500,
+            $"Housing: {d.Objects.Count} Möbel, {d.Recipes.Count} Rezepte");
+        Expect(d.Recipes.Values.All(r => d.Objects.ContainsKey(r.Object)) && d.Lessons.Values.SelectMany(l => l.Recipes).Count(d.Recipes.ContainsKey) > 500, "Housing: jedes Rezept ergibt ein bekanntes Möbelstück");
+        Expect(Enumerable.Range(1, HomeRules.Islands).All(i => HomeRules.IslandAt(HomeRules.OnIsland(i), 0) == i && d.Stands.Count(s => s.Map == HomeRules.Map && s.Island == i) == HomeRules.Spots.Length), "Housing: 20 Inseln, auf jeder steht alles");
+        Expect(Quests.On(HomeRules.Map).Select(n => n.Uid).Distinct().Count() == Quests.On(HomeRules.Map).Length && Quests.On(14).Any(n => n.Tid == HomeRules.Administrator), "Housing: jeder NPC hat eine eigene Nummer, der Verwalter steht auch auf Karte 14");
+        Expect(HomeRules.IsPlanet(101) && !HomeRules.IsPlanet(100) && !HomeRules.IsPlanet(0) && !HomeRules.IsPlanet(1050) && HomeRules.IsPlanet(1101) && !HomeRules.IsPlanet(1_000_000), "Housing: nur Planeten, die der Client anbietet");
+        var h = new Home(1, "x", 101, 1, "x", 1, "x", DateTime.UtcNow);
+        var ripe = new Home.Soil(1, 0, 1_000, 0, 0);
+        Expect(HomeRules.Harvest(h, ripe, 1_000).Sum() == 0 && HomeRules.Harvest(h, ripe, 1_000 + HomeRules.GrowTime / 2) is var half && HomeRules.Harvest(h, ripe, 1_000 + 2 * HomeRules.GrowTime) is var full
+            && full[0] > 0 && half[0] == full[0] / 2 && HomeRules.Harvest(h, ripe with { Watered = 5 }, 1_000 + HomeRules.GrowTime)[0] == (int)(full[0] * 1.1 + 1e-6), "Housing: die Ernte wächst mit der Zeit und mit dem Gießen");
+        Expect(h.Earn([1_000_000]).Has(1) == HomeRules.Limits(h)[0] && h.Spend([1]) is null, "Housing: Vorräte haben eine Grenze");
+    }
+
+    static async Task AtHome(string dir, Accounts accounts, CancellationToken all)
+    {
+        const int Planet = 101, Island = 3;
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(all);
+        var game = new Game(dir, accounts);
+        var homes = game.HomesForTest;
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        var serve = Program.Serve(listener, game, stop.Token);
+        _ = game.RunWorld(stop.Token);
+        var at = (IPEndPoint)listener.LocalEndpoint;
+
+        static Task Say(Peer p, params object?[] m) => p.Send(0xFF, Pickle.Pack(m));
+        static async Task<object?[]> Get(Peer p, long id) { while (true) if (await p.Next() is var f && p.LastType == 0 && Pickle.Unpack(f) is var m && Equals(m[0], id)) return m; }
+        static async Task<List<object?[]>> Until(Peer p)
+        {
+            var said = new List<object?[]>();
+            await p.Send(World.ClientTimeSync, new byte[13]);
+            while (true)
+            {
+                var f = await p.Next();
+                if (p.LastType == World.TimeSync) return said;
+                if (p.LastType == 0) said.Add(Pickle.Unpack(f));
+            }
+        }
+        async Task<List<object?[]>> Do(Peer p, params object?[] m) { await Say(p, m); return await Until(p); }
+        static bool Hears(List<object?[]> said, string part) => said.Any(m => m[0] is 378L && m[3] is string s && s.Contains(part, StringComparison.Ordinal));
+        static object?[]? One(List<object?[]> said, long id) => said.LastOrDefault(m => Equals(m[0], id));
+        static LuaTable Sub(LuaTable t, object key) => (LuaTable)t[key]!;
+        async Task<(long Copy, long Map, long Kind, List<object?[]> Said)> Arrive(Peer p)
+        {
+            var m = await Get(p, 772);
+            await p.Send(World.ClientEnter, new byte[21]);
+            var t = (LuaTable)m[2]!;
+            return ((long)t["scene_uid"]!, (long)t["scene_tid"]!, (long)t["scene_type"]!, await Until(p));
+        }
+        async Task<(Peer P, TcpClient Tcp, long Pid)> Join(string name, bool admin = false, long pid = 0)
+        {
+            accounts.SetPassword(name, "ein gutes Wort", admin);
+            var (p, tcp, _) = await Enter(at, accounts.Issue(accounts.Find(name)!, IPAddress.Loopback), name, all);
+            if (pid == 0)
+            {
+                await Say(p, 304, new LuaTable().Set("prop_base_name", name).Set("prop_base_vocation", 1).Set("prop_base_skeleton", 1));
+                pid = (long)((LuaTable)(await Get(p, 628))[1]!)["pid"]!;
+            }
+            await Say(p, 10, pid);
+            return (p, tcp, pid);
+        }
+        static object?[] Button(string function, params object?[] values) => [467, "scripts/common/home/home_common.lua", function, .. values];
+        static LuaTable Vector(double x, double y, double z) => new LuaTable().Set("x", x).Set("y", y).Set("z", z);
+        static object?[] Put(long tid, double x, long parent = 0, double scale = 1) => [15, 1, tid, Vector(x, 100, 0), Vector(0, 90, 0), scale, false, parent];
+
+        var (a, tcpA, pidA) = await Join("Hausherr");
+        var (b, tcpB, pidB) = await Join("Besucher");
+        var (d, tcpD, _) = await Join("Verwalterin", true);
+        using var closingA = tcpA; using var closingB = tcpB; using var closingD = tcpD;
+        foreach (var p in new[] { a, b, d }) await Arrive(p);
+
+        // ---- part 1: a plot
+        await Say(a, 262, 202);
+        var middle = await Arrive(a);
+        Expect(middle.Map == HomeRules.Map && middle.Copy > Instances.FirstUid && middle.Kind == 4 && One(middle.Said, 21) is [_, LuaTable none, ..] && Sub(none, "base")["pid"] is 0L && Sub(none, "soils").Array.Count == 4, "Housing: der Reisepunkt führt auf eine Kopie der Karte, noch ohne Haus");
+        long clerk = Quests.On(HomeRules.Map).First(n => n.Tid == HomeRules.Administrator).Uid;
+        Expect((await Do(a, 11, clerk)).Any(m => m is [714L, "HomeSystem", "OpenHomePurchaseUI", true, (long)Planet, long n] && n == clerk), "Housing: der Verwalter öffnet das Fenster zum Kaufen");
+        Expect(One(await Do(a, 94, Planet), 425) is [_, (long)Planet, LuaTable { Hash.Count: 0 }], "Housing: noch ist jeder Platz frei");
+        Expect(Hears(await Do(a, 72, Planet, Island, "Blauberg"), "costs") && homes.Of("Hausherr") is null, "Housing: ohne Silber kein Haus");
+        await Do(d, 115, 0, "!money 300000 Hausherr");
+        await Until(a);
+        Expect(Hears(await Do(a, 72, Planet, Island, "x"), "name") && Hears(await Do(a, 72, Planet, 21, "Blauberg"), "not free") && Hears(await Do(a, 72, 5, 1, "Blauberg"), "not free"), "Housing: Name und Platz werden geprüft");
+        var bought = await Do(a, 72, Planet, Island, "Blauberg");
+        Expect(One(bought, 134) is [_, (long)Planet, (long)Island, long, "Blauberg", null] && homes.Of("Hausherr") is { Stands: true }, "Housing: gekauft");
+        Expect(Hears(await Do(a, 72, Planet, 4, "Zweites"), "already"), "Housing: ein Haus je Konto");
+        await Say(a, Button("PlayerTransport", Planet, Island));
+        var home = await Arrive(a);
+        Expect(home.Copy == middle.Copy && One(home.Said, 392) is [_, (long)Island, LuaTable mineView] && mineView["owner"] is 1L && Sub(mineView, "base")["name"] is "Blauberg" && Sub(Sub(mineView, "decorations"), "water_grid").Array.Count == 16, "Housing: zur eigenen Insel gereist, sie gehört mir");
+        await Say(b, Button("PlayerTransport", Planet, Island));
+        var visit = await Arrive(b);
+        Expect(visit.Copy == middle.Copy && One(visit.Said, 392) is [_, (long)Island, LuaTable theirView] && theirView["owner"] is long other && other != 1 && Sub(theirView, "base")["pid"] is long lord && lord == pidA, "Housing: der Besucher ist auf derselben Insel, sie gehört ihm nicht");
+        Expect(One(await Do(b, 94, Planet), 425) is [_, _, LuaTable list] && list[(long)Island] is LuaTable plot && plot["name"] is "Blauberg" && plot["player_name"] is "Hausherr", "Housing: in der Liste des Planeten");
+        long spot = Quests.On(HomeRules.Map).First(n => HomeRules.Of(n.Uid) is var (s, _) && s.Island == Island && s.Tid == HomeRules.Board).Uid;
+        Expect((await Do(a, 11, spot)).Any(m => m is [714L, "HomeSystem", "ToggleMainUI", ..]) && Hears(await Do(b, 11, spot), "Hausherr"), "Housing: die Tafel öffnet nur dem Besitzer das Fenster");
+        await Do(a, 13, "Rotberg");
+        Expect(One(await Until(b), 116) is [_, "Rotberg"], "Housing: neuer Name kommt beim Besucher an");
+        await Do(a, 67, "lied");
+        Expect(One(await Until(b), 52) is [_, "lied"], "Housing: Musik kommt beim Besucher an");
+
+        // ---- part 2: furniture
+        long id = homes.Of("Hausherr")!.Id;
+        int chair = HomeRules.Data.Seats.Keys.First(t => HomeRules.Data.Objects.ContainsKey(t));
+        int lamp = HomeRules.Data.Objects.First(o => o.Value.Script.Contains("light")).Key, plain = HomeRules.Data.Objects.First(o => o.Value is { White: true, Prefab: true, Scalable: true } && o.Key > 1000).Key;
+        Expect(One(await Do(a, Put(plain, 100)), 586) is not null && homes.Of("Hausherr")!.Pieces.Count == 0, "Housing: was man nicht besitzt, lässt sich nicht aufstellen");
+        homes.Change(id, h => h with { Objects = h.Objects.SetItem(plain, 3).SetItem(chair, 1).SetItem(lamp, 1).SetItem(HomeRules.Water, 2) });
+        Expect(One(await Do(a, Put(plain, 100)), 444) is [_, LuaTable first] && first["uid"] is 1L && One(await Until(b), 444) is not null, "Housing: aufgestellt, der Besucher sieht es");
+        await Do(a, Put(plain, 200, 1));
+        await Do(a, Put(chair, 300, 2));
+        await Do(a, Put(lamp, 400));
+        Expect(homes.Of("Hausherr") is { Pieces: { Count: 4 } pieces } && pieces[3].Parent == 2, "Housing: Möbel stehen aufeinander");
+        Expect(One(await Do(a, Put(plain, 20_000)), 586) is not null && One(await Do(a, Put(plain, 100, 77)), 586) is not null && homes.Of("Hausherr")!.Pieces.Count == 4, "Housing: zu weit weg oder auf nichts geht nicht");
+        Expect(One(await Do(b, Put(plain, 100)), 586) is not null && One(await Do(b, 64, 1, 1L, true), 120) is null && homes.Of("Hausherr")!.Pieces.Count == 4, "Housing: der Besucher darf nicht bauen");
+        await Until(a);
+        Expect(One(await Do(a, 116, 1, 4L, Vector(500, 1, 2), Vector(1, 2, 3), 1.0, true, 1L), 89) is [_, LuaTable moved] && moved["parent"] is 1L && moved["wall"] is true && Sub(moved, "pos")["x"] is 500.0, "Housing: verschoben");
+        await Task.Delay(100, all);
+        Expect(One(await Do(a, 116, 1, 1L, Vector(5, 1, 2), Vector(1, 2, 3), 1.0, false, 3L), 89) is null && homes.Of("Hausherr")!.Pieces[1].Parent == 0, "Housing: nichts steht auf sich selbst");
+        Expect(One(await Do(a, 475, 1, 70, 1), 162) is [_, 70L, 1L] && homes.Of("Hausherr") is { PondCells: 1 } && One(await Do(a, 475, 1, 70, 0), 162) is not null, "Housing: Teich");
+        await Do(a, 475, 1, 63, 1);
+        await Do(a, 475, 1, 64, 1);
+        Expect(One(await Do(a, 475, 1, 65, 1), 162) is null && homes.Of("Hausherr") is { PondCells: 2 }, "Housing: nur so viel Wasser wie vorhanden");
+        await Until(b);
+
+        // ---- part 4: what visitors do
+        await Do(b, 21, 1, 4L, "interactive", "deactive");
+        Expect(One(await Until(a), 217) is [_, 4L, "interactive", "deactive"] && homes.Of("Hausherr")!.Pieces[4].State == "deactive", "Housing: der Besucher schaltet die Lampe");
+        Expect(One(await Do(b, 493, 3L), 133) is [_, long sitter, 3L, 1L] && sitter == pidB && One(await Do(b, 493, 3L), 133) is [_, _, 3L, null], "Housing: hinsetzen und aufstehen");
+        await Do(a, 495, pidB, new LuaTable().Set("pid", pidB));
+        Expect(One(await Until(b), 403) is [_, long friend, true] && friend == pidB, "Housing: der Besucher darf jetzt mitbauen");
+        Expect(One(await Do(b, Put(plain, 700)), 444) is not null, "Housing: und baut");
+        await Do(a, 552, pidB);
+        await Until(b);
+        Expect(One(await Do(b, 64, 1, 5L, true), 120) is null, "Housing: danach nicht mehr");
+        await Do(a, 21, 1, 5L, "white", true);
+        Expect(homes.Of("Hausherr")!.Placed(plain) == (2, 1), "Housing: als Modell zählt ein Stück nicht");
+        Expect(One(await Do(a, 245, 1), 357) is [_, 1L, long] && homes.Of("Hausherr")!.Plans[(0, 1)].Pieces.Length == 5, "Housing: Bauplan gespeichert");
+        Expect(One(await Do(a, 64, 1, 1L, true), 120) is [_, LuaTable { Array.Count: 4 }, true] && homes.Of("Hausherr")!.Pieces.Count == 1, "Housing: entfernt mit allem, was darauf steht");
+        Expect(Hears(await Do(a, 555, 1), "wait"), "Housing: Baupläne nur einmal in der Minute");
+        var kit = new LuaTable(
+            new LuaTable().Set("tid", 1).Set("uid", 1).Set("parent", 0).Set("pos", Vector(0, 0, 0)).Set("ori", Vector(0, 0, 0)).Set("scale", 1).Set("wall", false),
+            new LuaTable().Set("tid", plain).Set("uid", 2).Set("parent", 1).Set("pos", Vector(10, 0, 0)).Set("ori", Vector(0, 0, 0)).Set("scale", 1).Set("wall", false));
+        Expect(One(await Do(a, 124, 1, 1, 1, kit, "Ecke"), 104) is [_, 1L, 1L, 1L, long, _, _, "Ecke"] && One(await Do(a, 124, 1, 1, 11, kit, "Ecke"), 104) is null, "Housing: Vorlage gespeichert, nur auf vorhandenen Plätzen");
+        Expect(One(await Do(a, 194, 1, Vector(50, 50, 0), Vector(0, 0, 0), 1.0, false, 0L, kit), 174) is [_, LuaTable { Array.Count: 1 }, LuaTable root] && root["tid"] is 1L && homes.Of("Hausherr")!.Pieces.Count == 3, "Housing: Vorlage aufgestellt");
+        await Do(a, 563, false);
+        await Do(b, Button("PlayerTransport", Planet, 0));
+        await b.Send(World.ClientEnter, new byte[21]);
+        await Until(b);
+        Expect(Hears(await Do(b, Button("PlayerTransport", Planet, Island)), "closed"), "Housing: geschlossen für Besucher");
+
+        // ---- part 3: growing and making
+        await Say(d, Button("PlayerTransport", Planet, Island));
+        await Arrive(d);
+        // The fields are too far away to walk there in a test.
+        Expect(One(await Do(a, 414, 1, 1), 179) is null, "Housing: zum Anpflanzen muss man am Feld stehen");
+        homes.Change(id, h => h with { Soils = h.Soils.SetItem(1, new(1, 0, 5_000, 0, 0)) });
+        // An administrator may take large steps, so this one has the garden.
+        long garden = homes.Buy("Verwalterin", 0, "Verwalterin", Planet, 4, "Garten")!.Id;
+        await Say(d, Button("PlayerTransport", Planet, 4));
+        await Arrive(d);
+        var field = HomeRules.OnIsland(4, -2523, 5572, -205);
+        await Do(d, 97, new LuaTable().Set("x", field.X).Set("y", field.Y).Set("z", field.Z));
+        homes.Change(garden, h => h with { Essences = h.Essences.SetItem(6, 1) });
+        Expect(One(await Do(d, 414, 1, 1, 6), 179) is [_, 1L, LuaTable grows] && grows["seed_id"] is 1L && grows["essence_id"] is 6L && homes.Of("Verwalterin")!.Essences.GetValueOrDefault(6) == 0, "Housing: angepflanzt mit Essenz");
+        Expect(One(await Do(d, 414, 1, 1), 179) is null && One(await Do(d, 414, 2, 4), 179) is null, "Housing: nur auf leerem Feld und mit passender Saat");
+        await Do(d, 115, 0, "!home grow");
+        Expect(One(await Do(d, 99, 1, Planet, 4), 103) is [_, 1L, 1L, long] && homes.Of("Verwalterin")!.Has(1) > 0, "Housing: gegossen, der Helfer bekommt etwas");
+        Expect(Hears(await Do(d, 99, 1, Planet, 4), "water"), "Housing: gleich noch einmal braucht es kein Wasser");
+        long earlier = homes.Of("Verwalterin")!.Has(1);
+        Expect(One(await Do(d, 86, 1), 376) is not null && homes.Of("Verwalterin") is { } reaped && reaped.Has(1) > earlier && !reaped.Soils.ContainsKey(1), "Housing: geerntet");
+        homes.Change(id, h => h with { Level = 3, Resources = Enumerable.Range(1, 12).ToImmutableSortedDictionary(i => i, _ => 400L) });
+        Expect(One(await Do(a, 432, 4), 464) is [_, 4L, 2L, LuaTable { Array.Count: 12 }] && homes.Of("Hausherr") is { } built && built.Facility(4) == 2 && built.Has(1) == 400 - HomeRules.Data.Facilities[4][2].Cost[0], "Housing: Werkstatt ausgebaut");
+        Expect(Hears(await Do(a, 432, 4), "level 5") && Hears(await Do(a, 106), "need"), "Housing: Ausbau hat Bedingungen");
+        homes.Change(id, h => h with { Resources = Enumerable.Range(1, 12).ToImmutableSortedDictionary(i => i, _ => 400L) });
+        Expect(One(await Do(a, 259), 696) is [_, 2L], "Housing: Baugrund erweitert");
+        var (recipeId, recipe) = HomeRules.Data.Recipes.First(r => r.Value is { Count: > 0, Activity: 0, Money: > 0 and < 20_000, Items.Length: 0, Materials.Length: 0 } v && v.Need.All(n => n <= 1) && v.Resources.All(n => n <= 100) && v.Object != plain);
+        Expect(One(await Do(a, 220, recipeId), 600) is not null && Hears(await Do(a, 220, recipeId), "learned"), "Housing: erst lernen, dann herstellen");
+        homes.Change(id, h => h with { Recipes = h.Recipes.Add(recipeId) });
+        await Do(a, 220, recipeId);
+        List<object?[]> made = [];
+        for (int i = 0; i < 100 && One(made, 164) is null; i++) { await Task.Delay(50, all); made = await Until(a); }
+        Expect(One(made, 164) is [_, long thing, long count] && thing == recipe.Object && count == recipe.Count && homes.Of("Hausherr")!.Objects[recipe.Object] == recipe.Count, "Housing: Möbelstück hergestellt");
+        var lesson = HomeRules.Data.Lessons.First(l => l.Value is { Kind: 1, Home: <= 3 } && l.Value.Recipes.Any(r => HomeRules.Data.Recipes.ContainsKey(r) && r != recipeId));
+        foreach (var need in lesson.Value.Items) await Do(d, 115, 0, $"!item {need[0]} {need[1]} Hausherr");
+        await Until(a);
+        Expect(One(await Do(a, 423, lesson.Key), 337) is not null && Hears(await Do(a, 423, lesson.Key), "already"), "Housing: Rezept gelernt, nur einmal");
+        await Do(a, 146);
+        Expect(homes.Of("Hausherr") is { Stands: false, Objects.Count: > 2 } && homes.At(Planet, Island) is null, "Housing: zurückgegeben, der Besitz bleibt");
+        Expect(homes.Buy("Besucher", pidB, "Besucher", Planet, Island, "Neu") is not null && homes.Buy("Hausherr", pidA, "Hausherr", Planet, Island, "Neu") is null && homes.Buy("Hausherr", pidA, "Hausherr", Planet, 5, "Neu") is not null, "Housing: der Platz gehört dem Nächsten");
+        var before = homes.Of("Hausherr")!;
+
+        stop.Cancel();
+        await serve;
+        await game.Closed(TimeSpan.FromSeconds(5));
+        using var reopened = new Database(dir);
+        var after = reopened.Home(before.Id)!;
+        Expect(after.Pieces.Count == before.Pieces.Count && before.Pieces.All(p => after.Pieces[p.Key] == p.Value) && after.Pond.SequenceEqual(before.Pond) && after.Objects.SequenceEqual(before.Objects) && after.Resources.SequenceEqual(before.Resources)
+            && after.Recipes.SetEquals(before.Recipes) && after.Plans.Count == before.Plans.Count && after.Plans[(0, 1)].Pieces.SequenceEqual(before.Plans[(0, 1)].Pieces) && after.Soils.SequenceEqual(before.Soils)
+            && (after.Level, after.Land, after.Music, after.Public, after.Island, after.LastPiece) == (before.Level, before.Land, before.Music, before.Public, before.Island, before.LastPiece), "Housing: nach dem Neustart steht alles wieder da");
+        Expect(reopened.HomeEntries().Count == 3 && new Homes(reopened).At(Planet, Island)?.Account == "Besucher", "Housing: alle Häuser nach dem Neustart");
+    }
+}

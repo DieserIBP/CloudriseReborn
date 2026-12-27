@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
@@ -22,7 +23,7 @@ sealed class Database : IStorage
     /// The steps from an empty file to the tables of today. The file knows how many it has (PRAGMA user_version), the rest runs at the start after a copy
     /// was made. A step that has been published is never changed, a new one goes to the end.
     /// </summary>
-    internal static readonly string[] Steps = [First, Second, Third, Fourth, Fifth, Sixth, Seventh, Eighth, Ninth, Tenth, Eleventh, Twelfth, Thirteenth, Fourteenth];
+    internal static readonly string[] Steps = [First, Second, Third, Fourth, Fifth, Sixth, Seventh, Eighth, Ninth, Tenth, Eleventh, Twelfth, Thirteenth, Fourteenth, Fifteenth];
 
     // The profession level and the experience within it.
     const string Fourteenth = """
@@ -388,11 +389,88 @@ sealed class Database : IStorage
             PRIMARY KEY (guild_id, page, slot)
         ) STRICT;
         """;
+    /// <summary>The home of an account. Island 0: it was given back, what belongs to it waits for the next plot.</summary>
+    const string Fifteenth = """
+        CREATE TABLE homes (
+            id          INTEGER PRIMARY KEY,
+            account     TEXT    NOT NULL COLLATE NOCASE UNIQUE,
+            planet      INTEGER NOT NULL CHECK (planet >= 1),
+            island      INTEGER NOT NULL CHECK (island BETWEEN 0 AND 20),
+            name        TEXT    NOT NULL,
+            owner_id    INTEGER REFERENCES characters (id) ON DELETE SET NULL ON UPDATE CASCADE,
+            owner_name  TEXT    NOT NULL,
+            bought_at   TEXT    NOT NULL DEFAULT (datetime('now')),
+            level       INTEGER NOT NULL DEFAULT 1 CHECK (level BETWEEN 1 AND 10),
+            land_level  INTEGER NOT NULL DEFAULT 1 CHECK (land_level BETWEEN 1 AND 3),
+            is_public   INTEGER NOT NULL DEFAULT 1 CHECK (is_public IN (0, 1)),
+            music       TEXT    NOT NULL DEFAULT '',
+            last_piece  INTEGER NOT NULL DEFAULT 0 CHECK (last_piece >= 0),
+            pond        TEXT    NOT NULL DEFAULT ''
+        ) STRICT;
+        CREATE UNIQUE INDEX homes_plot ON homes (planet, island) WHERE island > 0;
+        CREATE INDEX homes_owner ON homes (owner_id);
+        CREATE TABLE home_stock (
+            home_id  INTEGER NOT NULL REFERENCES homes (id) ON DELETE CASCADE ON UPDATE CASCADE,
+            kind     TEXT    NOT NULL CHECK (kind IN ('resource', 'facility', 'object', 'essence', 'recipe')),
+            id       INTEGER NOT NULL,
+            count    INTEGER NOT NULL CHECK (count >= 0),
+            PRIMARY KEY (home_id, kind, id)
+        ) STRICT;
+        CREATE TABLE home_soils (
+            home_id     INTEGER NOT NULL REFERENCES homes (id) ON DELETE CASCADE ON UPDATE CASCADE,
+            soil        INTEGER NOT NULL CHECK (soil BETWEEN 1 AND 4),
+            seed_id     INTEGER NOT NULL,
+            essence_id  INTEGER NOT NULL DEFAULT 0,
+            planted_ms  INTEGER NOT NULL,
+            watered     INTEGER NOT NULL DEFAULT 0 CHECK (watered >= 0),
+            watered_ms  INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (home_id, soil)
+        ) STRICT;
+        CREATE TABLE home_guests (
+            home_id       INTEGER NOT NULL REFERENCES homes (id) ON DELETE CASCADE ON UPDATE CASCADE,
+            character_id  INTEGER NOT NULL REFERENCES characters (id) ON DELETE CASCADE ON UPDATE CASCADE,
+            name          TEXT    NOT NULL,
+            class         INTEGER NOT NULL DEFAULT 0,
+            PRIMARY KEY (home_id, character_id)
+        ) STRICT;
+        CREATE INDEX home_guests_character ON home_guests (character_id);
+        CREATE TABLE home_furniture (
+            home_id    INTEGER NOT NULL REFERENCES homes (id) ON DELETE CASCADE ON UPDATE CASCADE,
+            piece      INTEGER NOT NULL CHECK (piece >= 1),
+            object_id  INTEGER NOT NULL,
+            parent     INTEGER NOT NULL DEFAULT 0,
+            x          REAL    NOT NULL,
+            y          REAL    NOT NULL,
+            z          REAL    NOT NULL,
+            w          REAL    NOT NULL DEFAULT 0,
+            turn_x     REAL    NOT NULL DEFAULT 0,
+            turn_y     REAL    NOT NULL DEFAULT 0,
+            turn_z     REAL    NOT NULL DEFAULT 0,
+            scale      REAL    NOT NULL DEFAULT 1,
+            on_wall    INTEGER NOT NULL DEFAULT 0 CHECK (on_wall IN (0, 1)),
+            state      TEXT    NOT NULL DEFAULT '',
+            is_model   INTEGER NOT NULL DEFAULT 0 CHECK (is_model IN (0, 1)),
+            links      TEXT    NOT NULL DEFAULT '',
+            PRIMARY KEY (home_id, piece)
+        ) STRICT;
+        CREATE TABLE home_plans (
+            home_id   INTEGER NOT NULL REFERENCES homes (id) ON DELETE CASCADE ON UPDATE CASCADE,
+            kind      INTEGER NOT NULL CHECK (kind BETWEEN 0 AND 4),
+            slot      INTEGER NOT NULL CHECK (slot >= 1),
+            name      TEXT    NOT NULL,
+            saved_at  TEXT    NOT NULL,
+            pond      TEXT    NOT NULL DEFAULT '',
+            pieces    TEXT    NOT NULL,
+            PRIMARY KEY (home_id, kind, slot)
+        ) STRICT;
+        """;
+    static readonly string[] OfHomes = ["home_stock", "home_soils", "home_guests", "home_furniture", "home_plans"];
+
     static readonly string[] OfGuilds = ["guild_ranks", "guild_members", "guild_applications", "guild_abilities", "guild_ability_votes", "guild_tasks", "guild_bank_rights", "guild_bank_items"];
     static object?[] Columns(CloudriseReborn.Upgrade? u) => [(long)(u?.Strength ?? 0), (long)(u?.Wear ?? 0), (long)(u?.Enchant ?? 0)];
     static CloudriseReborn.Upgrade Upgraded(object?[] row, int from) => CloudriseReborn.Upgrade.From(new LuaTable(row[from], row[from + 1], row[from + 2]));
 
-    static readonly string[] Children = ["guild_members", "guild_applications", "guild_ability_votes", "character_items", "character_waiting_items", "character_equipment_sets", "character_quests", "character_properties", "character_outfits", "character_favourite_mounts", "character_contacts",
+    static readonly string[] Children = ["home_guests", "guild_members", "guild_applications", "guild_ability_votes", "character_items", "character_waiting_items", "character_equipment_sets", "character_quests", "character_properties", "character_outfits", "character_favourite_mounts", "character_contacts",
         "character_recipes", "character_materials"];
 
     readonly string _dir;
@@ -413,6 +491,8 @@ sealed class Database : IStorage
             Do(_write, "UPDATE letters SET sender_id = NULL WHERE sender_id NOT IN (SELECT id FROM characters)");
             Do(_write, "DELETE FROM letter_items WHERE letter_id NOT IN (SELECT id FROM letters)");
             foreach (var table in OfGuilds) Do(_write, $"DELETE FROM {table} WHERE guild_id NOT IN (SELECT id FROM guilds)");
+            foreach (var table in OfHomes) Do(_write, $"DELETE FROM {table} WHERE home_id NOT IN (SELECT id FROM homes)");
+            Do(_write, "UPDATE homes SET owner_id = NULL WHERE owner_id NOT IN (SELECT id FROM characters)");
             Do(_write, "DELETE FROM guild_applications WHERE applied_at < datetime('now', '-30 days')");
             Do(_write, "DELETE FROM guilds WHERE id NOT IN (SELECT guild_id FROM guild_members)"); // its last member was deleted
             _read = Open(PathIn(_dir));
@@ -593,8 +673,9 @@ sealed class Database : IStorage
     Dictionary<long, Lot?> _pendingLots = [], _writingLots = []; // the same
     Dictionary<long, Guild?> _pendingGuilds = [], _writingGuilds = []; // null: dissolved
     Dictionary<long, Dictionary<(int Page, int Slot), Bag.Parcel>> _pendingBanks = [], _writingBanks = [];
-    bool Waiting => _pendingBanks.Count + _pending.Count + _pendingAccounts.Count + _pendingContacts.Count + _pendingLetters.Count + _pendingLots.Count + _pendingGuilds.Count > 0;
-    bool Writing => _writingBanks.Count + _writing.Count + _writingAccounts.Count + _writingContacts.Count + _writingLetters.Count + _writingLots.Count + _writingGuilds.Count > 0;
+    Dictionary<long, Home> _pendingHomes = [], _writingHomes = [];
+    bool Waiting => _pendingHomes.Count + _pendingBanks.Count + _pending.Count + _pendingAccounts.Count + _pendingContacts.Count + _pendingLetters.Count + _pendingLots.Count + _pendingGuilds.Count > 0;
+    bool Writing => _writingHomes.Count + _writingBanks.Count + _writing.Count + _writingAccounts.Count + _writingContacts.Count + _writingLetters.Count + _writingLots.Count + _writingGuilds.Count > 0;
     int _together;
     bool _closing, _hurry, _ended;
 
@@ -670,6 +751,15 @@ sealed class Database : IStorage
             Monitor.PulseAll(_gate);
         }
     }
+    public void SaveHome(Home home)
+    {
+        lock (_gate)
+        {
+            if (_ended) { Program.Log($"WARNING: home {home.Id} was changed after the database was closed, that is not saved any more"); return; }
+            _pendingHomes[home.Id] = home;
+            Monitor.PulseAll(_gate);
+        }
+    }
     public void Delete(long pid) => Put(pid, new(Gone: true));
 
     sealed class Release(Database d) : IDisposable
@@ -721,14 +811,14 @@ sealed class Database : IStorage
                 }
                 if (_ended) break;
                 if (_together == 0) (_writing, _pending, _writingAccounts, _pendingAccounts, _writingContacts, _pendingContacts, _writingLetters, _pendingLetters, _writingLots, _pendingLots) = (_pending, [], _pendingAccounts, [], _pendingContacts, [], _pendingLetters, [], _pendingLots, []);
-                if (_together == 0) (_writingGuilds, _pendingGuilds, _writingBanks, _pendingBanks) = (_pendingGuilds, [], _pendingBanks, []);
+                if (_together == 0) (_writingGuilds, _pendingGuilds, _writingBanks, _pendingBanks, _writingHomes, _pendingHomes) = (_pendingGuilds, [], _pendingBanks, [], _pendingHomes, []);
                 _hurry = false;
             }
             var pause = Pause;
             try
             {
                 if (Writing) { Write(_writing, _writingAccounts, _writingContacts, _writingLetters, _writingLots, _writingGuilds); dirty = true; }
-                lock (_gate) { _writing = []; _writingAccounts = []; _writingContacts = []; _writingLetters = []; _writingLots = []; _writingGuilds = []; _writingBanks = []; Monitor.PulseAll(_gate); }
+                lock (_gate) { _writing = []; _writingAccounts = []; _writingContacts = []; _writingLetters = []; _writingLots = []; _writingGuilds = []; _writingBanks = []; _writingHomes = []; Monitor.PulseAll(_gate); }
             }
             catch (Exception e)
             {
@@ -743,6 +833,8 @@ sealed class Database : IStorage
                     _writingGuilds = [];
                     foreach (var (id, items) in _writingBanks) _pendingBanks.TryAdd(id, items);
                     _writingBanks = [];
+                    foreach (var (id, home) in _writingHomes) _pendingHomes.TryAdd(id, home);
+                    _writingHomes = [];
                     foreach (var (id, lot) in _writingLots) _pendingLots.TryAdd(id, lot);
                     _writingLots = [];
                     _writing = [];
@@ -786,6 +878,8 @@ sealed class Database : IStorage
         foreach (var guild in guilds.Values.OfType<Guild>()) One($"guild {guild.Id}", () => Write(guild));
         foreach (var (id, items) in _writingBanks) One($"bank of guild {id}", () => WriteBank(id, items));
         foreach (var (id, lot) in lots) One($"auction {id}", () => Write(id, lot));
+        foreach (var home in _writingHomes.Values) One($"home {home.Id}", () => Leave(home)); // another one may have taken its plot since
+        foreach (var home in _writingHomes.Values) One($"home {home.Id}", () => Write(home));
         t.Commit();
 
         void One(string who, Action write)
@@ -930,6 +1024,71 @@ sealed class Database : IStorage
         lock (_reading)
             return Rows(_read, $"SELECT page, slot, {string.Join(", ", BankFields)} FROM guild_bank_items WHERE guild_id = @0", id).ToDictionary(r => ((int)(long)r[0]!, (int)(long)r[1]!),
                 r => new Bag.Parcel(N(r[2]), (int)(long)r[3]!, (int)(long)r[4]!, r[5] is 1L, FromJson(r[6]), FromJson(r[7]), Upgraded(r, 8)));
+    }
+
+    // ---- homes ----
+
+    void Leave(Home h) => Do(_write, "UPDATE homes SET island = 0 WHERE id = @0 AND (planet <> @1 OR island <> @2)", h.Id, (long)h.Planet, (long)h.Island);
+
+    static readonly string[] HomeFields = ["account", "planet", "island", "name", "owner_id", "owner_name", "bought_at", "level", "land_level", "is_public", "music", "last_piece", "pond"];
+    static readonly string[] PieceFields = ["object_id", "parent", "x", "y", "z", "w", "turn_x", "turn_y", "turn_z", "scale", "on_wall", "state", "is_model", "links"];
+
+    void Write(Home h)
+    {
+        Do(_write, $"INSERT INTO homes (id, {string.Join(", ", HomeFields)}) VALUES (@0, @1, @2, @3, @4, (SELECT id FROM characters WHERE id = @5), {string.Join(", ", Enumerable.Range(6, HomeFields.Length - 5).Select(i => $"@{i}"))}) "
+            + $"ON CONFLICT (id) DO UPDATE SET {string.Join(", ", HomeFields.Select(f => $"{f} = excluded.{f}"))}",
+            h.Id, h.Account, (long)h.Planet, (long)h.Island, h.Name, h.Owner, h.OwnerName, Stamp(h.Bought), (long)h.Level, (long)h.Land, h.Public ? 1L : 0L, h.Music, h.LastPiece, PondText(h.Pond));
+        static IEnumerable<object?[]> Of(string kind, IEnumerable<KeyValuePair<int, long>> all) => all.Select(s => new object?[] { kind, (long)s.Key, s.Value });
+        Sync("home_stock", h.Id, ["kind", "id"], ["count"], [.. Of("resource", h.Resources), .. Of("facility", h.Facilities), .. Of("object", h.Objects), .. Of("essence", h.Essences),
+            .. h.Recipes.Select(r => new object?[] { "recipe", (long)r, 1L })], "home_id");
+        Sync("home_soils", h.Id, ["soil"], ["seed_id", "essence_id", "planted_ms", "watered", "watered_ms"],
+            h.Soils.Select(s => new object?[] { (long)s.Key, (long)s.Value.Seed, (long)s.Value.Essence, s.Value.Planted, (long)s.Value.Watered, s.Value.WateredAt }), "home_id");
+        var there = Rows(_write, "SELECT id FROM characters WHERE id IN (SELECT value FROM json_each(@0))", JsonSerializer.Serialize(h.Guests.Keys)).Select(r => (long)r[0]!).ToHashSet();
+        Sync("home_guests", h.Id, ["character_id"], ["name", "class"], h.Guests.Where(g => there.Contains(g.Key)).Select(g => new object?[] { g.Key, g.Value.Name, g.Value.Vocation }), "home_id");
+        Sync("home_furniture", h.Id, ["piece"], PieceFields, h.Pieces.Values.Select(p => new object?[] { p.Uid, (long)p.Object, p.Parent, p.X, p.Y, p.Z, p.W, p.Yaw, p.Pitch, p.Roll, p.Scale, p.Wall ? 1L : 0L, p.State, p.White ? 1L : 0L, p.Links }), "home_id");
+        Sync("home_plans", h.Id, ["kind", "slot"], ["name", "saved_at", "pond", "pieces"],
+            h.Plans.Select(p => new object?[] { (long)p.Key.Kind, (long)p.Key.Slot, p.Value.Name, Stamp(p.Value.Saved), PondText(p.Value.Pond), JsonSerializer.Serialize(p.Value.Pieces, Json) }), "home_id");
+    }
+
+    static string PondText(System.Collections.Immutable.ImmutableArray<long> pond) => pond.All(n => n == 0) ? "" : string.Concat(pond.Select(n => n.ToString("X16", CultureInfo.InvariantCulture)));
+    static System.Collections.Immutable.ImmutableArray<long> PondFrom(object? text) => text is string { Length: HomeRules.WaterCells / 4 } s && s.All(char.IsAsciiHexDigit)
+        ? [.. s.Chunk(16).Select(n => long.Parse(n, NumberStyles.HexNumber, CultureInfo.InvariantCulture))] : CloudriseReborn.Home.NoPond;
+
+    public List<HomeEntry> HomeEntries()
+    {
+        lock (_reading)
+            return [.. Rows(_read, "SELECT id, account, planet, island, name, owner_id, owner_name, level, is_public FROM homes ORDER BY id")
+                .Select(r => new HomeEntry(N(r[0]), (string)r[1]!, (int)N(r[2]), (int)N(r[3]), (string)r[4]!, N(r[5]), (string)r[6]!, (int)N(r[7]), r[8] is 1L))];
+    }
+
+    public Home? Home(long id)
+    {
+        lock (_gate) if ((_pendingHomes.GetValueOrDefault(id) ?? _writingHomes.GetValueOrDefault(id)) is { } waiting) return waiting;
+        lock (_reading)
+        {
+            if (Rows(_read, $"SELECT {string.Join(", ", HomeFields)} FROM homes WHERE id = @0", id) is not [var h]) return null;
+            var pieces = Rows(_read, $"SELECT piece, {string.Join(", ", PieceFields)} FROM home_furniture WHERE home_id = @0", id).ToImmutableDictionary(r => N(r[0]), r => new Home.Piece(N(r[0]), (int)N(r[1]), N(r[2]),
+                R(r[3]), R(r[4]), R(r[5]), R(r[6]), R(r[7]), R(r[8]), R(r[9]), R(r[10]), r[11] is 1L, (string)r[12]!, r[13] is 1L, (string)r[14]!));
+            var stock = Rows(_read, "SELECT kind, id, count FROM home_stock WHERE home_id = @0", id).ToLookup(r => (string)r[0]!, r => KeyValuePair.Create((int)N(r[1]), N(r[2])));
+            return new Home(id, (string)h[0]!, (int)N(h[1]), (int)N(h[2]), (string)h[3]!, N(h[4]), (string)h[5]!, Time(h[6]) ?? DateTime.UtcNow)
+            {
+                Level = Math.Clamp((int)N(h[7]), 1, HomeRules.LastLevel), Land = (int)N(h[8]), Public = h[9] is 1L, Music = (string)h[10]!, Pond = PondFrom(h[12]),
+                Resources = ImmutableSortedDictionary.CreateRange(stock["resource"]), Facilities = ImmutableSortedDictionary.CreateRange(stock["facility"]),
+                Objects = ImmutableSortedDictionary.CreateRange(stock["object"]), Essences = ImmutableSortedDictionary.CreateRange(stock["essence"]), Recipes = [.. stock["recipe"].Select(r => r.Key)],
+                Soils = Rows(_read, "SELECT soil, seed_id, essence_id, planted_ms, watered, watered_ms FROM home_soils WHERE home_id = @0", id)
+                    .ToImmutableSortedDictionary(r => (int)N(r[0]), r => new Home.Soil((int)N(r[1]), (int)N(r[2]), N(r[3]), (int)N(r[4]), N(r[5]))),
+                Guests = Rows(_read, "SELECT character_id, name, class FROM home_guests WHERE home_id = @0", id).ToImmutableSortedDictionary(r => N(r[0]), r => new Home.Guest((string)r[1]!, N(r[2]))),
+                Pieces = pieces, LastPiece = Math.Max(N(h[11]), pieces.Keys.DefaultIfEmpty().Max()),
+                Plans = Rows(_read, "SELECT kind, slot, name, saved_at, pond, pieces FROM home_plans WHERE home_id = @0", id).Select(r => (Key: ((int)N(r[0]), (int)N(r[1])), Plan: PlanFrom(r)))
+                    .Where(p => p.Plan is not null).ToImmutableDictionary(p => p.Key, p => p.Plan!),
+            };
+        }
+    }
+
+    static Home.Plan? PlanFrom(object?[] r)
+    {
+        try { return new((string)r[2]!, Time(r[3]) ?? DateTime.UtcNow, PondFrom(r[4]), [.. JsonSerializer.Deserialize<Home.Piece[]>((string)r[5]!, Json) ?? []]); }
+        catch (JsonException e) { Program.Log("WARNING: a saved plan of a home cannot be read: " + e.Message); return null; }
     }
 
     static string Stamp(DateTime t) => t.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
