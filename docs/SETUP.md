@@ -87,6 +87,9 @@ at the same time and whether the smallest group size of the game counts. Set `fu
 `groups` (0 to 6) and `groupSize` (1 to 5) say how many ordinary enemies wait before each boss. `finderPlayers` is how many players the group finder
 puts together: 0 means the numbers of the game (10, or 20 for the large dungeons), a small server may want 2 to 5.
 
+Bosses are set under `bosses`: `health` is a factor for all of them, `world` turns the bosses of the open world on or off and `returnMinutes` is how long
+those stay away after a defeat.
+
 What enemies drop is set in `data\loot.json`, made at the first start: the chance and amount for enemies for which the game lists loot, the same
 for all other enemies (healing potions, none below level 5), and your own lists by enemy number. `drops` in `server.json` multiplies every
 chance. In a group whose leader has set "need before greed" or "leader assigns", finds from the chosen quality on wait for that decision;

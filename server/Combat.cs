@@ -30,8 +30,9 @@ static class Combat
     public sealed record Cost(bool Points, int Kind, double Value);
     /// <summary>What a skill gives. Resource 1 is health, 4 qi, 5 points, 12 a shield that the buff Shield carries. Property says of what the ratio is taken.</summary>
     public sealed record Gain(int Id, int Time, int Resource, bool Self, int Shape, double Radius, double Amount, int Property, double Ratio, int Max, int Shield = 0);
-    /// <summary>An attack of an enemy. Kind: basic, heavy, area, combo or ranged. Sing is how long it announces the attack, Lasts how long it takes with that. Strength times the ratios of the hits is what it does in blows.</summary>
-    public sealed record Attack(int Skill, string Kind, int Sing, int Lasts, double Reach, double Strength);
+    /// <summary>An attack of an enemy. Kind: basic, heavy, area, combo or ranged. Sing is how long it announces the attack, Lasts how long it takes with that. Strength times the ratios of the hits is what it does in blows.
+    /// Only bosses have the rest. Modes: the difficulties it belongs to. Below: only with less than this share of health. Whom: 0 the current target, 1 a random one, 2 everybody. Shared: the damage is split. Rest: until it comes again.</summary>
+    public sealed record Attack(int Skill, string Kind, int Sing, int Lasts, double Reach, double Strength, int[]? Modes = null, double Below = 1, int Whom = 0, bool Shared = false, int Rest = 0);
     /// <summary>What a passive changes: properties of the character, and values of a skill or (Effect) one of its effects.</summary>
     public sealed record Passive(Change[] Changes, Mod[] Mods);
     public sealed record Mod(bool Effect, int Id, string Prop, string How, double Value);

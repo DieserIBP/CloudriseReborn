@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 56; // raise it when the exported files change, then they are created again
+    public const int Version = 60; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
@@ -78,7 +78,7 @@ static partial class Content
         ["collection"] = 4, ["emotion_act"] = 3, ["model_binds_client"] = 2, ["model_binds_action_client"] = 2, ["monster_action"] = 4,
         ["guild_lv"] = 3, ["guild_ability"] = 5, ["guild_quest"] = 4, ["guild_quest_progress"] = 4,
         ["submaps"] = 3, ["areas"] = 3,
-        ["dungeons"] = 3, ["catalog_boss_list"] = 3, ["arena_queue"] = 3,
+        ["dungeons"] = 3, ["catalog_boss_list"] = 3, ["arena_queue"] = 3, ["catalog_skill_list"] = 3, ["world_boss"] = 2,
     };
 
     /// <summary>What the files are made from. Each file has its own method below, a new one also gets a line in <see cref="Export"/>.</summary>
@@ -123,6 +123,7 @@ static partial class Content
         WriteCrafting(from);
         WriteCooking(from);
         WriteDungeons(from);
+        WriteBosses(from);
         WriteAuction(from);
         WriteForge(from);
         WriteGuilds(from);
@@ -778,7 +779,7 @@ static partial class Content
         Program.Log($"{skills.Values.Sum(s => s.Length)} skills, {choices.Values.Sum(c => c.Length)} skill choices, {glyphs.Length} glyphs and {monsters.Count} enemies");
         // The bosses and the other enemies of the dungeons are not asked for by quests.
         var carriers = t["quest_target"].Values.OfType<Table>().SelectMany(q => Enumerable.Range(1, 3).SelectMany(i => Ints(Sub(q, "TargetInterNpcIDs" + i)))).Where(n => n != 0); // those who have something a quest wants
-        var attacks = AttackContent(from, monsters.Keys.Concat(carriers).Concat(t["catalog_boss_list"].Values.OfType<Table>().SelectMany(b => Ints(Sub(b, "npcID"))).Where(n => n != 0)).Concat(OrdinaryContent(from).Values.SelectMany(o => o)));
+        var attacks = AttackContent(from, monsters.Keys.Concat(carriers).Concat(t["catalog_boss_list"].Values.OfType<Table>().SelectMany(b => Ints(Sub(b, "npcID"))).Where(n => n != 0)).Concat(t["world_boss"].Values.OfType<Table>().Select(b => Int(b, "dwNpcTID"))).Concat(OrdinaryContent(from).Values.SelectMany(o => o)));
         // What a new character wears, by equipment slot. There are three sets, the first one is taken.
         var equips = new SortedDictionary<int, Dictionary<string, object?>>();
         foreach (var (voc, sets) in Sub(t["vocation_initequip_templ"], "CteateEquips") ?? [])

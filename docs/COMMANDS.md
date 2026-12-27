@@ -48,6 +48,7 @@ Parts in parentheses are optional.
 | `!guild exp N`, `!guild tokens N` | Give your own guild experience (without the limit of a day) or guild tokens, up to 2,000,000 at once |
 | `!start` | Travel to the starting point |
 | `!npc ID` | Travel to an NPC |
+| `!boss (NUMBER)` | Without anything the list of bosses in the open world, with a number to one of them |
 | `!dungeon (ID) (difficulty)` | Without anything the list of dungeons, with an ID to its entrance, with a difficulty straight into it |
 | `!announce text` | Message to everybody, in the world chat |
 | `!kick player` | Disconnect a player |

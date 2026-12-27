@@ -88,6 +88,9 @@ es gleichzeitig geben darf und ob die kleinste Gruppengröße des Spiels gilt. M
 `groups` (0 bis 6) und `groupSize` (1 bis 5) bestimmen, wie viele gewöhnliche Gegner vor jedem Boss warten. `finderPlayers` ist die Zahl der Spieler, die
 die Gruppensuche zusammenbringt: 0 heißt wie im Spiel (10, große Dungeons 20), für einen kleinen Server passen 2 bis 5.
 
+Bosse stehen unter `bosses`: `health` ist ein Faktor für die Lebenspunkte aller Bosse, `world` schaltet die Bosse der offenen Welt an oder aus und
+`returnMinutes` sagt, wie lange diese nach einer Niederlage wegbleiben.
+
 Was Gegner fallen lassen, steht in `data\loot.json`, die beim ersten Start entsteht: Chance und Menge für Gegner, für die das Spiel Beute
 nennt, dasselbe für alle anderen (Heiltränke, unter Stufe 5 keine) und eigene Listen je Gegnernummer. `drops` in `server.json` vervielfacht jede
 Chance. Hat der Gruppenleiter „Bedarf vor Gier“ oder „Leiter verteilt“ eingestellt, warten Funde ab der gewählten Güte auf diese Entscheidung.

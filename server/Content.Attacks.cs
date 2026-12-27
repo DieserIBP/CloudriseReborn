@@ -29,7 +29,7 @@ static partial class Content
     static SortedDictionary<int, Combat.Attack[]> AttackContent(Source from, IEnumerable<int> tids)
     {
         var t = from.Tables;
-        var moves = new Dictionary<string, HashSet<string>>();
+        var moves = new Dictionary<string, HashSet<string>>(StringComparer.OrdinalIgnoreCase); // the tables write some bodies differently
         foreach (Match m in ActionName().Matches(Encoding.UTF8.GetString(from.Archive.Read("asset/action.act"))))
             (moves.TryGetValue(m.Groups[1].Value, out var set) ? set : moves[m.Groups[1].Value] = []).Add(m.Groups[2].Value);
 
@@ -51,17 +51,29 @@ static partial class Content
         skills.Sort((a, b) => (a.Off, a.Attack.Skill).CompareTo((b.Off, b.Attack.Skill)));
 
         var all = new SortedDictionary<int, Combat.Attack[]>();
-        foreach (int tid in tids.Distinct())
+        // Some have no skeleton in the table: then the model itself, the beginning of its name, or a human.
+        string BodyOf(Table npc)
         {
-            if (Sub(t["new_npcs"], (long)tid) is not { } npc) continue;
-            string model = Str(npc, "prop_base_model_id"), name = Str(npc, "prop_base_name");
-            string body = Str(Sub(t["model_avatar_configs"], model), "skel_name") is { Length: > 0 } known ? known : model.StartsWith("mj") ? "male" : model.StartsWith("fj") ? "female" : "";
-            if (!moves.TryGetValue(body, out var has)) continue;
+            string model = Str(npc, "prop_base_model_id"), known = Str(Sub(t["model_avatar_configs"], model), "skel_name");
+            if (moves.ContainsKey(model)) return model;
+            if (known.Length > 0) return known;
+            if (model.LastIndexOf('_') is > 3 and var end && moves.ContainsKey(model[..end])) return model[..end];
+            bool armed = Str(npc, "prop_npc_weapon_left") + Str(npc, "prop_npc_weapon_right") != ""; // then it is a human
+            return model.StartsWith("mj") || armed && model.StartsWith('m') ? "male" : model.StartsWith("fj") || armed && model.StartsWith('f') ? "female" : "";
+        }
+        Func<string, bool>? MovesOf(Table npc)
+        {
+            if (!moves.TryGetValue(BodyOf(npc), out var has)) return null;
             // With one weapon in each hand the client asks for the left one.
             string held = Str(npc, "prop_npc_weapon_left") is { Length: > 0 } left ? left : Str(npc, "prop_npc_weapon_right");
             string weapon = Str(Sub(t["weapon_avatar_configs"], held), "weapon_type") is { Length: > 0 } type ? "_" + type : "";
-            bool Can(string a) => has.Contains(a + "a" + weapon + "_c") || has.Contains(a + weapon + "_a") || has.Contains(a + weapon + "_c") || has.Contains(a + weapon)
+            return a => has.Contains(a + "a" + weapon + "_c") || has.Contains(a + weapon + "_a") || has.Contains(a + weapon + "_c") || has.Contains(a + weapon)
                 || has.Contains(a + "_a") || has.Contains(a + "_c") || has.Contains(a);
+        }
+        foreach (int tid in tids.Distinct())
+        {
+            if (Sub(t["new_npcs"], (long)tid) is not { } npc || MovesOf(npc) is not { } Can) continue;
+            string name = Str(npc, "prop_base_name");
             // Styles of the open world first, those made for one boss last. The element in a name decides between equal ones.
             var style = skills.Where(s => Can(s.Animation)).GroupBy(s => s.Style)
                 .OrderByDescending(g => g.Any(s => s.Attack.Kind == "basic")).ThenByDescending(g => g.Key.Any(ch => Elements.Contains(ch) && name.Contains(ch)))
@@ -73,6 +85,7 @@ static partial class Content
             int more = Str(npc, "prop_npc_intensity") switch { "BOSS" => best.Count, "精英" => 2, _ => 1 };
             all[tid] = [first, .. Enumerable.Range(0, Math.Min(more, best.Count)).Select(i => best[(tid + i) % best.Count])];
         }
+        AddBosses(t, all, (npc, animation) => animation != "" && moves.TryGetValue(BodyOf(npc), out var has) && has.Any(m => m == animation || m.StartsWith(animation + "_", StringComparison.Ordinal)));
         Program.Log($"{all.Count} of {tids.Distinct().Count()} enemies with attacks of their own, {all.Values.SelectMany(a => a).Select(a => a.Skill).Distinct().Count()} different skills");
         return all;
     }

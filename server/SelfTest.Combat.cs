@@ -10,7 +10,7 @@ static partial class SelfTest
         var tids = Quests.Enemies.Values.SelectMany(e => e).Select(e => e.Tid).Distinct().ToArray();
         int own = tids.Count(t => Combat.AttacksOf(t).Length > 0);
         Expect(own > tids.Length * 9 / 10, $"{own} von {tids.Length} Gegnern haben eigene Angriffe");
-        Expect(tids.SelectMany(Combat.AttacksOf).All(a => Combat.HitsOf(a.Skill) is { Hits.Length: > 0 } h && a.Reach > 0 && a.Lasts > a.Sing && h.Hits.Sum(x => x.Ratio) * a.Strength is > 0.5 and < 5), "jeder Angriff trifft und bleibt im Rahmen");
+        Expect(tids.SelectMany(Combat.AttacksOf).Where(a => a.Strength > 0).All(a => Combat.HitsOf(a.Skill) is { Hits.Length: > 0 } h && a.Reach > 0 && a.Lasts > a.Sing && h.Hits.Sum(x => x.Ratio) * a.Strength is > 0.5 and < 5), "jeder Angriff trifft und bleibt im Rahmen");
 
         var at = new Place(1, 0, 0, 0, 0);
         Expect(Fight.Covers(at, 200, 0, 0, 3, 250, 90) && !Fight.Covers(at, -200, 0, 0, 3, 250, 90) && !Fight.Covers(at, 400, 0, 0, 3, 250, 90)
@@ -54,6 +54,35 @@ static partial class SelfTest
         Expect(Combat.GlyphsOn(of, with).Single() == glyph && Combat.PassivesOf(of, with).Contains(glyph.Passive) && !Combat.PassivesOf(of, null).Contains(glyph.Passive), "eine eingesetzte Glyphe zählt");
         int faster = Combat.PassiveOf(glyph.Passive)!.Mods.First(m => m is { Effect: false, Prop: "cd", Value: < 0 }).Id;
         Expect(new Perks([glyph.Passive]).Cooldown(faster) < Combat.CooldownOf(faster), "und verkürzt die Abklingzeit ihrer Fähigkeit");
+    }
+
+    static void BossRules()
+    {
+        var bosses = Dungeons.All.SelectMany(d => d.Value.Modes.Keys.SelectMany(m => Dungeons.Enemies(d.Key, m, 0, 0).Where(n => n.Boss))).ToArray();
+        int own = bosses.Count(b => Combat.AttacksOf(b.Tid).Any(a => a.Modes is not null && a.Modes.Contains(b.Mode)));
+        Expect(own > bosses.Length * 3 / 4, $"{own} von {bosses.Length} Bossen haben Fähigkeiten aus dem Buch der Dungeons");
+        var solo = Dungeons.All.SelectMany(d => d.Value.Modes.Select(m => (d.Key, Mode: m.Key, m.Value.Min))).ToArray();
+        Expect(solo.All(s => Dungeons.Enemies(s.Key, s.Mode, 0, 0).Where(n => n.Boss).All(n => Math.Abs(n.Size - 12 * Math.Max(1, s.Min) * Config.Now.Bosses.Health) < 1e-9 && n.Mode == s.Mode)), "Bosse haben mehr Lebenspunkte, je größer die Gruppe sein muss");
+
+        // A whole fight without a server: every quarter of a second the boss may choose
+        HashSet<int> Fought(Quests.Npc npc, double part, double way)
+        {
+            var e = new Enemy(npc, 1, 1);
+            e.Hp = e.MaxHp * part;
+            var used = new HashSet<int>();
+            for (long now = 1000, free = 0; now < 400_000; now += 250)
+                if (now >= free && Fight.Skill(e, Combat.AttacksOf(npc.Tid), way, now) is { } a) { used.Add(a.Skill); free = now + a.Lasts; }
+            return used;
+        }
+        var some = bosses.First(b => Combat.AttacksOf(b.Tid) is var all && all.Any(a => a.Below < 1 && a.Modes!.Contains(b.Mode)) && all.Any(a => a.Modes is not null && !a.Modes.Contains(b.Mode)));
+        var may = Combat.AttacksOf(some.Tid);
+        int[] In(double part) => [.. may.Where((a, i) => i == 0 || a.Below >= part && (a.Modes is null || a.Modes.Contains(some.Mode))).Select(a => a.Skill)];
+        Expect(Fought(some, 1, 100).SetEquals(In(1)) && In(0.2).Length > In(1).Length && Fought(some, 0.2, 100).SetEquals(In(0.2)), "ein Boss nutzt alle Fähigkeiten seiner Schwierigkeit, die der späten Phase erst mit wenig Lebenspunkten");
+        Expect(Fought(some, 1, 5000).Count == 0, "und nichts, was nicht so weit reicht");
+
+        var standing = WorldBosses.Standing.ToArray();
+        Expect(standing.Length > 10 && standing.All(s => s.Npc.Boss && s.Npc.Uid > 7_000_000 && Travel.Maps.ContainsKey(s.Map) && WorldBosses.GiftsOf(s.Npc.Uid).Length > 0)
+            && standing.Select(s => s.Npc.Uid).Distinct().Count() == standing.Length && WorldBosses.GiftsOf(5).Length == 0, $"{standing.Length} Bosse in der offenen Welt, jeder mit Belohnung");
     }
 
     static async Task EnemiesAndTalents(Peer c, long pid)

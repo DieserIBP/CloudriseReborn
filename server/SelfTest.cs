@@ -14,6 +14,7 @@ static partial class SelfTest
     /// <summary>The parts do not touch each other and run at the same time. "spiel", "schutz", "post", "auktion", "gilden", "schmiede" or "dungeons" runs only one.</summary>
     public static async Task<bool> Run(string part)
     {
+        Config.Now = Config.Now with { Bosses = new() { Health = 0.05 } }; // the fights should not take minutes
         var parts = new List<Task<bool>>();
         bool Wanted(string name) => part == name || part is not ("spiel" or "schutz" or "post" or "auktion" or "gilden" or "schmiede" or "dungeons");
         if (Wanted("spiel")) parts.Add(Playing());

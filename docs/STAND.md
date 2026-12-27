@@ -56,6 +56,10 @@
 ## Gebaut, aber nur im Selbsttest geprüft
 
 - Fünf Konfigurationen je Kampfart (378) und Fähigkeiten auf den Maustasten je Konfiguration (487). Eine neue Konfiguration beginnt als Kopie der vorigen. Daten in `combat.json` (`choices`, `glyphs`) aus `skill_choice`, `skill_upgrade` und `remnant_page`.
+- Bosse, Kern von C5 (27.12.2026, `Content.Bosses.cs`, `WorldBosses.cs`, `Fight.Enemies.cs`, Daten in `combat.json` und `bosses.json`): 80 der 96 Dungeonbosse kämpfen mit den Fähigkeiten, die das Dungeonbuch des Clients für sie nennt, je Schwierigkeit. Unter 50 % Lebenspunkten kommen die stärksten dazu, unter 30 % folgen sie schneller.
+  Ein Boss greift den an, der ihm am meisten schadet, und lässt sich nicht betäuben. 15 Weltbosse stehen auf den Karten 6, 15, 16, 21, 26, 2536, 2537 und 2539, jeder Beteiligte bekommt die Gegenstände aus `world_boss`.
+  **Am Client ist noch nichts davon gesehen.** Zum Testen: `!level 40`, `!dungeon 1028 1` und den ersten Boss angreifen, oder `!boss` für die Liste und `!boss 23` für einen Weltboss auf Karte 6. Zuerst prüfen: bewegt sich der Boss bei jeder Fähigkeit und bleibt er dabei am Ort, kommen bei halben Lebenspunkten neue Fähigkeiten, dauert der Kampf angenehm lange (sonst `bosses.health` in `server.json`),
+  steht der Weltboss auf dem Boden, liegt danach die Belohnung in der Tasche. Fehler in `gujianol.log` mit „skill“ oder „action“ notieren.
 - Kampf, C3 (27.12.2026, `Content.Attacks.cs`, `Fight.Enemies.cs`, `Buffs.cs`, `Talents.cs`, `Game.Talents.cs`, Nachrichten in `docs/PROTOKOLL.md`): 641 von 692 Gegnern der Welt und die Dungeonbosse haben eigene Angriffe, passend zu Körper und Waffe. Der Rest (meist Gegenstände oder Körper ohne Bewegungen) nimmt weiter 2154.
   Wer den Bereich eines Angriffs verlässt, bevor er trifft, bekommt nichts ab. Dazu Schaden und Heilung über Zeit, Schilde, Buffs von Gegnern, Bedingungen „nur mit“ und „nur ohne Buff“ und die Ablehnung ohne genug Qi (Verwalter dürfen trotzdem, im Protokoll steht „Rule: not enough qi …“).
   Gewählte Passive und Glyphen verändern Abklingzeit, Kosten, Schaden und Bereich, wo die Tabellen es sagen (42 Passive aus der Auswahl, 19 Glyphen).
@@ -204,6 +208,7 @@
   Gewöhnliche Gegner: Welche zu einem Dungeon gehören, schließen wir aus der Nummer (höchstens 15 neben einem Boss) und dem Titel. Ihre Plätze (höchstens 80 m Fußweg vom Ankunftsort) und die Zahl (3 Gruppen zu 3 vor jedem Boss, `groups` und `groupSize`) sind unsere.
 - Gruppensuche, eigene Regeln: jeder steht nur in einer Schlange. Zeigt die Suche eine fertige Gruppe, gilt ein Nein oder keine Antwort für die ganze angemeldete Gruppe, alle anderen warten auf ihrem Platz weiter. Eine Zusammenstellung nach Rollen verlangt der Server nicht, er verteilt höchstens einen Platz für Schutz und einen für Heilung.
   Wer am längsten wartet, kommt zuerst. Die größte Gruppe stellt den Leiter, alte Gruppen lösen sich dabei auf. Für die Rollenwahl gibt es 20 Sekunden (der Client zeigt 15). Eine Gruppe, die begonnen hat, darf auch mit weniger Spielern zurück, als die Schwierigkeit verlangt.
+  Bosse haben trotzdem Lebenspunkte für die kleinste Gruppe der Schwierigkeit (meist 5), für kleinere Gruppen hilft `bosses.health`.
 - Aufwerten, eigene Regeln (`gear` in `server.json`): Verstärken gelingt immer; schlägt es bei kleinerer Chance fehl, sind Silber und Material weg und das Stück bleibt gleich. Eine Niederlage gegen einen Gegner kostet 5 % Haltbarkeit, „Festgesteckt“ nichts. Bei 0 gibt ein Stück keine Werte mehr. In den Skripten haben wir keine Regel dafür gefunden, nur die Anzeige.
   Dass Verstärken bindet, sagt der Text des Clients. Beim Verzaubern gilt dasselbe. „Alles reparieren“ nimmt die Teile aller Sets, wie der angezeigte Preis.
 - Gilden, eigene Regeln: Einladungen gelten 60 Sekunden, nach einem Nein darf dieselbe Gilde erst danach wieder fragen, höchstens 5 offene je Spieler. Höchstens 5 Bewerbungen je Spieler und 50 je Gilde, 30 Tage lang. Die Leitung wechselt sofort, und der alte Leiter bekommt den Rang des neuen.
@@ -228,6 +233,8 @@
 - Buffs: verlangsamte Gegner laufen halb so schnell. Mehrere Schutzwirkungen mindern nacheinander den Rest.
 - Qi: Maximum 100, Erholung 5 % je Sekunde. Klassenpunkte: Maximum aus `mastery_templ.KpExchange`, ein Punkt je 5 Sekunden. Wer wann
   erholt, steht in `combat/recovery`. Reicht das Qi nicht, lehnt der Server noch nicht ab, das prüft nur der Client.
+- Bosse, eigene Regeln: Lebenspunkte 12-mal so viel wie ein Gegner der Stufe, mal kleinste Gruppengröße, Weltbosse 40-mal. In Dungeons für Gruppen trifft ein Boss 1,5-mal so hart. 3,5 s Pause zwischen zwei Fähigkeiten, jede kommt nach 10 bis 22 s wieder. Zehnfache Erfahrung und zehnfaches Geld.
+  Welche Fähigkeit mit gleichem Namen gemeint ist, schließen wir aus der Nähe der Nummern. Ob sie dem Ziel, einem zufälligen Spieler oder allen gilt, lesen wir aus der Beschreibung. Nennt das Buch keine Phase, warten die stärksten Fähigkeiten bis zur Hälfte. Weltbosse stehen immer da (im Original zu festen Zeiten), Stufe wie der stärkste Questgegner der Karte.
 - Angriffe der Gegner: Welche Fähigkeit zu welchem Gegner gehört, steht nicht im Client. Wir schließen es aus dem Skelett, der Waffe und den Namen der Bewegungen. Einfache Gegner haben einen besonderen Angriff, 精英 zwei, Bosse alle.
   Pausen: schwer 8 s, Bereich 11 s, Kombination 14 s, Fernkampf 5 s, die erste halb so lang. Stärke je Art und Reichweite sind unsere. Bereiche treffen nur Spieler, die schon kämpfen. Ist niemand mehr da, geht der Gegner geheilt nach Hause.
 - Wirkungen über Zeit: Stapel verstärken sie nicht, Erneuern beginnt den Takt nicht neu. Zuerst wird das älteste Schild verbraucht, alle zusammen halten höchstens so viel wie die Lebenspunkte. Bei Qi zählen Unterschiede bis 10 und ein Punkt der Klasse nicht.
@@ -273,7 +280,8 @@ Der Server heißt CloudriseReborn (seit 25.12.2026, Repository `RunZoR/Cloudrise
 
 ## Bekannte Fehler und Lücken
 
-- Dungeons: Verhalten und Stärke der Bosse (C5), Begleiter und Sperrzeiten fehlen. In 12 Dungeons fehlen gewöhnliche Gegner (Liste oben). Die Gruppensuche füllt keine Gruppen auf, die schon im Dungeon sind, und prüft die verlangte Ausrüstungswertung nicht. Bosse ohne Platz im Client fehlen. Kein Eingang bekannt: 1007, 1008, 1013, 1014, 1016, 1017, 1026, 1029, 1064 (nur `!dungeon N D`).
+- Bosse: 16 der 96 Dungeonbosse haben nur allgemeine Angriffe oder den Standardangriff. Helfer, Verwandlungen, Unterbrechen, Spott und besondere Abläufe einzelner Bosse fehlen. Von 29 Weltbossen fehlen 14: Karte oder Boden fehlt, vom Hersteller verworfen, oder sie teilen sich einen Platz.
+- Dungeons: Begleiter und Sperrzeiten fehlen. In 12 Dungeons fehlen gewöhnliche Gegner (Liste oben). Die Gruppensuche füllt keine Gruppen auf, die schon im Dungeon sind, und prüft die verlangte Ausrüstungswertung nicht. Bosse ohne Platz im Client fehlen. Kein Eingang bekannt: 1007, 1008, 1013, 1014, 1016, 1017, 1026, 1029, 1064 (nur `!dungeon N D`).
 - Gilden: ein Teil der Fähigkeiten und Aufgaben (oben), Protokoll, Reparaturkasse, Umbenennen, Lager (camp), Absetzen des Leiters, Gildenland, Boss und Krieg fehlen. Der Server beantwortet diese Nachrichten nicht.
 - Auktionshaus: keine Zeitkarten. Briefe des Hauses sind englisch. Die Suche geht alle Angebote durch und ist für sehr viele Angebote nicht gebaut.
 - Freunde: Notizen (553), Gruppen (463, 280, 480, 25), Stimmung (458), Vorschläge (531), Freundschaftspunkte, der eigene Chat unter Freunden (169) sowie Meister und Schüler fehlen. Der Server beantwortet diese Nachrichten nicht.
@@ -324,7 +332,7 @@ Die Aufgaben mit Fundstellen, Reihenfolge und Aufteilung stehen in `docs/PLAN.md
 
 1. Mehrspieler mit zwei Clients prüfen: Springen und Drehen im Stand, Sichtgrenzen, Flüstern und Namensfehler. Dazu Ende des Sprungs, Ziel des Ziels und Heilzahlen.
 2. Internetbetrieb: gebaut und geprüft, es fehlt der Test mit dem echten Spiel und mit Mitspielern aus anderen Netzen
-3. Kampf ausbauen: Verhalten der Bosse (C5), Fähigkeitsstufen, Geschosse
+3. Kampf ausbauen: Fähigkeitsstufen, Geschosse, besondere Abläufe der Bosse
 4. Ruf und seine Läden, Edelsteine (Rest von A6)
 5. Quests ohne NPC-Standort und ohne prüfbares Ziel, siehe `docs/QUESTS.md`
 6. Übrige Systeme: Gruppen, Gilden, Handel, Berufe, PvP, Bosse, Housing. Umfang siehe `docs/PLAN.md`.

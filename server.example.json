@@ -98,6 +98,8 @@
     // Dungeons. Every group has a copy of its own. These are rules of this server, the group sizes and levels come from the game.
     //   keepMinutes: how long a copy with nobody in it stays as it is. leaveSeconds: until somebody who left the group is brought out.
     //   mostCopies: at the same time on the whole server. fullGroups: ask for the smallest group size the game names.
+    //   groups, groupSize: ordinary enemies before each boss, 0 to 6 groups of 1 to 5.
+    //   finderPlayers: how many players the group finder brings together, 0 takes the numbers of the game (10 or 20).
     "dungeons": {
         "keepMinutes": 10,
         "leaveSeconds": 60,
@@ -106,5 +108,13 @@
         "groups": 3,
         "groupSize": 3,
         "finderPlayers": 0
+    },
+
+    // Bosses, rules of this server. health: a factor for all of them. world: bosses in the open world.
+    //   returnMinutes: how long those stay away after a defeat.
+    "bosses": {
+        "health": 1,
+        "world": true,
+        "returnMinutes": 30
     }
 }

@@ -67,6 +67,7 @@ static class Dungeons
 
     public static Place Arrival(int map, int stop) => All[map].Stops[stop].Arrive is var p ? new(map, p[0], p[1], p[2], p[3]) : throw new InvalidOperationException();
 
+    const double BossHealth = 12;
     static long _nextUid = 6_000_000;
 
     /// <summary>
@@ -78,7 +79,11 @@ static class Dungeons
         var d = All[map];
         int level = d.Modes[difficulty].Level;
         var bosses = d.Stops.SelectMany(s => s.Bosses).Where(b => b.Difficulties.Contains(difficulty)).ToArray();
-        foreach (var b in bosses) yield return new(b.Tid, Interlocked.Increment(ref _nextUid), b.Place[0], b.Place[1], b.Place[2], b.Place[3], b.Template, level);
+        // Our own rule: as much health as fits the smallest group the game names, and harder blows for a group.
+        int group = Math.Max(1, d.Modes[difficulty].Min);
+        foreach (var b in bosses)
+            yield return new(b.Tid, Interlocked.Increment(ref _nextUid), b.Place[0], b.Place[1], b.Place[2], b.Place[3], b.Template, level)
+                { Boss = true, Size = BossHealth * group * Config.Now.Bosses.Health, Power = group > 1 ? 1.5 : 1, Mode = difficulty };
         foreach (var n in Quests.Enemies.GetValueOrDefault(map, []))
             if (bosses.All(b => b.Tid != n.Tid)) yield return n with { Uid = Interlocked.Increment(ref _nextUid) };
         int kind = 0;
