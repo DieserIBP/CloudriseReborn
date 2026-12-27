@@ -110,6 +110,6 @@ Bei Fehlern zusätzlich die reproduzierbaren Schritte und passenden kurzen Logau
 
 ## Branches und nächste Schritte
 
-Am 27.12.2026 wurden 31 vollständig in main übernommene Nebenbranches nach lokaler Sicherung entfernt. Zwei Nebenbranches (`aufgabe/freunde`, `aufgabe/post`) bleiben mit abweichenden alten Commits erhalten. Deren Funktionen sind auf main neu übernommen und erweitert; vor dem Löschen noch die jeweiligen Unterschiede abschließend prüfen. Housing, Dungeons, Kampf, Gilden, Berufe, Kochen und Aufwerten (Kern) sind auf main; nur nach dieser Liste am Client bestätigen.
+`main` enthält Housing, Dungeons, Kampf, Gilden, Berufe, Kochen, den Kern der Ausrüstungsaufwertung sowie Freunde und Post. Die alten Nebenbranches für Freunde und Post wurden nach dem Vergleich ihrer Dateistände und lokaler Sicherung entfernt. Für den Spieltest mit Housing H01–H08 beginnen. Freunde und Post stehen unter S01 und S02.
 
 Lokal gesichert sind die nicht abgeschlossene Edelstein-/Fassungsarbeit aus `.worktrees/aufwerten` (einschließlich neuer `server/Gems.cs`) und der unvollendete Merge aus `.worktrees/housing`. Die vier lokalen Housing-Codekorrekturen stimmen mit dem aktuellen GitHub-Stand überein; den Merge und die Arbeitskopien erst nach Sicherung/Prüfung aufräumen. Auch Arbeitskopien mit eigenem `data/` nie blind löschen. Der lokale PvP-Zweig hat noch keine eigenen Fortschritts-Commits. Die nächste Umsetzung nach den Client-Korrekturen richtet sich nach [PLAN.md](PLAN.md).

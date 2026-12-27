@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- Improved: **Test checklist for housing, friends and mail.** All three features can be tested from the current main branch.
+  The old friends and mail branches matched earlier snapshots already in main and were removed after a local backup. The game client checks are still pending.
+
 - Improved: **Project instructions.** The repository guidelines are clearer and more concise.
   Documentation only; the rules protecting local data and client contents remain unchanged.
 
