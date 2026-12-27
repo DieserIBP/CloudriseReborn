@@ -128,7 +128,8 @@ static partial class SelfTest
     static void Configuring()
     {
         static bool Bad(string text) => Throws<InvalidDataException>(() => Config.Parse(text));
-        Expect(Config.Parse("{}") == new Config() && (Config.Now with { Gear = new Config().Gear }) == new Config() && Config.Parse("// nur ein Name\r\n{\r\n  // Kommentar\r\n  \"realmName\": \"Jadewald // Süd\"\r\n}").RealmName == "Jadewald // Süd", "Einstellungen: was fehlt, bleibt die Vorgabe");
+        Expect(Config.Parse("{}") == new Config() && (Config.Now with { Gear = new Config().Gear, Bosses = new Config().Bosses }) == new Config() && Config.Parse("// nur ein Name\r\n{\r\n  // Kommentar\r\n  \"realmName\": \"Jadewald // Süd\"\r\n}").RealmName == "Jadewald // Süd", "Einstellungen: was fehlt, bleibt die Vorgabe");
+        Expect(Config.Parse("{\"bosses\": {\"health\": 2, \"world\": false}}").Bosses is { Health: 2, World: false, ReturnMinutes: 30 } && Bad("{\"bosses\": {\"health\": 0}}") && Bad("{\"bosses\": null}"), "Einstellungen: Bosse");
         Expect(Bad("") && Bad("{ \"prot\": 1 }") && Bad("{ \"port\": 80 }") && Bad("{ \"serverName\": \"a:b\" }") && Bad("{ \"serverName\": null }") && Bad("{ \"rates\": { \"money\": -1 } }") && Bad("{ \"rates\": null }")
             && Bad("{ \"address\": \"192.168.1.2\" }") && Bad("{ \"lan\": true, \"address\": \"8.8.8.8\" }") && Bad("{ \"port\": 65500 }"), "Tippfehler und unsinnige Werte werden gemeldet");
         var c = Config.Parse("{ \"lan\": true, \"rates\": { \"money\": 1.5 } }");

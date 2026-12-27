@@ -20,7 +20,7 @@ Vorrang hat seit dem 25.12.2026 der Shop, siehe „Shop, Reiten und Datenbank“
 | **1** | ~~A1 Quests mit eigenem Ablauf, Regel~~ erledigt | ~~B1 Gruppen~~ erledigt | ~~C1 Konten und Schutz~~ erledigt, zweite Prüfung offen |
 | **2** | ~~A2 Rest dieser Quests~~ erledigt, ~~A3 Standorte~~ erledigt | ~~B2 Handel~~ erledigt, ~~B3 Post~~ gebaut | ~~C2 Mehrspieler-Feinschliff~~ gebaut, Test mit zwei Clients offen |
 | **3** | ~~A4 Beute~~ gebaut | B4 Gilden: Kern gebaut, Rest (Sonnet) | C3 Kampf ausbauen (Opus) |
-| **4** | A5 Berufe: Handwerk und Grundrezepte am Herd gebaut | B5 Auktionshaus (Sonnet) | ~~C4 Dungeons~~ Kern gebaut, C5 Bosse (Opus) |
+| **4** | A5 Berufe: Handwerk und Grundrezepte am Herd gebaut | B5 Auktionshaus (Sonnet) | ~~C4 Dungeons~~ Kern gebaut, ~~C5 Bosse~~ Kern gebaut |
 | **5** | ~~A6 Ausrüstung verbessern~~ Kern gebaut, Edelsteine offen | B6 Housing (Opus) | C6 PvP (Opus) |
 | **offen** | T Tests im Spiel (Sonnet), zwischen den Schritten | | |
 
@@ -271,11 +271,10 @@ Aufbau in `AGENTS.md`, Stand und Lücken in `STAND.md`, Anmeldung in `PROTOKOLL.
 - Nicht begonnen: Gruppensuche (Modul `queue`, `dungeon_enter` mit `ReplenishPlayer` und `QueueStatusSyncOff`), Begleiter (viertes Feld beim Betreten), Sperrzeiten und gespeicherter Fortschritt für Raids. Stärke und Verhalten der Bosse gehören zu C5.
 - Nicht möglich: 1051, 1053, 1055, 1059, 1060, 1061 und 1071 haben ihren Eingang auf Karte 33, deren Umgebung im Client fehlt.
 
-### C5 Bosse (Opus für die ersten zwei, danach Sonnet, groß)
+### C5 Bosse: Kern gebaut am 27.12.2026, Prüfung am Client offen
 
-- Die Abläufe der Bosse lagen auf dem Server. Im Client liegen Namen, Beschreibungen (`catalog_boss_list`, `catalog_skill_list`), Fähigkeiten und Warnungen (`CombatEventMonitor`). Die Abläufe müssen wir nachbauen, sie werden nicht originalgetreu.
-- Eine Beschreibung in Daten (Phasen bei Lebensprozent, Fähigkeiten, Abstände), zwei Bosse als Vorlage. Weltbosse stehen in `world_boss` (29) mit Karte und Koordinaten und eignen sich als erste.
-- Auch das Verhalten einfacher Gegner gehört in diese Daten, nicht in den Code.
+- Gebaut (`Content.Bosses.cs`, `WorldBosses.cs`, `Fight.Skill`): Fähigkeiten aus `catalog_boss_list` und `catalog_skill_list`, über den Namen mit `skill` verbunden, je Schwierigkeit. Ziel (aktuelles, zufälliges, alle) und Phase liest der Export aus der Beschreibung. Dazu 15 Weltbosse aus `world_boss`. Stand und Test in `STAND.md`.
+- Offen: Abläufe einzelner Bosse (Helfer rufen, Gegenstände im Raum, Verwandlung), Unterbrechen, Spott und Drohung durch Heilung (`threat_rate`), Warnungen im `CombatEventMonitor`, Zeiten der Weltbosse (`dwTraffic`, `dwSchemeTID`), Punkte der Klasse 2 als Belohnung.
 
 ### C6 PvP (Opus, mittel)
 

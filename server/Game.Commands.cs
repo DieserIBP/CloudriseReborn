@@ -29,6 +29,7 @@ sealed partial class Game
         ("start", "!start: travel to the starting point"),
         ("npc", "!npc ID: travel to an NPC"),
         ("dungeon", "!dungeon (ID) (difficulty): list the dungeons, travel to an entrance, or enter at once"),
+        ("boss", "!boss (NUMBER): list the bosses of the open world, or travel to one"),
         ("announce", "!announce text: message to everybody"),
         ("kick", "!kick player: disconnect a player"),
         ("ban", "!ban player or account: lock the account and disconnect"),
@@ -253,6 +254,12 @@ sealed partial class Game
                 else if (Number(2, out int difficulty)) await With(c, stop, () => EnterDungeon(c, dungeon, difficulty, stop));
                 else if (wantedDungeon.Door is not { } door) await Say("The entrance of this dungeon is not known. Add a difficulty to enter at once");
                 else await With(c, stop, () => GoTo(c, new(door.Map, door.Place[0] + 150, door.Place[1], door.Place[2] + 20, 180), stop));
+                break;
+            case "boss":
+                if (!Number(1, out int number))
+                    foreach (var some in WorldBosses.All.Chunk(6)) await Say(string.Join(", ", some.Select(b => $"{b.Number}: map {b.Map}, level {WorldBosses.LevelOf(b) - Levels.First + 1}")));
+                else if (WorldBosses.All.FirstOrDefault(b => b.Number == number) is not { } wantedBoss) await Say("There is no boss with this number. !boss lists all");
+                else await With(c, stop, () => GoTo(c, new(wantedBoss.Map, wantedBoss.Place[0] + 300, wantedBoss.Place[1], wantedBoss.Place[2] + 50, 180), stop));
                 break;
             case "announce":
             {

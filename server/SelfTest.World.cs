@@ -7,7 +7,7 @@ namespace CloudriseReborn;
 /// <summary>Travelling, and two players on one map.</summary>
 static partial class SelfTest
 {
-    static int There(int map) => Quests.On(map).Length + Quests.Enemies.GetValueOrDefault(map, []).Length;
+    static int There(int map) => Quests.On(map).Length + Quests.Enemies.GetValueOrDefault(map, []).Length + WorldBosses.Standing.Count(b => b.Map == map);
 
     /// <summary>Walks a step, travels by map and by chat command, then leaves and enters again.</summary>
     static async Task Travelling(Peer c, long pid)

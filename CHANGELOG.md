@@ -4,6 +4,11 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- New: **Bosses use their own skills.** Dungeon bosses fight with the skills of the dungeon book, get more dangerous at half health and need a real fight.
+  Skills, difficulties and descriptions come from the game data, joined by name: 80 of the 96 dungeon bosses have such skills. Phases, pauses, strength and health are our own rules (`bosses.health` in `server.json`). A boss goes for whoever hurts it most, and stuns do not work on it. Scripted events of single bosses are not built. The game data is read once more on the next start. Tested with the self-test only.
+- New: **World bosses.** 15 bosses now stand in the open world and leave a reward for everybody who fought them.
+  Places and items come from the client. They return 30 minutes after their defeat (`bosses.returnMinutes`), `bosses.world` turns them off. Administrators travel to them with `!boss`. Tested with the self-test only.
+
 - New: **Enemies fight with their own attacks.** Wolves bite, swordsmen strike and bosses use heavy blows and area attacks that you can step out of.
   Skills, areas and times come from the game data, 641 of the 692 enemies in the world and the dungeon bosses have attacks of their own. How often each kind comes and how hard it hits is our own choice. Some attacks put effects on you. An enemy without anybody left to fight goes home and heals. The game data is read once more on the next start. Tested with the self-test only.
 - New: **Damage and healing over time, and shields.** Lasting effects now tick, and shields take damage before your health does.

@@ -166,7 +166,7 @@ static class World
         p.Add(58, true); p.Add(59, true);                  // selectable, hover
         p.Add(68, true);                                   // name visible
         p.Add(9, n.Level);
-        p.Add(304, enemyHealth is null ? 10000 : (long)Stats.EnemyHealth(n.Level)); p.Add(300, enemyHealth ?? 1.0);
+        p.Add(304, enemyHealth is null ? 10000 : (long)(Stats.EnemyHealth(n.Level) * n.Size)); p.Add(300, enemyHealth ?? 1.0);
         p.Add(1099, n.Tid);                                // prop_base_templ_id
         // Name and title last: if the client refused this notation, only the texts would be missing.
         p.Add(1, new LText(n.Text("prop_base_name")));

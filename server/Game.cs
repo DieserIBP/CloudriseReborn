@@ -33,7 +33,7 @@ sealed partial class Game
             {
                 Program.Log($"Enemy {enemy.Npc.Tid} defeated by {string.Join(", ", by)}");
                 var shares = _teams!.Share(by);
-                lock (_world) foreach (var (pid, share) in shares) if (_online.TryGetValue(pid, out var o)) o.Defeated.Enqueue((enemy.Npc.Tid, enemy.Npc.Level, share));
+                lock (_world) foreach (var (pid, share) in shares) if (_online.TryGetValue(pid, out var o)) o.Defeated.Enqueue((enemy.Npc.Tid, enemy.Npc.Level, share * (enemy.Npc.Boss ? 10 : 1))); // our own rule
                 Spoils(enemy, shares);
             },
             pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Place; },
@@ -69,6 +69,7 @@ sealed partial class Game
         _guilds = new(_store, pid => { lock (_lock) return _holders.GetValueOrDefault(pid); }, Keep,
             (pid, guild, name) => { var frame = World.Guild(pid, guild, name); lock (_world) foreach (var o in Viewers(pid)) o.Post(World.SyncUpdate, frame); });
         foreach (var (map, here) in Quests.Enemies) foreach (var npc in here) _fight.Add(npc, map);
+        foreach (var (map, boss) in WorldBosses.Standing) _fight.Add(boss, map);
         _fight.Returned += e => { foreach (var o in OnScene(e.Scene)) Present(o, e); };
         OldSaves.Import(dataDir, _store);
         _lastPid = Math.Max(1000, _store.LastId());

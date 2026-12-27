@@ -17,6 +17,11 @@ static class Quests
 
     public sealed record Npc(int Tid, long Uid, float X, float Y, float Z, float Face, Dictionary<string, JsonElement> Template, int Level = Levels.First, string From = "")
     {
+        /// <summary>A boss has Size times the health and hits Power times as hard as others of its level. Mode is the difficulty of its dungeon.</summary>
+        public bool Boss { get; init; }
+        public double Size { get; init; } = 1;
+        public double Power { get; init; } = 1;
+        public int Mode { get; init; }
         public string Text(string key) => Template.TryGetValue(key, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : "";
         public int Int(string key) => Template.TryGetValue(key, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt32() : 0;
     }

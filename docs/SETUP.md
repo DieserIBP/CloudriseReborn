@@ -85,6 +85,9 @@ Guilds are set under `guild`: factors for the experience and the tokens they get
 Dungeons are set under `dungeons`: how long an empty one stays as it is, when somebody who left the group is brought out, how many there can be
 at the same time and whether the smallest group size of the game counts. Set `fullGroups` to `false` to enter every difficulty alone.
 
+Bosses are set under `bosses`: `health` is a factor for all of them, `world` turns the bosses of the open world on or off and `returnMinutes` is how long
+those stay away after a defeat.
+
 What enemies drop is set in `data\loot.json`, made at the first start: the chance and amount for enemies for which the game lists loot, the same
 for all other enemies (healing potions, none below level 5), and your own lists by enemy number. `drops` in `server.json` multiplies every
 chance. In a group whose leader has set "need before greed" or "leader assigns", finds from the chosen quality on wait for that decision;

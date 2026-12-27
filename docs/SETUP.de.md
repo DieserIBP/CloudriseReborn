@@ -86,6 +86,9 @@ Gilden stehen unter `guild`: Faktoren für ihre Erfahrung und ihre Gildenmarken 
 Dungeons stehen unter `dungeons`: wie lange ein leerer bleibt, wie er ist, wann jemand hinausgebracht wird, der die Gruppe verlassen hat, wie viele
 es gleichzeitig geben darf und ob die kleinste Gruppengröße des Spiels gilt. Mit `fullGroups` auf `false` kommt man in jede Schwierigkeit allein.
 
+Bosse stehen unter `bosses`: `health` ist ein Faktor für die Lebenspunkte aller Bosse, `world` schaltet die Bosse der offenen Welt an oder aus und
+`returnMinutes` sagt, wie lange diese nach einer Niederlage wegbleiben.
+
 Was Gegner fallen lassen, steht in `data\loot.json`, die beim ersten Start entsteht: Chance und Menge für Gegner, für die das Spiel Beute
 nennt, dasselbe für alle anderen (Heiltränke, unter Stufe 5 keine) und eigene Listen je Gegnernummer. `drops` in `server.json` vervielfacht jede
 Chance. Hat der Gruppenleiter „Bedarf vor Gier“ oder „Leiter verteilt“ eingestellt, warten Funde ab der gewählten Güte auf diese Entscheidung.

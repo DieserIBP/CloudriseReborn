@@ -103,5 +103,13 @@
         "leaveSeconds": 60,
         "mostCopies": 200,
         "fullGroups": true
+    },
+
+    // Bosses, rules of this server. health: a factor for all of them. world: bosses in the open world.
+    //   returnMinutes: how long those stay away after a defeat.
+    "bosses": {
+        "health": 1,
+        "world": true,
+        "returnMinutes": 30
     }
 }

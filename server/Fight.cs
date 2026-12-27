@@ -3,18 +3,23 @@ namespace CloudriseReborn;
 /// <summary>An enemy standing on a map or on a copy of it. All players there see the same one.</summary>
 sealed class Enemy(Quests.Npc npc, int map, int scene)
 {
-    public readonly double MaxHp = Stats.EnemyHealth(npc.Level);
+    public readonly double MaxHp = Stats.EnemyHealth(npc.Level) * npc.Size;
     public Quests.Npc Npc = npc; // with its current position
     public readonly Quests.Npc Home = npc;
     public readonly int Map = map, Scene = scene; // see Place.Scene
     public bool Returns => Scene == Map; // on a copy the defeated stay away until it is reset
-    public double Hp = Stats.EnemyHealth(npc.Level);
+    public double Hp = Stats.EnemyHealth(npc.Level) * npc.Size;
     public bool Dead => Hp <= 0;
     public long NextAct; // when it does something again, in ticks
     public long Aim; // the player it goes for, as the clients know it
     public readonly HashSet<long> Attackers = []; // players who hit it in this life
     public long Life; // counts its deaths, so that nothing of the last life lands in the next
     public readonly Dictionary<int, long> Rested = []; // when it may use a special attack again, by skill
+    public readonly Dictionary<long, double> Threat = []; // damage by player, a boss goes for the most
+    public long NextSpecial; // a boss pauses between two of them
+
+    /// <summary>The fight is over.</summary>
+    public void Calm() { Attackers.Clear(); Rested.Clear(); Threat.Clear(); NextSpecial = 0; }
 }
 
 /// <summary>
@@ -118,7 +123,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         frameToViewers(scene, pid, World.SyncUpdate, World.Health(pid, 0, fighting));
         Buffs.Clear(pid);
         Pace(pid);
-        foreach (var enemy in _enemies.Values) enemy.Attackers.Remove(pid);
+        foreach (var enemy in _enemies.Values) { enemy.Attackers.Remove(pid); enemy.Threat.Remove(pid); }
         return death;
     }
 

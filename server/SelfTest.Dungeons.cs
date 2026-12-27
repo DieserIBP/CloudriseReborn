@@ -15,6 +15,7 @@ static partial class SelfTest
         {
             Directory.CreateDirectory(dir);
             Copies();
+            BossRules();
             var accounts = new Accounts(dir);
             await Exploring(dir, accounts, stop.Token);
             Console.WriteLine("Teil Dungeons bestanden");
@@ -255,6 +256,29 @@ static partial class SelfTest
         serve = Program.Serve(listener, second, again.Token);
         var (e, tcpE, _) = await Join("Zweiter", (IPEndPoint)listener.LocalEndpoint, pid: pidB);
         using (tcpE) Expect((await Arrive(e)).Copy == door.Map, "Dungeon: nach dem Neustart steht niemand fest");
+
+        // A boss of the open world, it leaves something for everybody who fought it
+        var (hero, tcpHero, pidHero) = await Join("Erste", (IPEndPoint)listener.LocalEndpoint, true, pidA);
+        using var closingHero = tcpHero;
+        await Arrive(hero);
+        var (big, gift) = WorldBosses.All.Select(w => (w, WorldBosses.GiftsOf(7_000_000 + w.Number).FirstOrDefault(g => Items.For(g.Item, 1)))).First(w => w.Item2 is not null);
+        await Say(hero, 115, 0, $"!level {WorldBosses.LevelOf(big) - Levels.First + 1}"); // it should live long enough to strike back
+        await Say(hero, 115, 0, $"!boss {big.Number}");
+        var met = await Arrive(hero);
+        Expect(met.Map == big.Map && met.Frames.Contains((World.SyncEnter, 7_000_000L + big.Number)), "Boss: der Befehl führt zu ihm, und er steht da");
+        await Do(hero, 115, 0, "!boss");
+        bool got = false, struck = false;
+        for (int i = 0; i < 100 && !(got && struck); i++)
+        {
+            await Say(hero, 97, new LuaTable().Set("x", (double)big.Place[0] - 150).Set("y", (double)big.Place[1]).Set("z", (double)big.Place[2]));
+            await hero.Send(8, new byte[27]);
+            if (i == 0 || struck) await hero.Send(9, cast);
+            await Task.Delay(120, all);
+            struck |= (await Until(hero)).Said.Any(m => m is [348L, long from, long to, ..] && from == 7_000_000L + big.Number && to == pidHero);
+            got = got || i % 5 == 4 && Ask(dir, $"SELECT count(*) FROM character_items WHERE character_id = {pidHero} AND item_id = {gift!.Item}") > 0;
+        }
+        Expect(struck, "Boss: er schlägt zurück");
+        Expect(got, "Boss: nach dem Sieg liegt die Belohnung in der Tasche");
         again.Cancel();
         await serve;
         await second.Closed(TimeSpan.FromSeconds(3));

@@ -21,6 +21,11 @@ sealed partial class Game
         var groups = shares.ToDictionary(s => s.Key, s => _teams!.LootRules(s.Key));
         int difficulty = _instances.DifficultyOf(enemy.Scene); // 0 outside of dungeons
         lock (_world)
+        {
+            // A boss of the open world has something for everybody.
+            foreach (var gift in WorldBosses.GiftsOf(enemy.Npc.Uid))
+                foreach (long pid in shares.Keys)
+                    if (_online.TryGetValue(pid, out var lucky) && lucky.Items is { } bag && Items.For(gift.Item, bag.Vocation)) lucky.Looted.Enqueue((gift.Item, gift.Count));
             foreach (var party in shares.Where(s => _online.GetValueOrDefault(s.Key)?.Items is not null)
                 .GroupBy(s => groups[s.Key]?.Team ?? -s.Key, s => (Pid: s.Key, Conn: _online[s.Key], Share: s.Value)))
             {
@@ -42,6 +47,7 @@ sealed partial class Game
                         if (m.Pid != winner.Pid && m.Conn.InWorld) m.Conn.Post(World.ScriptFrame, notice);
                 }
             }
+        }
     }
 
     /// <summary>Opens the roll window of everybody, or the assign window of the leader.</summary>
