@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- Improved: **Client test results.** The first housing and movement checks are now recorded.
+  Documentation only. Buying and naming a plot, shared account ownership, island travel and flight were observed. Tutorial acceptance, crafting access, ground collision, the return journey, flight boost, slow falling and available quests on the world map remain under investigation. No server changes.
+
 - Improved: **Test checklist for housing, friends and mail.** All three features can be tested from the current main branch.
   The old friends and mail branches matched earlier snapshots already in main and were removed after a local backup. The game client checks are still pending.
 
