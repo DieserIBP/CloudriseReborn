@@ -4,6 +4,11 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- Fixed: **Residence window.** Workshops now report their upgrade level and eligible owners start the introduction when arriving on their island.
+  Moved the Cloudrise portal closer to the arrival point. Reload island data once after the map opens. Ground collision and portal access still need a client check.
+- Improved: **Gliding.** Shift during a sprint jump now asks the game to glide for up to three seconds.
+  Uses the glide skill and reduced gravity. Visual behavior needs a client check.
+
 - Fixed: **Home in the Clouds.** You can now start the housing guide with Ctrl+J and turn it in at the Residence Manager.
   The manager in Cloudrise opens travel, and separate Cloudrise portals offer a return trip. Added the crafting switch and a fallback for falls beneath the building plot. Self-test only.
 - Fixed: **Quest markers.** Available quests now include the quest giver's location for the world map and minimap.

@@ -131,6 +131,12 @@ Für jeden Test entweder OK, Fehler, nicht getestet oder bekannte Lücke eintrag
 
 Bei Fehlern zusätzlich die reproduzierbaren Schritte und passenden kurzen Logausschnitte. Testergebnisse werden anschließend in [STAND.md](STAND.md) übernommen. Ein bestandener Selbsttest ist kein Ersatz für diese Prüfung.
 
+## Nachtest mit Export 63
+
+Export 62 war aktiv. Laut Spieltest blieben Sturz, fehlende Questannahme und fehlendes Gleiten bestehen. Das Rückportal steckte im Stein. Kein Punkt abgehakt.
+
+- [ ] Mit berechtigtem Hausbesitzer zuerst die eigene Insel betreten. Im Questlog nach 4875 sehen, am Portal nach Cloudrise reisen. In der Mitte der Baufläche gehen und springen. Nach Shift sowohl Vorwärtsbewegung als auch Sinktempo und anschließenden normalen Sprung prüfen.
+
 ## Nachtest mit Export 62
 
 - [ ] Auf angezeigter Stufe 37 oder höher Strg+J bestätigen. 4875 bei NPC 2005 und 4876 bei 13264 in Cloudrise abgeben. Für 4877 dort das Residence-Portal benutzen, zum Zentrum reisen und bei 11402 abgeben. Strg+J mit Haus sofort und nach Neuanmeldung prüfen. Ein vorhandenes Haus behalten.

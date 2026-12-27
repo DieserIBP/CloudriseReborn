@@ -291,6 +291,12 @@ Der Server heißt CloudriseReborn (seit 25.12.2026, Repository `RunZoR/Cloudrise
 
 ## Bekannte Fehler und Lücken
 
+**Nachtest mit Export 62, Änderungen in Export 63 (27.12.2026)**
+
+- Der Projektinhaber fiel weiter durch die Baufläche. Der Server löste um 16:55:21 tatsächlich 755 und 772 aus. Das neue Rückportal stand im Stein. Export 63 verschiebt es Richtung Ankunft und sendet den Inselzustand einmal nach dem Kartenaufbau erneut. Kollision und Erreichbarkeit bleiben am Client offen.
+- Einführung weiterhin nicht annehmbar. In diesem Lauf keine neue AcceptGuideQuest-Anfrage gefunden. Im Client brach SetIndustryData beim Vergleich mit nil ab. Das fehlende upgrade_level ist ergänzt. Wer die Voraussetzungen erfüllt, erhält 4875 beim Eintritt auf die eigene Insel automatisch. Kein automatischer Abschluss. Strg+J und Anzeige prüfen.
+- Shift sendete 1000060, kein Gleiten. Der Server versucht jetzt bei Sprint die Gleitfähigkeit 1000065 samt Buff 1090017 und verminderter Schwerkraft. Ob der eigene Client den lokal begonnenen Sturz dadurch beendet, ist unbekannt. Kein Client-Neustart durch die Entwicklung.
+
 **Nachtrag nach den unten stehenden Beobachtungen vom 27.12.2026** (Export 62, Release ohne Warnungen, alle acht Selbsttestteile bestanden, kein erneuter Spieltest)
 
 - H01–H05. Die zuvor unbeantwortete Guide-Anfrage startet 4875. Das Portal zählt für 4877 und der Verwalter öffnet für die Abgabe zuerst den Dialog. Strg+J nach Abgabe, Herstellung mit Schalter 1022, Reise beim Verwalter in Cloudrise und separates Rückportal müssen am Client geprüft werden. Der Grundstückskauf bleibt beim Verwalter auf 4001. Bei einem Sturz unter die Baufläche ohne Flugberechtigung auf dem Mount wird die Fläche neu angefordert und die Figur an den Rand versetzt. Die Ursache des Durchfallens bleibt offen.

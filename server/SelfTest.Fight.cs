@@ -73,7 +73,11 @@ static partial class SelfTest
             BinaryPrimitives.WriteInt32LittleEndian(cast.AsSpan(165), move);
             await c.Send(9, cast);
         }
+        var glide = await Get(Buffs.Begin);
+        Expect(glide[10] is (long)Combat.GlideBuff && glide[6] is true, "Shift startet den Gleitbuff");
+        Expect(Equals((await Get(Buffs.End))[2], glide[11]), "Landung beendet Gleiten");
         var landing = await Get(Buffs.Begin);
+        Expect(updates.Any(f => f.SequenceEqual(World.GlideGravity(self, true))) && updates.Any(f => f.SequenceEqual(World.GlideGravity(self, false))), "Schwerkraft beim Gleiten und nach der Landung");
         Expect(landing[10] is (long)Combat.LandingBuff && landing[4] is 1000L && landing[6] is true, "Landung aktiviert den Folgesprung");
         Expect(Equals((await Get(Buffs.End))[2], landing[11]), "Folgesprung endet nach einer Sekunde");
         await Task.Delay(1200);

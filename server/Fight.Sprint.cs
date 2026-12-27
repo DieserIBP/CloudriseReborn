@@ -10,6 +10,36 @@ sealed partial class Fight
     const int StandsAfter = 1000; // milliseconds without moving
     readonly Dictionary<long, (double X, double Y, double Z, long Since)> _sprinting = [];
     readonly Dictionary<long, long> _descending = [];
+    const int GlideTime = 3000;
+
+    // Shift sends the dive even in the air. Use the client's separate glide skill for a sprint jump.
+    public bool BeginGlide(long pid)
+    {
+        lock (_lock)
+        {
+            if (!_sprinting.ContainsKey(pid) || _descending.ContainsKey(pid) || _riding.ContainsKey(pid)
+                || _fallen.ContainsKey(pid) || where(pid) is not { } at) return false;
+            _descending[pid] = Environment.TickCount64;
+            frameToViewers(at.Scene, pid, World.MoveCombat, World.Casting(pid, at, Combat.GlideSkill, pid, at));
+            Buffs.Give(pid, Combat.GlideBuff, 1, GlideTime, pid);
+            frameToPlayer(pid, World.SyncUpdate, World.GlideGravity(pid, true));
+            return true;
+        }
+    }
+
+    void EndGlide(long pid)
+    {
+        if (!_descending.Remove(pid)) return;
+        Buffs.Remove(pid, Combat.GlideBuff);
+        frameToPlayer(pid, World.SyncUpdate, World.GlideGravity(pid, false));
+    }
+
+    void EndGlides(long now)
+    {
+        if (_descending.Count == 0) return;
+        foreach (var (pid, start) in _descending.ToArray())
+            if (now - start >= GlideTime) EndGlide(pid);
+    }
 
     /// <summary>A skill was used.</summary>
     public void Sprint(long pid, int skill)
@@ -17,9 +47,11 @@ sealed partial class Fight
         lock (_lock)
         {
             long now = Environment.TickCount64;
-            if (skill == 1000060 && _sprinting.ContainsKey(pid)) _descending[pid] = now;
-            if (skill == 1000061 && _descending.Remove(pid, out long started) && now - started < 10_000)
-                Buffs.Give(pid, Combat.LandingBuff, 1, 0, pid);
+            if (_descending.ContainsKey(pid))
+            {
+                EndGlide(pid);
+                if (skill == 1000061) Buffs.Give(pid, Combat.LandingBuff, 1, 0, pid);
+            }
             // Attacks and heals end it. A dodge does not: the client sends one along with the double tap, and in the air it asks for the buff.
             if (skill != Combat.SprintSkill) { if (!KeepsSprint.Contains(skill) && (Combat.HitsOf(skill) is not null || Combat.GainsOf(skill).Length > 0)) Halt(pid); return; }
             if (where(pid) is not { } at || _riding.ContainsKey(pid) || _fallen.ContainsKey(pid)) return;
@@ -39,7 +71,7 @@ sealed partial class Fight
             if (!_sprinting.TryGetValue(pid, out var last)) return;
             long now = Environment.TickCount64;
             if (Math.Abs(at.X - last.X) + Math.Abs(at.Y - last.Y) + Math.Abs(at.Z - last.Z) > 30) _sprinting[pid] = (at.X, at.Y, at.Z, now);
-            else if (now - last.Since > StandsAfter && (!_descending.TryGetValue(pid, out long since) || now - since > 3000)) Halt(pid);
+            else if (now - last.Since > StandsAfter && !_descending.ContainsKey(pid)) Halt(pid);
         }
     }
 
@@ -47,7 +79,7 @@ sealed partial class Fight
 
     void Halt(long pid)
     {
-        _descending.Remove(pid);
+        EndGlide(pid);
         if (!_sprinting.Remove(pid)) return;
         Buffs.Remove(pid, Combat.SprintBuff);
         Pace(pid);

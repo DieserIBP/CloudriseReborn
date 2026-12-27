@@ -136,8 +136,14 @@ static partial class SelfTest
         var bought = await Do(a, 72, Planet, Island, "Blauberg");
         Expect(One(bought, 134) is [_, (long)Planet, (long)Island, long, "Blauberg", null] && homes.Of("Hausherr") is { Stands: true }, "Housing: gekauft");
         Expect(Hears(await Do(a, 72, Planet, 4, "Zweites"), "already"), "Housing: ein Haus je Konto");
+        await Do(d, 115, 0, "!level 37 Hausherr");
+        await Until(a);
         await Say(a, Button("PlayerTransport", Planet, Island));
         var home = await Arrive(a);
+        Expect(home.Said.Any(m => m is [636L, LuaTable start] && start["ID"] is 4875L), "Housing: eigene Insel startet die verfügbare Einführung ohne Fenster");
+        var ready = await Do(a, 379, HomeRules.Map);
+        Expect(One(ready, 586) is [_, (long)Island, LuaTable snapshot] && Sub(snapshot, "facilities").Array.All(v => v is LuaTable f && f["upgrade_level"] is long level && Equals(f["level"], level))
+            && One(await Do(a, 379, HomeRules.Map), 586) is null, "Housing: Boden nach Szenenaufbau einmal neu laden, alle Ausbaustufen gesetzt");
         Expect(home.Copy == middle.Copy && One(home.Said, 392) is [_, (long)Island, LuaTable mineView] && mineView["owner"] is 1L && Sub(mineView, "base")["name"] is "Blauberg" && Sub(Sub(mineView, "decorations"), "water_grid").Array.Count == 16, "Housing: zur eigenen Insel gereist, sie gehört mir");
         await Say(b, Button("PlayerTransport", Planet, Island));
         var visit = await Arrive(b);

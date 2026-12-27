@@ -85,7 +85,7 @@ static class HomeRules
     public static readonly (int Tid, double X, double Y, double Z, double Turn)[] Spots =
     [
         (Board, -300, 900, 80, 0), (Bench, -3914, 470, -498, 160), (Storehouse, -4552, 5678, -197, 270), (Portal, -300, -600, 50, 0),
-        (WorldPortal, -650, -600, 50, 0),
+        (WorldPortal, -300, -100, 50, 0),
         (Carpenter, -2400, 1800, -550, 0), (Smith, -2400, 600, -540, 0), (Tailor, -3600, 1200, -540, 0), (Stone, -5175, 1665, -524, 38),
         (Soil, -2523, 5572, -205, 0), (Soil, -2523, 6372, -205, 0), (Lode, -1800, 7800, 100, 0), (Lode, -2400, 7800, 110, 0),
     ];

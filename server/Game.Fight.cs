@@ -31,6 +31,11 @@ sealed partial class Game
                     break;
                 }
                 if (!Mounts.IsRidersSkill(cast.Skill) && _fight.Dismount(me)) c.Log("Dismounted to use a skill");
+                if (cast.Skill is 1000060 or Combat.GlideSkill)
+                {
+                    if (_fight.BeginGlide(me) && c.Admin) c.Log("Glide started");
+                    break;
+                }
                 var casting = World.Casting(me, c.Place, cast);
                 lock (_world) foreach (var o in Viewers(me)) if (o != c) o.Post(World.MoveCombat, casting);
                 (c.Motion.Held, c.Motion.Jumped, c.Motion.SettleAt) = (true, Jumps.Contains(cast.Skill), 0);

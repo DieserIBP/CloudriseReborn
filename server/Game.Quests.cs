@@ -8,6 +8,7 @@ sealed partial class Game
         switch (msg)
         {
             case 379 when c.Quests is { } q: // quests available on a map
+                if (c.InWorld && c.Place.Map == HomeRules.Map && a is [(long)HomeRules.Map]) await RefreshHomeLand(c, stop);
                 await Quests.SendAcceptable(c, q, stop, a.FirstOrDefault() as long?);
                 break;
             case 11 when c.InWorld && c.Quests is { } q && a.FirstOrDefault() is long uid: // talk to an NPC

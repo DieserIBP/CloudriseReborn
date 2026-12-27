@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 62; // raise it when the exported files change, then they are created again
+    public const int Version = 63; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
@@ -891,6 +891,7 @@ static partial class Content
         // Sprinting: a script gives this buff, no skill table does. The client has to know it for the slow fall.
         if (Sub(t["buff"], (long)Combat.SprintBuff) is { } sprint) buffs[Combat.SprintBuff] = Kept(sprint, true);
         if (Sub(t["buff"], (long)Combat.LandingBuff) is { } landing) buffs[Combat.LandingBuff] = Kept(landing, true);
+        if (Sub(t["buff"], (long)Combat.GlideBuff) is { } glide) buffs[Combat.GlideBuff] = Kept(glide, true);
         foreach (var s in t["skill"].Values.OfType<Table>())
         {
             int id = Int(s, "ID");

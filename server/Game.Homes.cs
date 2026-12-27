@@ -21,8 +21,9 @@ sealed partial class Game
     public sealed class HomeVisit
     {
         public int Island;
+        public bool RefreshLand;
         public (long Piece, int Slot, Place At, long Since)? Seat;
-        public void Clear() => (Island, Seat) = (0, null);
+        public void Clear() => (Island, Seat, RefreshLand) = (0, null, false);
     }
 
     static long Milliseconds => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
@@ -68,6 +69,20 @@ sealed partial class Game
         await SendOwnHome(c, stop);
         await c.Send(stop, NeighbourList, Neighbours(PlanetOf(c.Place), c));
         await LookAround(c, stop);
+        // The first island snapshot may arrive before itemplace.OnSceneInit has created the base models.
+        c.Visit.RefreshLand = c.Visit.Island != 0;
+        if (HomeHere(c) is { } h && Owns(c, h) && c.Quests is { } q && q.CanAccept(4875))
+        {
+            await Quests.Accept(c, q, 4875, stop);
+            await SaveQuests(c, stop);
+        }
+    }
+
+    async Task RefreshHomeLand(Connection c, CancellationToken stop)
+    {
+        if (!c.Visit.RefreshLand) return;
+        c.Visit.RefreshLand = false;
+        if (HomeHere(c) is { } home) await c.Send(stop, IslandAgain, home.Island, IslandView(home, c));
     }
 
     // actor_manager reads a big-endian zero followed by the literal custom path.
@@ -86,8 +101,8 @@ sealed partial class Game
             && !_fight.HasWings(Pid(c.Selected!)) && _fight.DeathOf(Pid(c.Selected!)) is null && c.Watch.Resync.Take())
         {
             StandUp(c);
-            if (island == c.Visit.Island && HomeHere(c) is { } h) await c.Send(stop, IslandLand, h.Land);
-            await LiftTo(c, HomeRules.OnIsland(island, -600, up: 100) with { Copy = c.Place.Copy }, stop);
+            if (island == c.Visit.Island && HomeHere(c) is { } h) await c.Send(stop, IslandAgain, island, IslandView(h, c));
+            await LiftTo(c, HomeRules.OnIsland(island, -300, 400, 150) with { Copy = c.Place.Copy }, stop);
         }
         if (island == c.Visit.Island) return;
         StandUp(c);
@@ -119,7 +134,9 @@ sealed partial class Game
         .Set("planet_id", h.Stands ? h.Planet : 0).Set("island_id", h.Island).Set("pid", !h.Stands ? 0 : h.Owner != 0 ? h.Owner : Owns(viewer, h) ? Pid(viewer.Selected!) : 1L).Set("name", h.Name)
         .Set("level", h.Level).Set("land_lv", h.Land).Set("own_timestamp", h.Id == 0 ? 0 : InMilliseconds(h.Bought)).Set("bgm", h.Music).Set("sys_rename", false).Set("sys_recycle", false).Set("socre", h.Points);
 
-    static LuaTable FacilityView(Home h) => new([.. Enumerable.Range(1, HomeRules.Facilities).Select(i => (object?)new LuaTable().Set("level", h.Facility(i)))]);
+    // SetIndustryData compares both values. Upgrades here complete immediately.
+    static LuaTable FacilityView(Home h) => new([.. Enumerable.Range(1, HomeRules.Facilities)
+        .Select(i => (object?)new LuaTable().Set("level", h.Facility(i)).Set("upgrade_level", h.Facility(i)))]);
 
     static LuaTable SoilView(Home h, int soil)
     {

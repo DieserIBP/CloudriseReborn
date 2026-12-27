@@ -5,6 +5,9 @@ Maßgeblich ist im Zweifel der Code in `server/`.
 
 ## Nachträge zum Client-Test vom 27.12.2026
 
+- Export 63. MainUI/Build vergleicht in SetIndustryData level und upgrade_level der Einrichtungen. Bei sofortigem Ausbau sind beide gleich. 392 kam vor der ersten Kartenanfrage 379. Einmalig 586 bei 379 für die aktuelle Wohnkarte nachschicken, weil changeLandLevel vor OnSceneInit ohne Basismodell zurückkehrt. Ob das die Ursache war, ist ungeklärt.
+- Shift während des Sprints meldet 1000060 (Sturz). Versuch mit Rahmen 15 für 1000065, 567 für 1090017 und Eigenschaft 1330 auf 1. Bei Folgefähigkeit, Sprintabbruch oder nach drei Sekunden wieder 20. Die Frist ist eine Serverregel.
+
 - 379 → 546 (Karte, Tabelle je Quest-ID). `GetAcceptableQuest` liest neben `npc` auch `name`, `icon_type`, `acceptable` und Position [1]. Ohne die Position überspringen MapQuest und MapRaderQuestTarget den Eintrag. Position wie bei 528 mit fX/fY/fZ, uid, tid und der Teilkarte als area. Symbol 1 wie im Questlog angenommen.
 - Strg+J sendete fünfmal 467 mit `scripts/activities/guide.lua`, `AcceptGuideQuest`, 4875, {4876,4877}. Nur 4875 nach CanAccept beginnen. Das Portal 11545 auf Karte 14 zählt für 4877, Abgabe bei 11402 auf 4001. Vor dem Hausfenster aktive Questziele bedienen.
 - MenuConfig verlangt bei Hausbesitz `HomeSystem.HomeIntro` ≥ 4. Nach Abschluss von 4877 und bei erneutem Eintritt senden wir 744, pid, Tabelle mit zwei Nullbytes vor dem wörtlichen Schlüssel und Wert 4, false, nil. Aus actor_manager (#71/#72, gemeinsam für 744/361/213/385) abgeleitet. Zuordnung zum Questabschluss und Auswahl der Nachricht am Client offen.
