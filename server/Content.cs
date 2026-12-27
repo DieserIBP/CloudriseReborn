@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 55; // raise it when the exported files change, then they are created again
+    public const int Version = 56; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
@@ -292,6 +292,7 @@ static partial class Content
 
         var rows = from.Tables["catalog_boss_list"].Values.OfType<Table>().OrderBy(r => Int(r, "ID")).ToArray();
         var all = new SortedDictionary<int, Dungeons.Dungeon>();
+        var ordinary = OrdinaryContent(from);
         foreach (var d in from.Tables["dungeons"].Values.OfType<Table>())
         {
             int id = Int(d, "ID");
@@ -336,9 +337,17 @@ static partial class Content
             foreach (var r in rows.Where(r => Int(r, "sceneID") == id && r.GetValueOrDefault("isBoss") is true))
                 if (At(r) is { } at && (int)Num(Sub(r, "MapID"), 1L) is var map && from.Maps.ContainsKey(map))
                     door ??= new(map, at, Template(byModel.GetValueOrDefault("portal_dungeons_" + Str(scene, "map"), Entrance), Str(d, "name")));
-            all[id] = new(Str(d, "name"), modes, door, Beside(stops[0].Arrive, 400, 180), [.. stops]);
+            var exit = Beside(stops[0].Arrive, 400, 180);
+            var kinds = ordinary.GetValueOrDefault(id, []);
+            var taken = new List<float[]>(stops.SelectMany(s => s.Bosses.Select(b => b.Place).Append(s.Arrive).Append(s.Gate))) { exit };
+            for (int i = 0; kinds.Length > 0 && i < stops.Count; i++)
+            {
+                stops[i] = stops[i] with { Packs = PackContent(ground, stops[i].Arrive, taken) };
+                taken.AddRange(stops[i].Packs.Select(p => p[0]));
+            }
+            all[id] = new(Str(d, "name"), modes, door, exit, [.. stops], [.. kinds.Select(k => Template(k))]);
         }
-        Program.Log($"{all.Count} dungeons, {all.Values.Count(d => d.Door is not null)} of them with an entrance, {all.Values.Sum(d => d.Stops.Sum(s => s.Bosses.Length))} bosses");
+        Program.Log($"{all.Count} dungeons, {all.Values.Count(d => d.Door is not null)} of them with an entrance, {all.Values.Sum(d => d.Stops.Sum(s => s.Bosses.Length))} bosses, ordinary enemies in {all.Values.Count(d => d.Stops.Any(s => s.Packs.Length > 0))} of them");
         return new(all, Template(Passage), Template(Exit));
     }
 
@@ -764,9 +773,9 @@ static partial class Content
                 foreach (int tid in Ints(Sub(target, "TargetMonsterIDs" + i)))
                     if (tid != 0 && Sub(t["new_npcs"], (long)tid) is { } all) monsters[tid] = all;
         Program.Log($"{skills.Values.Sum(s => s.Length)} skills, {choices.Values.Sum(c => c.Length)} skill choices, {glyphs.Length} glyphs and {monsters.Count} enemies");
-        // The bosses of the dungeons are not asked for by quests.
+        // The bosses and the other enemies of the dungeons are not asked for by quests.
         var carriers = t["quest_target"].Values.OfType<Table>().SelectMany(q => Enumerable.Range(1, 3).SelectMany(i => Ints(Sub(q, "TargetInterNpcIDs" + i)))).Where(n => n != 0); // those who have something a quest wants
-        var attacks = AttackContent(from, monsters.Keys.Concat(carriers).Concat(t["catalog_boss_list"].Values.OfType<Table>().SelectMany(b => Ints(Sub(b, "npcID"))).Where(n => n != 0)));
+        var attacks = AttackContent(from, monsters.Keys.Concat(carriers).Concat(t["catalog_boss_list"].Values.OfType<Table>().SelectMany(b => Ints(Sub(b, "npcID"))).Where(n => n != 0)).Concat(OrdinaryContent(from).Values.SelectMany(o => o)));
         // What a new character wears, by equipment slot. There are three sets, the first one is taken.
         var equips = new SortedDictionary<int, Dictionary<string, object?>>();
         foreach (var (voc, sets) in Sub(t["vocation_initequip_templ"], "CteateEquips") ?? [])

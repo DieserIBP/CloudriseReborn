@@ -81,7 +81,7 @@ sealed partial class Game
         }
         copy ??= _instances.Open(owner, Dungeons.Arrival(map, 0), difficulty, rules.MostCopies, i =>
         {
-            foreach (var npc in Dungeons.Enemies(map, difficulty)) _fight.Add(npc, map, i.Uid);
+            foreach (var npc in Dungeons.Enemies(map, difficulty, rules.Groups, rules.GroupSize)) _fight.Add(npc, map, i.Uid);
             Program.Log($"Copy {i.Uid} of map {map}, difficulty {difficulty}, for {i.Owner}");
         });
         if (copy is null) { await Tell(c, "Too many dungeons are open right now, please try again later", stop); return; }

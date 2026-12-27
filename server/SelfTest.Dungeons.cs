@@ -36,7 +36,18 @@ static partial class SelfTest
         Expect(entry.Scene == 7 && (entry with { Copy = a }).Scene == a.Uid && (entry with { Copy = a }).Save().Array.Count == 5, "Kopien: ein Ort weiß, auf welcher er liegt, gespeichert wird das nicht");
         Expect(all.Sweep(new HashSet<int> { a.Uid }, 0).Single() == b && b.Closed && all.Count == 1 && all.Find(7, "house:9") is null && all.Sweep(new HashSet<int>(), 60_000).Count == 0, "Kopien: nur leere verschwinden, nach ihrer Zeit");
 
-        Expect(Dungeons.All.Count > 20 && Dungeons.All.All(d => d.Value.Modes.Count > 0 && d.Value.Modes.Keys.All(m => Dungeons.Enemies(d.Key, m).Any())), $"{Dungeons.All.Count} Dungeons, jede Schwierigkeit hat Gegner");
+        Expect(Dungeons.All.Count > 20 && Dungeons.All.All(d => d.Value.Modes.Count > 0 && d.Value.Modes.Keys.All(m => Dungeons.Enemies(d.Key, m, 0, 0).Any())), $"{Dungeons.All.Count} Dungeons, jede Schwierigkeit hat Gegner");
+        var crowded = Dungeons.All.Where(d => d.Value.Stops.Any(s => s.Packs.Length > 0)).ToArray();
+        Expect(crowded.Length > 15 && crowded.All(d => d.Value.Ordinary.Length > 0) && Dungeons.All.All(d => d.Value.Modes.All(m =>
+        {
+            int alone = Dungeons.Enemies(d.Key, m.Key, 0, 5).Count();
+            var some = Dungeons.Enemies(d.Key, m.Key, 2, 3).ToArray();
+            int stops = d.Value.Stops.Where(s => s.Bosses.Any(b => b.Difficulties.Contains(m.Key))).Sum(s => s.Packs.Take(2).Sum(p => Math.Min(3, p.Length)));
+            return some.Length == alone + stops && some.TakeLast(stops).All(e => e.Level == m.Value.Level) && some.Select(e => e.Uid).Distinct().Count() == some.Length;
+        })), $"Dungeons: gewöhnliche Gegner in {crowded.Length}, so viele wie eingestellt und auf der Stufe der Schwierigkeit");
+        Expect(Dungeons.All.Values.All(d => d.Stops.All(s => s.Packs.All(p => p.Length is >= 3 and <= 5 && p.All(spot => d.Stops.All(o => Way(spot, o.Arrive) > 700 && o.Bosses.All(b => Way(spot, b.Place) > 1000)))))),
+            "Dungeons: kein gewöhnlicher Gegner steht am Ankunftsort oder beim Boss");
+        static double Way(float[] a, float[] b) => Math.Sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]));
         Expect(Dungeons.All.Where(d => d.Value.Door is not null).All(d => Quests.On(d.Value.Door!.Map).Count(n => Dungeons.Behind(n.Uid) == d.Key) == 1)
             && Dungeons.All.Keys.All(m => Quests.On(m).Any(n => Dungeons.IsExit(m, n.Uid)) && Enumerable.Range(0, Dungeons.All[m].Stops.Length).All(i => Quests.On(m).Any(n => Dungeons.StopOf(m, n.Uid) == i))),
             "Dungeons: Eingänge, Portale und Ausgänge stehen auf ihren Karten");

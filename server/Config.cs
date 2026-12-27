@@ -49,6 +49,9 @@ sealed record Config
         public int LeaveSeconds { get; init; } = 60; // for whoever is no longer in the group
         public int MostCopies { get; init; } = 200;
         public bool FullGroups { get; init; } = true;
+        /// <summary>Ordinary enemies: how many groups wait before each boss and how many are in one. 0 groups leave only the bosses.</summary>
+        public int Groups { get; init; } = 3;
+        public int GroupSize { get; init; } = 3;
     }
 
     /// <summary>Gathering. These are our own rules, the original ones ran on the server of the game.</summary>
@@ -161,7 +164,7 @@ sealed record Config
         Need(Shop is not null && new[] { Shop.StartCoins, Shop.QuestCoins, Shop.EnemyCoins }.All(n => n is >= 0 and <= 1_000_000), "the coins under shop must be between 0 and 1000000");
         Need(Crafting is { GatherSeconds: >= 0 and <= 60, GatherAmount: >= 1 and <= 99, RegrowSeconds: >= 0 and <= 86_400, RarePercent: >= 0 and <= 100, NodesPerKind: >= 1 and <= CloudriseReborn.Crafting.MostNodes },
             "crafting needs gatherSeconds 0 to 60, gatherAmount 1 to 99, regrowSeconds 0 to 86400, rarePercent 0 to 100 and nodesPerKind 1 to 6");
-        Need(Dungeons is { KeepMinutes: >= 1 and <= 1440, LeaveSeconds: >= 0 and <= 3600, MostCopies: >= 1 and <= 5000 }, "dungeons needs keepMinutes 1 to 1440, leaveSeconds 0 to 3600 and mostCopies 1 to 5000");
+        Need(Dungeons is { KeepMinutes: >= 1 and <= 1440, LeaveSeconds: >= 0 and <= 3600, MostCopies: >= 1 and <= 5000, Groups: >= 0 and <= 6, GroupSize: >= 1 and <= 5 }, "dungeons needs keepMinutes 1 to 1440, leaveSeconds 0 to 3600, mostCopies 1 to 5000, groups 0 to 6 and groupSize 1 to 5");
         return this;
     }
 

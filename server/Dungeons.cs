@@ -4,7 +4,7 @@ namespace CloudriseReborn;
 
 /// <summary>
 /// The dungeons: difficulties, levels, group sizes, entrances and places of the bosses, all from the client's tables (see <see cref="Content"/>).
-/// Where one arrives and the portals from boss to boss are our own, the original's are not in the client.
+/// Where one arrives, the portals from boss to boss and the places of the ordinary enemies are our own, the original's are not in the client.
 /// </summary>
 static class Dungeons
 {
@@ -12,9 +12,12 @@ static class Dungeons
     public sealed record Mode(int Level, int Min, int Most);
     public sealed record Stand(int Map, float[] Place, Dictionary<string, JsonElement> Template);
     public sealed record Boss(int Tid, float[] Place, int[] Difficulties, Dictionary<string, JsonElement> Template);
-    /// <summary>One or more bosses who stand together, where one arrives and the portal that leads on.</summary>
-    public sealed record Stop(float[] Arrive, float[] Gate, Boss[] Bosses);
-    public sealed record Dungeon(string Name, SortedDictionary<int, Mode> Modes, Stand? Door, float[] Exit, Stop[] Stops);
+    /// <summary>One or more bosses who stand together, where one arrives, the portal that leads on and the spots for groups of ordinary enemies.</summary>
+    public sealed record Stop(float[] Arrive, float[] Gate, Boss[] Bosses)
+    {
+        public float[][][] Packs { get; init; } = [];
+    }
+    public sealed record Dungeon(string Name, SortedDictionary<int, Mode> Modes, Stand? Door, float[] Exit, Stop[] Stops, Dictionary<string, JsonElement>[] Ordinary);
     public sealed record File(SortedDictionary<int, Dungeon> Dungeons, Dictionary<string, JsonElement> Gate, Dictionary<string, JsonElement> Exit);
 
     static readonly File Data = Content.Load<File>("dungeons.json");
@@ -53,8 +56,11 @@ static class Dungeons
 
     static long _nextUid = 6_000_000;
 
-    /// <summary>Everybody to fight on a new copy: the bosses of this difficulty and the enemies the quests ask for there.</summary>
-    public static IEnumerable<Quests.Npc> Enemies(int map, int difficulty)
+    /// <summary>
+    /// Everybody to fight on a new copy: the bosses of this difficulty, the enemies the quests ask for there and groups of ordinary ones on the way to each boss,
+    /// so many and so large as the settings say. The groups of one dungeon take turns through its kinds of enemies.
+    /// </summary>
+    public static IEnumerable<Quests.Npc> Enemies(int map, int difficulty, int packs, int members)
     {
         var d = All[map];
         int level = d.Modes[difficulty].Level;
@@ -62,5 +68,10 @@ static class Dungeons
         foreach (var b in bosses) yield return new(b.Tid, Interlocked.Increment(ref _nextUid), b.Place[0], b.Place[1], b.Place[2], b.Place[3], b.Template, level);
         foreach (var n in Quests.Enemies.GetValueOrDefault(map, []))
             if (bosses.All(b => b.Tid != n.Tid)) yield return n with { Uid = Interlocked.Increment(ref _nextUid) };
+        int kind = 0;
+        foreach (var stop in d.Stops.Where(s => s.Bosses.Any(bosses.Contains)))
+            foreach (var pack in stop.Packs.Take(packs))
+                foreach (var spot in pack.Take(members))
+                    yield return At(Interlocked.Increment(ref _nextUid), spot, d.Ordinary[kind++ % d.Ordinary.Length]) with { Level = level };
     }
 }

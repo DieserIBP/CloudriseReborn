@@ -102,6 +102,8 @@
         "keepMinutes": 10,
         "leaveSeconds": 60,
         "mostCopies": 200,
-        "fullGroups": true
+        "fullGroups": true,
+        "groups": 3,
+        "groupSize": 3
     }
 }
