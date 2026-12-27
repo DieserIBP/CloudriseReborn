@@ -126,6 +126,7 @@ static class World
         // Last in the block: if the client refused one of them, nothing else would be lost.
         if (self) foreach (int move in (int[])[975, 976, 977, 978, 979, 980, 981, 982]) p.Add(move, 1);
         if (self && Config.Now.Auction.Enabled) { p.Add(1017, 1); p.Add(1018, 1); } // prop_switch_auction_sell and _buy
+        if (self) p.Add(1022, 1); // FurnitureCraft and Life/Craft both check this before sending a request
         if (self) p.Add(227, Areas.At(at.Map, at.X, at.Y));  // which part of the map the minimap shows
         if (self) p.Add(Combat.Chosen, Combat.Choices(preferences?[(long)Combat.Chosen] as LuaTable)); // prop_combat_skill_choice
         for (int show = 114; show <= 125; show++) { p.Add(show, true); p.Add(show + 19, true); } // pendants, cloak, robe, footprint

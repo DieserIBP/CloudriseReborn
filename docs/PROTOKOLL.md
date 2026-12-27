@@ -3,6 +3,15 @@
 Gelesen aus `gujianol.exe` und den darin gepackten Skripten. Was davon bestätigt ist, steht in `STAND.md`.
 Maßgeblich ist im Zweifel der Code in `server/`.
 
+## Nachträge zum Client-Test vom 27.12.2026
+
+- 379 → 546 (Karte, Tabelle je Quest-ID). `GetAcceptableQuest` liest neben `npc` auch `name`, `icon_type`, `acceptable` und Position [1]. Ohne die Position überspringen MapQuest und MapRaderQuestTarget den Eintrag. Position wie bei 528 mit fX/fY/fZ, uid, tid und der Teilkarte als area. Symbol 1 wie im Questlog angenommen.
+- Strg+J sendete fünfmal 467 mit `scripts/activities/guide.lua`, `AcceptGuideQuest`, 4875, {4876,4877}. Nur 4875 nach CanAccept beginnen. Das Portal 11545 auf Karte 14 zählt für 4877, Abgabe bei 11402 auf 4001. Vor dem Hausfenster aktive Questziele bedienen.
+- MenuConfig verlangt bei Hausbesitz `HomeSystem.HomeIntro` ≥ 4. Nach Abschluss von 4877 und bei erneutem Eintritt senden wir 744, pid, Tabelle mit zwei Nullbytes vor dem wörtlichen Schlüssel und Wert 4, false, nil. Aus actor_manager (#71/#72, gemeinsam für 744/361/213/385) abgeleitet. Zuordnung zum Questabschluss und Auswahl der Nachricht am Client offen.
+- FurnitureCraft und Life/Craft prüfen Eigenschaft 1022 > 0. Der Server setzt sie für die eigene Figur. Besitz, Zutaten und Rezepte werden weiterhin separat geprüft.
+- itemplace erstellt 32 × 32 Felder zu 250 Einheiten. Bei einem Sturz unter die Fläche fordert 755 mit der aktuellen Ausbaustufe erneut changeLandLevel an, 772 versetzt die Figur an den Rand. Sicherheitsnetz, Ursache der fehlenden Kollision unklar.
+- Nach 1000060 kam im Log 1000061. Dessen OnLaunchStart gibt 1090040 für 1000 ms, der Client schaltet den Sprung auf 1000062. Boost 1000115 kam im Test nicht an. Das Clientskript prüft unter anderem Flugzustand, 481, Hindernisse und Sperr-Buffs.
+
 ## Verbindung
 
 1. Der Server schickt 64 Bytes Begrüßung (`Hello` in `Crypto.cs`). Daraus entsteht der XTEA-Schlüssel.

@@ -4,6 +4,13 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- Fixed: **Home in the Clouds.** You can now start the housing guide with Ctrl+J and turn it in at the Residence Manager.
+  The manager in Cloudrise opens travel, and separate Cloudrise portals offer a return trip. Added the crafting switch and a fallback for falls beneath the building plot. Self-test only.
+- Fixed: **Quest markers.** Available quests now include the quest giver's location for the world map and minimap.
+  Includes the name, icon and availability. Client display still needs checking.
+- Improved: **Movement skills.** Landing after a sprint dive now enables a follow-up jump for one second.
+  Flight boost controls are also listed as learned. Boost activation still needs a client test.
+
 - Improved: **Follow-up client testing.** The reported issues have been narrowed down.
   Documentation only. Recorded repeated tutorial acceptance failure, ground location, portal dialog, flight on map 2, slow-fall behavior and the persistent respawn marker. No server changes.
 

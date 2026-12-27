@@ -98,7 +98,11 @@ static partial class SelfTest
             Expect((string)d[1]! == action && (long)d[2]! == quest && d[7] is LText, $"Dialog {action} {quest}");
         }
         Expect(((LuaTable)(await Get(154))[1]!).Array.Count == 0, "noch keine Quest");
-        Expect(((LuaTable)(await Get(546))[2]!).Hash.Any(q => q.Key is 2932L), "erste Quest wird angeboten");
+        var offers = (LuaTable)(await Get(546))[2]!;
+        var giver = Quests.On(5).Single(n => n.Tid == 5595);
+        Expect(offers[2932L] is LuaTable { Array: [LuaTable point] } offer && offer["npc"] is 5595L && offer["name"] is LText
+            && offer["acceptable"] is true && offer["icon_type"] is 1L && point["uid"] is 105595L
+            && Equals(point["fX"], (double)giver.X) && Equals(point["area"], (long)Areas.At(5, giver.X, giver.Y)), "erste Quest mit Kartenposition und Teilkarte");
         await c.Send(0xFF, Pickle.Pack(172, 2932, 0, 0)); // nothing accepted yet: no answer
         await Talk(5595, "quest_accept", 2932);
         await c.Send(0xFF, Pickle.Pack(307, 2932, 105595));

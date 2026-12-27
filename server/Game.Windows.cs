@@ -21,10 +21,11 @@ sealed partial class Game
         [(DungeonScript, "PlayerEnterDungens")] = EnterDungeonButton,
         [(DungeonScript, "PlayerResetDungens")] = ResetDungeonButton,
         [(HomeScript, "PlayerTransport")] = HomeTravelButton,
+        [("scripts/activities/guide.lua", "AcceptGuideQuest")] = AcceptHomeGuide,
         [(HomeScript, "PlayerWaterSoil")] = (c, v, stop) => HomeOnly(v is [long, long, long], () => Water(c, At(v, 2) ?? 0, stop)),
         [(HomeScript, "PlayerHomeUnStuck")] = (c, v, stop) => HomeOnly(true, () => HomeUnstuck(c, stop)),
         [(HomeScript, "PlayerClearDecorations")] = (c, v, stop) => HomeOnly(true, () => ClearHome(c, stop)),
-        // Steps of a guide in the client. Nothing depends on them here.
+        // A window opening alone is no proof of quest progress.
         [("scripts/common/home/guide/quest_custom.lua", "ModifyQuest")] = (_, _, _) => Task.FromResult(true),
         [("scripts/common/home/home_quest.lua", "CheckSendReward")] = (_, _, _) => Task.FromResult(true),
         [("scripts/common/home/home_callback.lua", "OnHomeOperationGuide")] = (_, _, _) => Task.FromResult(true),
@@ -49,6 +50,21 @@ sealed partial class Game
             default:
                 return false;
         }
+        return true;
+    }
+
+    // Ctrl+J names the first quest and its two successors. Only the server starts follow-ups.
+    async Task<bool> AcceptHomeGuide(Connection c, object?[] values, CancellationToken stop)
+    {
+        if (values is not [4875L, LuaTable { Array: [4876L, 4877L], Hash.Count: 0 }] || c.Quests is not { } q) return false;
+        if (!q.CanAccept(4875))
+        {
+            if (!q.Active.ContainsKey(4875) && !q.Done.Contains(4875) && c.Watch.Lines.Take())
+                await Tell(c, "You do not meet the requirements for Home in the Clouds yet.", stop);
+            return true;
+        }
+        await Quests.Accept(c, q, 4875, stop);
+        await SaveQuests(c, stop);
         return true;
     }
 

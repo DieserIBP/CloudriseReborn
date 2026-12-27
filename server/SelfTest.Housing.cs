@@ -26,6 +26,8 @@ static partial class SelfTest
     static void HomeData()
     {
         var d = HomeRules.Data;
+        Expect(Enumerable.Range(1, HomeRules.Islands).All(i => HomeRules.BelowPlot(HomeRules.OnIsland(i, 4171, -262, -600), i)
+            && !HomeRules.BelowPlot(HomeRules.OnIsland(i, -3914, 470, -498), i)), "Housing: Sturz unter die Baufläche, nicht an der Werkbank");
         Expect(d.Levels.Count == 10 && d.Facilities.Count == HomeRules.Facilities && d.Lands.Count == 3 && d.Seeds.Count == HomeRules.Kinds && d.Objects.Count > 1000 && d.Recipes.Count > 1000 && d.Lessons.Count > 500,
             $"Housing: {d.Objects.Count} Möbel, {d.Recipes.Count} Rezepte");
         Expect(d.Recipes.Values.All(r => d.Objects.ContainsKey(r.Object)) && d.Lessons.Values.SelectMany(l => l.Recipes).Count(d.Recipes.ContainsKey) > 500, "Housing: jedes Rezept ergibt ein bekanntes Möbelstück");
@@ -99,6 +101,26 @@ static partial class SelfTest
         var (d, tcpD, _) = await Join("Verwalterin", true);
         using var closingA = tcpA; using var closingB = tcpB; using var closingD = tcpD;
         foreach (var p in new[] { a, b, d }) await Arrive(p);
+
+        object?[] Guide(long id) => [467, "scripts/activities/guide.lua", "AcceptGuideQuest", id, new LuaTable(4876, 4877)];
+        Expect(One(await Do(a, Guide(4875)), 636) is null, "Housing: Einführung beachtet die Stufe");
+        await Do(d, 115, 0, "!level 73");
+        Expect(One(await Do(d, Guide(4876)), 636) is null, "Housing: keine fremde Quest über die Einführung");
+        Expect(One(await Do(d, Guide(4875)), 636) is [_, LuaTable guideStart] && guideStart["ID"] is 4875L && One(await Do(d, Guide(4875)), 636) is null, "Housing: Strg+J beginnt die Einführung einmal");
+        await Say(d, 262, HomeRules.Cloudrise);
+        await Arrive(d);
+        long manager = Quests.On(14).Single(n => n.Tid == HomeRules.Administrator).Uid;
+        Expect(One(await Do(d, 11, manager), 714) is [_, "HomeSystem", "OpenHomeTransportUI", ..], "Housing: Verwalter in Cloudrise öffnet die Reise");
+        await Do(d, 172, 4875);
+        await Do(d, 172, 4876);
+        Expect(One(await Do(d, 11, Quests.On(14).Single(n => n.Tid == HomeRules.WorldPortal).Uid), 100) is [_, LuaTable goal] && goal["ID"] is 4877L, "Housing: Portal zählt für die Einführung");
+        await Say(d, 262, 202);
+        await Arrive(d);
+        Expect(One(await Do(d, 11, Quests.On(HomeRules.Map).Single(n => n.Tid == HomeRules.Administrator).Uid), 356) is [_, "quest_submit", 4877L, ..], "Housing: Abgabe vor dem Kauf");
+        Expect(One(await Do(d, 172, 4877), 744) is [_, _, LuaTable intro, ..] && intro["\0\0HomeSystem.HomeIntro"] is 4L, "Housing: Einführung abgeschlossen");
+        await Say(d, 11, HomeRules.Npcs.First(n => n.Map == HomeRules.Map && n.Npc.Tid == HomeRules.WorldPortal).Npc.Uid);
+        var back = await Arrive(d);
+        Expect(back.Map == 14 && One(back.Said, 744) is not null, "Housing: Rückweg nach Cloudrise und Einführung bleibt abgeschlossen");
 
         // ---- part 1: a plot
         await Say(a, 262, 202);

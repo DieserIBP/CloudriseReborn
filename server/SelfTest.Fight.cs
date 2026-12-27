@@ -68,6 +68,14 @@ static partial class SelfTest
         await c.Send(9, cast);
         var sprint = await Get(Buffs.Begin);
         Expect(Equals(sprint[1], self) && Equals(sprint[10], (long)Combat.SprintBuff), "Sprint bringt seinen Buff");
+        foreach (int move in new[] { 1000060, 1000061 })
+        {
+            BinaryPrimitives.WriteInt32LittleEndian(cast.AsSpan(165), move);
+            await c.Send(9, cast);
+        }
+        var landing = await Get(Buffs.Begin);
+        Expect(landing[10] is (long)Combat.LandingBuff && landing[4] is 1000L && landing[6] is true, "Landung aktiviert den Folgesprung");
+        Expect(Equals((await Get(Buffs.End))[2], landing[11]), "Folgesprung endet nach einer Sekunde");
         await Task.Delay(1200);
         await Stand();
         Expect(Equals((await Get(Buffs.End))[2], sprint[11]), "im Stehen endet der Sprint");

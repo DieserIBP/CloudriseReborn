@@ -22,7 +22,9 @@ sealed partial class Game
                 break;
             case 172 when c.InWorld && c.Quests is { } q && a.FirstOrDefault() is long id: // hand in a quest
                 if (Quests.All.TryGetValue((int)id, out var done) && !CanTalk(c, n => n.Tid == done.SubmitNpc)) break;
+                bool intro = id == 4877 && !q.Done.Contains(4877);
                 await Quests.Submit(c, q, (int)id, stop);
+                if (intro && q.Done.Contains(4877)) await HomeIntro(c, stop);
                 await SaveQuests(c, stop);
                 break;
             case 382 when c.Quests is { } q && a.Length > 1 && a[0] is long id && a[1] is long scene: // where to go

@@ -184,8 +184,10 @@ static class Combat
         select option;
 
     /// <summary>Sprint (1000001, 1000002, 1000019), sitting down and getting up (1000003, 1000004), jumps (1000011, 1000012), slow fall (1000060 to 1000062),
-    /// on a mount the jump from a standstill, which is also how flying starts (1000036), and touching down (1000040). The other flying skills need no entry.</summary>
-    static readonly int[] Movement = [1000001, 1000002, 1000003, 1000004, 1000011, 1000012, 1000019, 1000036, 1000040, 1000060, 1000061, 1000062];
+    /// on a mount the jump from a standstill, touching down and the boost controls. Fight.Soar still checks the mount and flight permission.</summary>
+    static readonly int[] Movement = [1000001, 1000002, 1000003, 1000004, 1000011, 1000012, 1000019, 1000036, 1000040, 1000060, 1000061, 1000062,
+        Mounts.BoostSkill, Mounts.BrakeSkill, Mounts.LandSkill];
+    public const int LandingBuff = 1090040;
     public const int SprintSkill = 1000001, SprintBuff = 1090002;
 
     /// <summary>Every skill of the class at level 1, and of the choices what the player has chosen. Higher levels are not built yet.</summary>

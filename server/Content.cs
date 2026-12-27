@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 61; // raise it when the exported files change, then they are created again
+    public const int Version = 62; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
@@ -162,6 +162,8 @@ static partial class Content
             if (Sub(t["new_npcs"], (long)tid) is not { } npc) return;
             var fields = NpcFields.Where(npc.ContainsKey).ToDictionary(f => f, f => JsonSerializer.SerializeToElement(npc[f]));
             fields["tid"] = JsonSerializer.SerializeToElement(tid);
+            if (map == HomeRules.Map && tid == HomeRules.WorldPortal)
+                fields["prop_base_name"] = JsonSerializer.SerializeToElement("L(\"Cloudrise\")");
             float height = from.GroundOf(map)?.At((float)x, (float)y) is { } g && Math.Abs(g[2] - z) < 200 ? g[2] : (float)z;
             stands.Add(new(map, island, tid, [(float)x, (float)y, height, (float)((face % 360 + 360) % 360)], fields));
         }
@@ -888,6 +890,7 @@ static partial class Content
             Changed(b, "duration_effects_type", "duration_effects_params", 8), b.GetValueOrDefault("run_script_on_client") is true);
         // Sprinting: a script gives this buff, no skill table does. The client has to know it for the slow fall.
         if (Sub(t["buff"], (long)Combat.SprintBuff) is { } sprint) buffs[Combat.SprintBuff] = Kept(sprint, true);
+        if (Sub(t["buff"], (long)Combat.LandingBuff) is { } landing) buffs[Combat.LandingBuff] = Kept(landing, true);
         foreach (var s in t["skill"].Values.OfType<Table>())
         {
             int id = Int(s, "ID");

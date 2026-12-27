@@ -211,12 +211,20 @@ static class Quests
     {
         long scene = map ?? c.Place.Map;
         var t = new LuaTable();
-        foreach (var (id, q) in All) if (q.AcceptNpc != 0 && q.Map == scene && s.CanAccept(id)) t.Set(id, new LuaTable().Set("npc", q.AcceptNpc));
+        foreach (var (id, q) in All)
+        {
+            if (q.AcceptNpc == 0 || q.Map != scene || !s.CanAccept(id)) continue;
+            if (On(q.Map).FirstOrDefault(n => n.Tid == q.AcceptNpc) is not { } npc) continue;
+            // Both maps skip entries without a position in array slot 1.
+            var point = new LuaTable().Set("fX", (double)npc.X).Set("fY", (double)npc.Y).Set("fZ", (double)npc.Z)
+                .Set("area", Areas.At(q.Map, npc.X, npc.Y)).Set("uid", npc.Uid).Set("tid", npc.Tid);
+            t.Set(id, new LuaTable(point).Set("npc", npc.Tid).Set("name", new LText(q.Name)).Set("icon_type", 1).Set("acceptable", true));
+        }
         return c.Send(stop, 546, scene, t);
     }
 
     /// <summary>The player talks to an NPC or uses an object.</summary>
-    public static async Task<bool> Interact(Connection c, State s, long uid, CancellationToken stop)
+    public static async Task<bool> Interact(Connection c, State s, long uid, CancellationToken stop, bool activeOnly = false)
     {
         int map = c.Place.Map;
         if (On(map).FirstOrDefault(n => n.Uid == uid) is not { } npc) return true;
@@ -234,6 +242,7 @@ static class Quests
                     }
             if (status == Ready && q.SubmitMap == map && q.SubmitNpc == npc.Tid) { await Dialog(c, s, "quest_submit", id, q.Submit, npc, stop); return true; }
         }
+        if (activeOnly) return false;
         foreach (var (id, q) in All)
             if (q.AcceptNpc == npc.Tid && q.Map == map && s.CanAccept(id)) { await Dialog(c, s, "quest_accept", id, q.Accept, npc, stop); return true; }
         return await Shops.Show(c, uid, stop); // false: nothing for quests or goods here

@@ -63,11 +63,16 @@ sealed partial class Game
 
     async Task HomeEntered(Connection c, CancellationToken stop)
     {
+        if (c.Quests?.Done.Contains(4877) == true) await HomeIntro(c, stop);
         if (c.Place.Map != HomeRules.Map) { if (_homes.Of(c.Account) is not null) await SendOwnHome(c, stop); return; }
         await SendOwnHome(c, stop);
         await c.Send(stop, NeighbourList, Neighbours(PlanetOf(c.Place), c));
         await LookAround(c, stop);
     }
+
+    // actor_manager reads a big-endian zero followed by the literal custom path.
+    static Task HomeIntro(Connection c, CancellationToken stop) =>
+        c.Send(stop, 744, Pid(c.Selected!), new LuaTable().Set("\0\0HomeSystem.HomeIntro", 4), false, null);
 
     Task SendOwnHome(Connection c, CancellationToken stop) => c.Send(stop, OwnHome, OwnView(_homes.Of(c.Account), c), null, null);
 
@@ -77,6 +82,13 @@ sealed partial class Game
         if (c.Place.Map != HomeRules.Map) return;
         StandUpIfGone(c);
         int island = HomeRules.IslandAt(c.Place, c.Visit.Island);
+        if (island != 0 && c.Place.Copy is not null && HomeRules.BelowPlot(c.Place, island)
+            && !_fight.HasWings(Pid(c.Selected!)) && _fight.DeathOf(Pid(c.Selected!)) is null && c.Watch.Resync.Take())
+        {
+            StandUp(c);
+            if (island == c.Visit.Island && HomeHere(c) is { } h) await c.Send(stop, IslandLand, h.Land);
+            await LiftTo(c, HomeRules.OnIsland(island, -600, up: 100) with { Copy = c.Place.Copy }, stop);
+        }
         if (island == c.Visit.Island) return;
         StandUp(c);
         if (c.Visit.Island != 0) await c.Send(stop, IslandLeft, c.Visit.Island);
@@ -267,12 +279,19 @@ sealed partial class Game
     async Task<bool> HomeTalk(Connection c, long uid, CancellationToken stop)
     {
         if (HomeRules.Of(uid) is not var (stand, turn) || stand.Map != c.Place.Map) return false;
+        if (c.Quests is { } q && await Quests.Interact(c, q, uid, stop, activeOnly: true)
+            && stand.Tid == HomeRules.Administrator) return true;
         Task Open(string function, params object?[] values) => c.Send(stop, World.InvokeClient, ["HomeSystem", function, .. values]);
         // The window works with the own home, which the client forgets with every map.
         if (c.Place.Map != HomeRules.Map) await SendOwnHome(c, stop);
         switch (stand.Tid)
         {
-            case HomeRules.Administrator: await Open("OpenHomePurchaseUI", true, PlanetFor(c), uid); return true;
+            case HomeRules.WorldPortal when stand.Map == HomeRules.Map:
+                if (_fight.DeathOf(Pid(c.Selected!)) is null && c.Lifting is null && Travel.Stations.TryGetValue(HomeRules.Cloudrise, out var gate))
+                    await GoTo(c, gate.Place, stop);
+                return true;
+            case HomeRules.Administrator when stand.Map == HomeRules.Map: await Open("OpenHomePurchaseUI", true, PlanetFor(c), uid); return true;
+            case HomeRules.Administrator:
             case HomeRules.Portal or HomeRules.WorldPortal: await Open("OpenHomeTransportUI", true, PlanetFor(c), uid); return true;
         }
         var home = HomeHere(c);

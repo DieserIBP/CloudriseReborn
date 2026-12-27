@@ -59,6 +59,16 @@ static class HomeRules
     static readonly Place[] Middles = [.. Enumerable.Range(1, Islands).Select(i => OnIsland(i, 4171, -262))];
     public const double Enter = 10_000, Leave = 12_000, Reach = 12_000;
 
+    // The tile grid is 32 by 32 squares of 250 units. Keep the lower workshops outside the rescue area.
+    public static bool BelowPlot(Place at, int island)
+    {
+        var mid = Middles[island - 1];
+        double angle = mid.Face * Math.PI / 180, x = at.X - mid.X, y = at.Y - mid.Y;
+        return at.Map == Map && at.Z < mid.Z - 400 &&
+            Math.Abs(x * Math.Cos(angle) + y * Math.Sin(angle)) < 4000 &&
+            Math.Abs(y * Math.Cos(angle) - x * Math.Sin(angle)) < 4000;
+    }
+
     /// <summary>The island a place is on. One stays on the island one is on (`now`) a little longer. 0 for none.</summary>
     public static int IslandAt(Place at, int now)
     {
@@ -75,6 +85,7 @@ static class HomeRules
     public static readonly (int Tid, double X, double Y, double Z, double Turn)[] Spots =
     [
         (Board, -300, 900, 80, 0), (Bench, -3914, 470, -498, 160), (Storehouse, -4552, 5678, -197, 270), (Portal, -300, -600, 50, 0),
+        (WorldPortal, -650, -600, 50, 0),
         (Carpenter, -2400, 1800, -550, 0), (Smith, -2400, 600, -540, 0), (Tailor, -3600, 1200, -540, 0), (Stone, -5175, 1665, -524, 38),
         (Soil, -2523, 5572, -205, 0), (Soil, -2523, 6372, -205, 0), (Lode, -1800, 7800, 100, 0), (Lode, -2400, 7800, 110, 0),
     ];
@@ -83,7 +94,8 @@ static class HomeRules
         Administrator = 11402, Portal = 11403, WorldPortal = 11545;
 
     /// <summary>What stands next to travel points: number of the point, NPC, ahead, to the left. 202 is the administrator on the home map (his place is from a scene), 203 its middle, 204 the way there on map 14.</summary>
-    public static readonly (int Station, int Tid, double Ahead, double Left)[] Gates = [(202, Administrator, 252, 8), (203, Portal, 500, -300), (204, Administrator, 400, 300), (204, WorldPortal, 400, -300)];
+    public const int Cloudrise = 204;
+    public static readonly (int Station, int Tid, double Ahead, double Left)[] Gates = [(202, Administrator, 252, 8), (203, Portal, 500, -300), (203, WorldPortal, 500, 300), (Cloudrise, Administrator, 400, 300), (Cloudrise, WorldPortal, 400, -300)];
 
     const long FirstUid = 7_000_000;
     public static IEnumerable<(int Map, Quests.Npc Npc)> Npcs => Data.Stands.Select((s, i) => (s.Map, new Quests.Npc(s.Tid, FirstUid + i, s.Place[0], s.Place[1], s.Place[2], s.Place[3], s.Template, From: s.Map == Map && s.Tid is Administrator or Bench or Storehouse or Stone ? "scene" : "guess")));

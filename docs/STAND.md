@@ -291,6 +291,12 @@ Der Server heißt CloudriseReborn (seit 25.12.2026, Repository `RunZoR/Cloudrise
 
 ## Bekannte Fehler und Lücken
 
+**Nachtrag nach den unten stehenden Beobachtungen vom 27.12.2026** (Export 62, Release ohne Warnungen, alle acht Selbsttestteile bestanden, kein erneuter Spieltest)
+
+- H01–H05. Die zuvor unbeantwortete Guide-Anfrage startet 4875. Das Portal zählt für 4877 und der Verwalter öffnet für die Abgabe zuerst den Dialog. Strg+J nach Abgabe, Herstellung mit Schalter 1022, Reise beim Verwalter in Cloudrise und separates Rückportal müssen am Client geprüft werden. Der Grundstückskauf bleibt beim Verwalter auf 4001. Bei einem Sturz unter die Baufläche ohne Flugberechtigung auf dem Mount wird die Fläche neu angefordert und die Figur an den Rand versetzt. Die Ursache des Durchfallens bleibt offen.
+- W02. Der Positionseintrag in 546 fehlte. Beide Karten überspringen solche Angebote. Die Anzeige mit den ergänzten Daten ist noch offen.
+- K01/K02. 1000060 und die Landung 1000061 kamen an. Der Client bezeichnet die Bewegung als schnellen Fall. Der Folgesprung wurde ergänzt, kein Gleiten. Fisch 2528 und Mount 2599 erlauben laut Daten beide den Boost. Die Meldung 1000115 fehlte im Test. Flugsteuerung als gelernt ergänzt, Wirkung und Animation ungeprüft. K07 bleibt offen, keine eindeutige Quelle für den grünen Marker gefunden.
+
 - Housing-Clientprüfung (27.12.2026): Die Figur fällt auf der gesamten Baufläche durch den Boden (gemeldete Position: Karte 4001, x -10342, y 30591, z 96472). Residence-Portal: Inselwechsel funktioniert, Rückreise nach Cloudrise fehlt. Der Residence Manager in Cloudrise öffnet die Inselkarte, ermöglicht aber keine Einreise. Strg+J fordert zur Annahme der Einführungsquest „Home in the Clouds“ auf; nach Bestätigung erscheint die Quest laut wiederholter Testmeldung nicht. Herstellung ist gesperrt; möglicher Zusammenhang mit der Tutorial-Freischaltung. Die Tests H03–H05 sind noch nicht abgeschlossen. Ursachen nicht geprüft.
 - Wiederbelebung: Der grüne Marker „Open World Respawn Point“ erscheint laut Test auch bei lebender Figur direkt in der Welt und bleibt über Kartenwechsel sichtbar. Sollverhalten und Ursache noch prüfen.
 - Weltkarte (M): Laut Client-Test werden annehmbare Quests auf normalen Karten nicht angezeigt; Filter und tatsächliche Ursache noch ungeprüft.

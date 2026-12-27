@@ -131,6 +131,13 @@ Für jeden Test entweder OK, Fehler, nicht getestet oder bekannte Lücke eintrag
 
 Bei Fehlern zusätzlich die reproduzierbaren Schritte und passenden kurzen Logausschnitte. Testergebnisse werden anschließend in [STAND.md](STAND.md) übernommen. Ein bestandener Selbsttest ist kein Ersatz für diese Prüfung.
 
+## Nachtest mit Export 62
+
+- [ ] Auf angezeigter Stufe 37 oder höher Strg+J bestätigen. 4875 bei NPC 2005 und 4876 bei 13264 in Cloudrise abgeben. Für 4877 dort das Residence-Portal benutzen, zum Zentrum reisen und bei 11402 abgeben. Strg+J mit Haus sofort und nach Neuanmeldung prüfen. Ein vorhandenes Haus behalten.
+- [ ] Verwalter in Cloudrise öffnet die Reise. Auf der Insel das zusätzliche Portal nach Cloudrise testen. Baufläche länger als 20 Sekunden begehen, dabei zwischen stabilem Boden und Rücksetzung an den Rand unterscheiden. Herstellung mit bekanntem Rezept prüfen.
+- [ ] Auf Karte 5 mit neuer Figur vor Annahme der ersten Quest die beiden Karten prüfen. Nach Annahme soll das Angebot verschwinden.
+- [ ] Auf Karte 2 mit Fisch 2528 hoch über freier Fläche nach vorn boosten. Im Log nach Skill 1000115 suchen. Zu Fuß nach Sprint, Sprung und Shift direkt bei der Landung erneut springen.
+
 ## Branches und nächste Schritte
 
 `main` enthält Housing, Dungeons, Kampf, Gilden, Berufe, Kochen, den Kern der Ausrüstungsaufwertung sowie Freunde und Post. Die alten Nebenbranches für Freunde und Post wurden nach dem Vergleich ihrer Dateistände und lokaler Sicherung entfernt. Für den Spieltest mit Housing H01–H08 beginnen. Freunde und Post stehen unter S01 und S02.

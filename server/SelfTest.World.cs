@@ -164,13 +164,14 @@ static partial class SelfTest
         Expect(styled.AsSpan().IndexOf(System.Text.Encoding.ASCII.GetBytes(Look)) >= 0, "Frisur aus mehreren Teilen kommt in der Welt an");
         var entered = World.Enter(1, new LuaTable(), new Place(3, 0, 0, 0, 0), World.Outfit.From(newcomer), newcomer);
         var shown = World.Enter(1, new LuaTable(), new Place(3, 0, 0, 0, 0), World.Outfit.From(newcomer));
-        foreach (int gate in new[] { 975, 976, 977, 978, 979, 980, 981, 982 })
+        foreach (int gate in new[] { 975, 976, 977, 978, 979, 980, 981, 982, 1022 })
         {
             byte[] on = [(byte)gate, (byte)(gate >> 8 | 0x30), 1];
             Expect(entered.AsSpan().IndexOf(on) >= 0 && shown.AsSpan().IndexOf(on) < 0, $"Schalter {gate} für die eigene Figur an");
         }
         Expect(Combat.IsShared(1000012) && Combat.Knows(3, 1043012), "Doppelsprung für alle, Ausweichen je Klasse");
         var learned = Combat.Learned(3, false);
+        Expect(learned[Mounts.BoostSkill] is not null && learned[Mounts.BrakeSkill] is not null && learned[Mounts.LandSkill] is not null, "Flugsteuerung ist gelernt");
         Expect(learned[1000001] is not null && learned[1000003] is not null && learned[1000012] is not null && learned[1000060] is not null, "Sprint, Sitzen, Doppelsprung und langsames Fallen gelten als gelernt");
         Expect(learned[1000036] is not null && learned[1000040] is not null, "Sprung aus dem Stand und Landen auf dem Mount gelten als gelernt");
         var dodge = new byte[218];
