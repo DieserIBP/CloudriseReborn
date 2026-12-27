@@ -330,10 +330,16 @@ Ziel ist, das Projekt später sauber zu veröffentlichen. Bis der Projektinhaber
 - Geprüft am 25.12.2026 per Mustersuche, auch im alten Verlauf: keine Geheimnisse und keine E-Mail-Adresse außer der von GitHub vergebenen.
   Im aktuellen Stand keine Dateien, Questtexte oder Bilder des Spiels. Die aus den Tabellen erzeugte `analyse/quests-uebersicht.json` ist seitdem nicht mehr im Git.
   Ein frischer Klon baut, besteht den Selbsttest, findet das Spiel, und der Client meldet sich an (auf dem PC des Projektinhabers).
-- Erledigt am 25.12.2026: Lizenz AGPL-3.0. Neues Repository ohne den alten Verlauf, das alte heißt `privates Archiv` und bleibt immer
+- Erledigt am 25.12.2026: Lizenz AGPL-3.0. Neues Repository ohne den alten Verlauf. Das alte Archiv bleibt immer
   privat, denn dort liegen Questtexte. Regeln dazu in `AGENTS.md` unter „Git“.
 - Öffentlich schaltet nur der Projektinhaber.
 - Offen: Test auf einem fremden Rechner.
+
+## Client-Prüfung und Arbeitszweige
+
+- Die [Client-Testliste](CLIENT-TEST.md) bündelt die offenen Prüfungen am echten Spiel. Ergebnisse erst nach tatsächlichem Test als bestätigt eintragen.
+- GitHub-Stand vom 27.12.2026: 31 der 33 Nebenbranches sind in `main` enthalten; Freunde und Post wurden mit anderer Historie übernommen. Branches erst nach Abschlussprüfung und Sicherung der Arbeitskopien entfernen.
+- Lokal noch nicht abgeschlossen: Edelsteine und Fassungen in der Arbeitskopie `aufwerten`; Housing-Arbeitskopie mit altem, unvollendetem Merge (Housing ist bereits in GitHub-`main`). PvP hat noch keinen eigenen Implementierungsstand.
 
 ## Fahrplan
 

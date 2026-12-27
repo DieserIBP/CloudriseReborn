@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- Improved: **Client testing guide.** A checklist helps testers verify recently added features in the game.
+  Documentation only; the guide separates known gaps from features waiting for a real client test.
+
 - Fixed: **Housing input validation.** Invalid furniture and crafting identifiers no longer resolve to other valid items, and damaged layouts cannot hang the server during a move or removal.
   The self-test covers oversized identifiers and a cyclic saved layout. All eight self-test parts passed; not yet tested in the game client.
 - New: **Your own home.** Buy an island on one of many planets, travel there and give it a name.

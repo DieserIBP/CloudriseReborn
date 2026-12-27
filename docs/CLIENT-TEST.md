@@ -1,0 +1,115 @@
+# Client-Testplan
+
+Stand: 27.12.2026. Grundlage: `main` auf GitHub (064cd49, einschließlich der Housing-Korrekturen). Dieser Plan ist zum Abhaken am echten Spiel gedacht, nicht als Bestätigung, dass die Punkte funktionieren.
+
+## 0. Vor dem Test
+
+- [ ] Spiel und eigener Server ordentlich beenden. Im Hauptordner `git status --short --branch` prüfen. Bei fremden Änderungen anhalten, nichts verwerfen.
+- [ ] Lokal den Stand holen: `git pull --ff-only origin main`, danach `git log -1 --oneline`. Falls der Git-Index schreibgeschützt ist, in der eigenen PowerShell außerhalb der eingeschränkten Sitzung ausführen. Kein Reset und kein Force-Pull.
+- [ ] Bei ausgeschaltetem Server eine Sicherung von `data/` außerhalb des Arbeitsordners anlegen (insbesondere `players.db`, Shop- und Server-Einstellungen). Version 15 der Datenbank enthält Housing. Die echten Figuren nicht für destruktive Tests verwenden.
+- [ ] `dotnet build server -c Release`, danach `dotnet run -c Release --project server -- --selftest`. Alle acht Teile müssen bestehen. Bei einer neueren Test-Datenbank in `%TEMP%\cloudrise-none` einen neuen TEMP-Ordner für den Selbsttest verwenden, nicht die Spielerdaten löschen.
+- [ ] `start.cmd -Account TestA`; für einen zweiten Client noch einmal `start.cmd -Account TestB`. Zwei verschiedene Testkonten und Figuren anlegen (für Housing zwei Konten, nicht nur zwei Figuren desselben Kontos). Standardbetrieb bleibt lokal; alle Konten sind hier Verwalter. Die Rollenprüfung später separat mit einem normalen Konto durchführen.
+- [ ] Für jeden Fehler Testnummer, Klasse, Karte, Schritte, erwartetes und tatsächliches Verhalten, Uhrzeit und die relevanten neuen Zeilen aus `data/server.log` und `<Spielordner>/bin64/gujianol.log` notieren. Keine Kontodaten, Tickets, vollständigen Logs oder Client-Dateien öffentlich teilen.
+
+Befehle unten im Spielchat eingeben, nicht in PowerShell. `!help` listet sie, [COMMANDS.md](COMMANDS.md) beschreibt sie. Verwalterbefehle bereiten nur den Test vor, die eigentliche Funktion über die Spieloberfläche auslösen. Wo keine genaue Position angegeben ist, Händler/Verwalter nahe dem Reisepunkt suchen. Ein nicht erreichbarer NPC ist selbst ein Testergebnis.
+
+## 1. Housing (höchste Priorität)
+
+Vorbereitung: `!money 300000`, `!home`, zum Verwalter (NPC 11402). Nach Grundstückskauf erneut `!home`.
+
+- [ ] H01: Karte 4001 lädt, Figur steht auf dem Boden, Verwalter/Portal sind erreichbar, Kauffenster öffnet und schließt. Grundstück wählen, Preis und Silber vergleichen, Inselname sichtbar, umbenennen.
+- [ ] H02: Auf der Insel `!home resources`, `!home furniture`, `!home recipes`. Tafel (11384), Werkbank, Lager, Feld und Werkstätten erreichbar; Fenster öffnen und schließen.
+- [ ] H03: Möbel setzen, drehen, verschieben, entfernen; ein Stück auf ein anderes stellen, Unterteil entfernen, Rückgabe ins Lager prüfen. Teich anlegen/entfernen. Ungültige Platzierung oder fehlender Besitz darf keine Möbel erzeugen.
+- [ ] H04: Bauplan speichern, ändern und laden; Vorlage speichern und einsetzen. Prüfen, ob Positionen/Drehungen stimmen und die Kosten/Bestände korrekt sind.
+- [ ] H05: Feld und Lagerstätte bestellen, gießen, `!home grow`, ernten. Material vorher/nachher vergleichen. Werkstatt ausbauen, Rezept lernen und Möbel herstellen.
+- [ ] H06: Türen und Lampen schalten, hinsetzen/aufstehen. `!leave`, dann `!home`: Möbel, Hausname, Ressourcen, Ausbau und Erntezustand bleiben. Dasselbe nach einem geordneten Neustart prüfen.
+- [ ] H07 (2 Clients): B besucht A, sieht Änderungen live, darf zunächst nicht bauen. A gibt B Rechte, B baut, A entzieht Rechte und B kann nicht mehr ändern. Besuch sperren/wieder erlauben. Andere Konten dürfen nicht versehentlich das Haus verändern.
+- [ ] H08 (zuletzt, Wegwerfhaus): umziehen, Rückgabe, erneut kaufen (erwartet 50000 Silber statt 200000 beim ersten Kauf). Prüfen, dass weder fremdes Haus noch Möbel verloren gehen.
+
+Log: `HOMESYSTEM`, `home`, `Building message … is not possible`. Möbel als handelbare Gegenstände, Essenzen 1–5, Nachrichtenbrett, Figuren im Haus und Haus-Geld sind bekannte Lücken.
+
+## 2. Bewegung, Kampf und Fähigkeiten
+
+- [ ] K01: Auf Karte 2 normal bewegen, Sprint (G oder zweimal vorwärts), springen und in der Luft Shift für langsames Fallen. Sprint bleibt an, Doppelsprung/Ausweichen funktionieren weiterhin. Auf Karte 5 auch die erste Quest an der Mauer: Video, Musik, Steuerung danach.
+- [ ] K02: Reittier auf Karte 2 benutzen, `!fly on`, Leertaste zum Abheben (ggf. halten), Höhe ändern, Boost mit zweimal vorwärts oder Shift nach vorn, Ausdauer, Landen, Absteigen. B sieht Flug/Boost auch beim späteren Hinzukommen. Karte 5 verbietet Flug.
+- [ ] K03: Karte 2 oder 5, `!enemy` (oder Gegner der Welt angreifen). Verschiedene Angriffe, Animationen, Schadenszahlen, Bereich verlassen, bevor Treffer kommt; nach Flucht kehrt Gegner geheilt zurück.
+- [ ] K04: Fähigkeiten mit Schild (z. B. Klasse 0: 1013069, Klasse 1: 1022007, Klasse 3: 1043055), Gift/Schaden und Heilung über Zeit; Schildanzeige, Absorb und Zahlen prüfen. Qi, Klassenpunkte, Ladungen, Abklingzeiten und Kosten beobachten. Log auf falsche `Rule: not enough qi`-Meldungen prüfen.
+- [ ] K05: Fähigkeitsbuch: Kampfart wechseln, gewählte Fähigkeiten und Glyphen je Kampfart setzen, alle fünf Konfigurationen und Maustasten ausprobieren, erneut anmelden. Kontrolle am Kampf (Kosten, Abklingzeit oder Schaden der Auswahl vergleichen). Barde, Fox Mage und Spirit Warrior wurden teilweise bereits gesehen; die anderen Klassen sind noch offen.
+- [ ] K06: Fähigkeiten mit der Maus auf Schnellleisten ziehen, wechseln/löschen, Gegenstand auf Leiste ziehen. HUD/Chatreiter, Schnellleisten nach Kartenwechsel und Neustart kontrollieren.
+- [ ] K07: Sterben bzw. Systemmenü Unstuck/Festgesteckt: Wiederbelebungsfenster erscheint, am Ort wiederbeleben, Reisepunkt wählen, einmal 60 Sekunden abwarten. Steuerung, volle LP, Sperrzeit für Wiederbelebung am Ort. Gegenstände und Position stimmen danach.
+- [ ] K08 (2 Clients): Heilfähigkeit auf B, Schadens-/Heilzahlen und Ziel des Ziels prüfen; Drehen im Stand, Sprungende/Landeplatz, Bewegungen und Buffs beim Wiedersehen, Sichtgrenzen (ca. 100/120 m). Gesten unter Skills > Emotion, Hinsetzen/Laufen und Schere-Stein-Papier-Einladung/Annahme/Ablauf.
+
+Logs: `skill`, `action`, `passive`, `shield`, `target`, `Rule:`, `actor already freed`.
+
+## 3. Dungeons, Gruppensuche, Bosse und Beute
+
+- [ ] D01: `!level 40`, `!dungeon 1028`. Portal ansprechen, Schwierigkeit wählen, eintreten; Karte, Boden, NPCs/Gegner, Ende/Weiterportal prüfen. Wenn Eingang nicht funktioniert, separat `!dungeon 1028 1` versuchen.
+- [ ] D02: Gruppen gewöhnlicher Gegner vor Bossen: passende Position, keine Wände/Luft, Gruppengröße und Stärke, Gegner besiegen und Weiterweg testen.
+- [ ] D03: Boss bekämpfen, Animationen, Bereiche, Zielwechsel, stärkere Angriffe bei halben LP/schnellere unter 30 %, Beute und Erfahrung. Eine weitere Schwierigkeit vergleichen. `!boss` listet Weltbosse; `!boss 23` führt zu einem auf Karte 6, Boden/Kampf/Belohnung prüfen.
+- [ ] D04: `!leave`, Tod im Dungeon mit drittem Ausgangsknopf, Wiederbetreten/Zurücksetzen, Abmelden oder Neustart: Ankunft an sicherem Ort. Zwei nicht gruppierte Figuren im gleichen Dungeon dürfen einander nicht sehen; in einer Gruppe schon.
+- [ ] D05 (2 Clients): Server beenden, in `data/server.json` unter `dungeons` vorübergehend `"finderPlayers": 2` setzen (andere Einstellungen erhalten; 1 erlaubt Einzeltest). Neu starten, beide `!level 40` und `!dungeon 1028`, zweite Schwierigkeit (erste bietet keine Suche), getrennt anmelden und Rollen wählen. Wartefenster, Namen/Rollen, beidseitige Annahme, gemeinsamer Eintritt, auch Ablehnung/Timeout und Anmeldung als bestehende Gruppe.
+- [ ] D06 (2 Clients): Vorübergehend in `data/loot.json` die Chance von `common` auf 100 setzen. Gegner ab Stufe 5 besiegen, Beute in Tasche/Chat, volle Tasche. In einer Gruppe „Bedarf“ und Güte Grau wählen: Würfel-/Zuteilfenster, Bedarf/Gier/Passen, Zeitbalken, Verteilung genau einmal. Auch „Leiter verteilt“ und „Jeder für sich“ probieren. Geld, Erfahrung und Questfortschritt vergleichen.
+- [ ] D07: Testwerte in beiden Konfigurationsdateien zurückstellen, gegebenenfalls Server geordnet neu starten.
+
+Logs: `dungeon`, `scene`, `queue`, `drop`, `skill`. Fehlende Dungeon-Eingänge/Begleiter/Sperrzeiten, manche Boss-Abläufe und Auffüllen laufender Gruppen sind bekannte Lücken.
+
+## 4. Berufe und Ausrüstung
+
+- [ ] B01: `!map 3006` (Fox-Mage-Start). Sammelpunkte, Handwerkstisch und Lehrer am Reisepunkt suchen; Ladebalken, Rohstoff in Tasche, Umwandlung in Materialtasche, Lehrermenü; beim Sammeln/Herstellen weggehen und volle Tasche testen.
+- [ ] B02: `!learn 6012`, `!material 4011 10`, `!material 2021 10`, `!money 5000`; am Handwerkstisch herstellen, Material und Ergebnis vergleichen. Veredeln und gelernte Rezepte nach Anmeldung kontrollieren.
+- [ ] B03: Berufsfenster, Stufenbalken und Materialgrenze prüfen, `!life 11`, herstellen, Aufstieg beobachten. Lebensmittelhändler: Rezeptrollen kaufen und per Rechtsklick lernen, am Herd eine und mehrere Portionen nach Rezept kochen (Zutaten/Brennstoff vergleichen). Einige Kochrezepte sind bereits am Client bestätigt.
+- [ ] B04: `!level 73`, `!kit`; ggf. bessere Waffe anlegen. Verstärkungsfenster öffnen, Material und Silber vorher/nachher vergleichen; Balken endet, Stufe und grüner Zuwachs steigen. Verzauberung benutzen, Werte am Gegenstand prüfen.
+- [ ] B05: `!wear 50`, Händler -> Reparieren/Alles reparieren; Symbol, angezeigter und abgezogener Preis, Attribute. Aufwertung bleibt bei erneutem Anmelden erhalten. Ungebundene geeignete Stücke mit Zustand testweise per Handel/Post/Auktion weitergeben, sofern erlaubt.
+- [ ] B06: Tasche/Bank: Stapeln, teilen, verschieben, sortieren, Gegenstände wegwerfen, Sets umbenennen/wechseln, volle Tasche. Nur entbehrliche Testware.
+
+Edelsteine/Fassungen, Verfeinern und Bestimmen gehören noch nicht zum fertigen Main-Stand. Diese nicht als fehlgeschlagene Client-Tests werten.
+
+## 5. Freunde, Post, Auktion, Gilden und Gruppen (2 Clients)
+
+A und B auf demselben Server, zunächst gleiche Karte/gleicher Reisepunkt. Für Tests mit Geld/Gegenständen nur Testcharaktere verwenden.
+
+- [ ] S01: Freundessuche, Anfrage, ablehnen/erneut anfragen/annehmen, Liste mit Name, Stufe, Karte, online/abgemeldet, Stufenänderung von B live. Entfernen, ignorieren, danach Chat/Flüstern/Einladung/Handel blockiert, Ignorieren aufheben. Abgemeldet erneut prüfen.
+- [ ] S02: Boten nahe den Händlern öffnen, Brief an B (Text, Gegenstand, Silber), B nimmt einzeln bzw. alles, prüft Restzeit und Bestände, keine doppelte Entnahme. Nachnahme bezahlen, ohne Silber abweisen, mit vollem Inventar nichts verlieren, Brief zurücksenden/löschen, B abgemeldet anschreiben; `!gift ID COUNT NAME` mit einem gültigen entbehrlichen Testgegenstand prüfen.
+- [ ] S03: Auktionator nahe den Händlern: suchen, Kategorien/Qualität/Sortierung, Angebot einstellen, Pfand abgezogen, B bietet/kauft sofort, Post kommt an. Zurückziehen und (wenn testbar) Ablauf, Rückgabe, Silber/Gebühren vergleichen.
+- [ ] S04: Gildenverwalter bei Händlern finden, gründen, B einladen/annehmen, Bewerbung, Liste, Gildenname über dem Kopf, Chat, Notizen/Ränge/Rechte, Leitung übergeben, Austritt; Auflösung erst ganz am Ende mit leerer Testgilde.
+- [ ] S05: `!guild exp 100000`, `!guild tokens 1000`: Gildenstufe, Marken, Tageserfahrung, Fähigkeiten und Aufgaben mit Zähler/Boni, `!npc 7753` zur Gildentruhe. Ein-/auslagern, teilen/stapeln, zweite Figur sieht Änderung, Rechte je Seite/Rang beachten. Ggf. Fähigkeit 113: bei Reparatur 10 % weniger Abzug (Anzeige bleibt voller Preis). Gildenbank nach Neustart kontrollieren.
+- [ ] S06: Gruppen Bitte um Aufnahme, ablehnen/annehmen, Bereitschaft, Plätze, Leitung, Austritt, Gruppenchat, Standort auf Karte, Beute wie D06. Handel: Anfrage, ablehnen/abbrechen, Gegenstand vom Angebot nehmen, Abstand/Kartenwechsel/Abmelden und volle Tasche, gebundene Ware abweisen; kein Geld oder Gegenstand darf verschwinden.
+- [ ] S07: Kartenchat, Weltchat, Flüstern, Namensdopplung (mit entbehrlichen Figuren), Fehlermeldung. Charakter löschen nur bei eigener entbehrlicher Testfigur, dann Liste/erneutes Anmelden prüfen.
+
+Logs: `guild`, `mail`, `auction`, `friend`, `Rule:`. Sonderfunktionen (Freundesnotizen, Meister/Schüler, Gildenland usw.) siehe bekannte Lücken in [STAND.md](STAND.md).
+
+## 6. Welt, Quests, Shop und Persistenz
+
+- [ ] W01: Neue Figuren mehrerer Klassen erstellen; Startkarten/Startquest kontrollieren (6, 7, 9 Karte 3006, Klasse 8 Ausweichstart Karte 5). Erste Quest samt Video/Ton/Steuerung. Quests mit Gesprächen, Gegenständen, Zählern, Ortszielen, Gegnern und eigenen Schritten, automatisch beginnende/abgebbare Quests stichprobenartig. [QUESTS.md](QUESTS.md) beschreibt die Grenzen.
+- [ ] W02: Reisepunkte über die Karte (nicht nur `!map`), Minimap an Teilkartengrenzen, NPCs aus Gesprächsszenen und zugewiesenen Gebieten; per `!npc ID` aus eigener `data/content/quests.json` (Herkunft `talk`, `camera`, `area`) Stichprobe. NPC 5597 zu Fuß erreichbar? Gegner/Objekte auf dem Boden?
+- [ ] W03: Kleidung, Frisur, Umhang, Waffe und Mounts kaufen, im Kleiderschrank an-/ausziehen, Vorschau in Charakterauswahl, zweiter Spieler sieht Aussehen. Kontowechsel/zweite Figur: Besitzer/Guthaben stimmen, fremdes Konto erhält nichts. Angebote und Neustart prüfen.
+- [ ] W04: Shopverwaltung „Settings“: Testbanner einschalten, Bild hochladen/anzeigen, neu anmelden und anklicken (Vorschau der Ware), anderes Bild abschalten. Preise ändern und im Spiel beobachten, Startguthaben nur für neues Konto. Danach Einstellungen wiederherstellen.
+- [ ] W05: Launcher „This PC“ und Link „Manage shop“; Einstellungen, Charakterspeicherung, Position, Tasche, Ausrüstung, Fähigkeitenbuch, Geld, Shop und Housing nach geordnetem Neustart erhalten. Einstellungen / Testdaten nicht mit echten Konten verwechseln.
+- [ ] W06: Nach Spielstart mit Verwalterbefehlen (nur Testkonten) `!help`, `!who`, `!where`, `!tp`, `!summon`, `!announce`, `!kick` prüfen. Sperren/Entsperren nur mit Wegwerfkonto in Passwortmodus; nicht das letzte Verwalterkonto sperren.
+
+## 7. Passwortbetrieb, LAN/Internet und fremder Rechner
+
+Separater Termin, kein Port-/Firewall-Umbau für einen lokalen Test. Erst eine Sicherung anlegen und den vorherigen Server beenden. [SETUP.de.md](SETUP.de.md) und [HOSTING.de.md](HOSTING.de.md) beachten.
+
+- [ ] N01: Lokal mit `start.cmd -Konten -Account TestAdmin` eigenen Verwalter anlegen. Normales Konto über die vorgesehene Registrierung einrichten; mit normalem Konto laufen/springen/reiten, NPC, Händler, Bank, Fähigkeiten, Gruppe und Handel benutzen. Verwalterbefehle abweisen, keine falschen `Rule:`-Meldungen; Anmelden mit falschem Passwort/Fingerabdruck abweisen.
+- [ ] N02: LAN bewusst starten, zweiter Rechner im eigenen Netz verbindet sich mit eigenem Passwort. Namensfehler, Bewegung, Chat, gemeinsames Spiel. Standardstart danach wieder lokal.
+- [ ] N03: Internet/TLS erst mit ausdrücklich freigegebenem Testhost und zwei Netzen: Launcher Host/Join, Einladung, Ticket, falsche Fingerabdrücke, Client durch Tunnel, Neuverbindung nach Abbruch. Keine Passwörter oder Einladungsdaten ins Ticket/Log kopieren.
+- [ ] N04: Frischer Klon auf einem anderen PC: Build, Selbsttest, installierten Client finden, anmelden, Figur erstellen und Welt betreten. Linux-Server mit echtem Client ist ebenfalls noch offen.
+
+## Ergebnis melden
+
+Für jeden Test entweder OK, Fehler, nicht getestet oder bekannte Lücke eintragen. Beispiel:
+
+| ID | Ergebnis | Klasse/Karte | Was passiert ist |
+|---|---|---|---|
+| H01 | OK / Fehler / offen | | |
+| H03 | OK / Fehler / offen | | |
+| K02 | OK / Fehler / offen | | |
+
+Bei Fehlern zusätzlich die reproduzierbaren Schritte und passenden kurzen Logausschnitte. Testergebnisse werden anschließend in [STAND.md](STAND.md) übernommen. Ein bestandener Selbsttest ist kein Ersatz für diese Prüfung.
+
+## Branches und nächste Schritte
+
+Die Prüfung der GitHub-Branches am 27.12.2026 ergab 33 Nebenbranches: 31 vollständig in der Historie von main, zwei (`aufgabe/freunde`, `aufgabe/post`) mit abweichenden alten Commits. Deren Funktionen sind auf main neu übernommen und erweitert; vor dem Löschen noch die jeweiligen Unterschiede abschließend prüfen. Housing, Dungeons, Kampf, Gilden, Berufe, Kochen und Aufwerten (Kern) sind auf main; nur nach dieser Liste am Client bestätigen.
+
+Lokal gibt es eine nicht abgeschlossene Edelstein-/Fassungsarbeit in `.worktrees/aufwerten` (einschließlich neuer `server/Gems.cs`) und einen unvollendeten Merge in `.worktrees/housing`. Die vier lokalen Housing-Codekorrekturen stimmen mit dem aktuellen GitHub-Stand überein; den Merge und die Arbeitskopien erst nach Sicherung/Prüfung aufräumen. Auch Arbeitskopien mit eigenem `data/` nie blind löschen. Der lokale PvP-Zweig hat noch keine eigenen Fortschritts-Commits. Die nächste Umsetzung nach den Client-Korrekturen richtet sich nach [PLAN.md](PLAN.md).
