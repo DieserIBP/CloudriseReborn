@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- Improved: **Cloudrise return portal.** The return portal on each housing island now uses a spot marked in game.
+  The island transfer portal stays in place. The new spot still needs a client check.
+
 - Improved: **Server update warning.** The launcher warns you when joining a running server would leave newer server code unused.
   The command-line starter also checks source timestamps against the local Release build. Restarting remains manual.
 

@@ -2,6 +2,8 @@
 
 ## Am echten Client bestätigt
 
+- Housing, Export 64 (27.12.2026). Um 17:21:20 folgte auf das Ansprechen des Rückportals auf Insel 1 (11, 7000004) der Wechsel nach Cloudrise (772, Karte 14). Das betrifft noch den alten Standort.
+
 - Housing, Teilprüfung am 27.12.2026 durch den Projektinhaber: Kauf, Silberabzug, Inselname und Umbenennen, gemeinsames Haus für zwei Figuren desselben Kontos, Öffnen der Gebäude-/Werkstattfenster und Reisen zwischen Inseln über das Residence-Portal. Fliegen mit einem Fisch-Reittier im Housing-Gebiet ebenfalls beobachtet. Die übrigen Schritte sind nicht vollständig geprüft; Fehler und blockierte Tests stehen in [CLIENT-TEST.md](CLIENT-TEST.md).
 
 - Fähigkeitsbuch (Barde, 26.12.2026): Kampfart mehrmals gewechselt (492), vier Glyphen je Kampfart eingesetzt (294) und fünf Fähigkeiten je Kampfart ausgewählt (35). Gesehen von TitanCIV, der das beigesteuert hat (Pull Request 1), dort auch kurz mit Fox Mage und Spirit Warrior. Vom Projektinhaber noch nicht gesehen, die übrigen Klassen hat niemand ausprobiert.
@@ -56,6 +58,8 @@
 - Shop mit Kleidung: Das Fenster öffnet sich, kaufen und anziehen funktioniert (vom Projektinhaber am 26.12.2026 gesehen, noch mit Guthaben je Figur). Zwei Waren hatten kein Vorschaubild.
 
 ## Gebaut, aber nur im Selbsttest geprüft
+
+- Export 65 setzt das Rückportal auf Insel 1 an den per `!where` markierten Punkt (-9263, 33594, 96070). Die übrigen 19 Inseln übernehmen denselben relativen Standort. Gemessene Höhe ohne Korrektur durch das Wegenetz. Blickrichtung wie bisher, der spätere Sprung war bereits an einer anderen Stelle. Sichtbarkeit und Ansprechen am neuen Platz im Spiel offen.
 
 - Export 64 (27.12.2026) ergänzt englische und deutsche Kartennamen für Verwalter. Bei `!tp Cloudrise` hat eine angemeldete Figur gleichen Namens Vorrang. `!map Cloudrise` führt wie `!map 14` zum Reisepunkt. Bei mehreren passenden Karten zeigt der Server die Nummern an. Am Client offen.
 

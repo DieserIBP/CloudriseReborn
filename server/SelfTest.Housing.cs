@@ -118,7 +118,10 @@ static partial class SelfTest
         await Arrive(d);
         Expect(One(await Do(d, 11, Quests.On(HomeRules.Map).Single(n => n.Tid == HomeRules.Administrator).Uid), 356) is [_, "quest_submit", 4877L, ..], "Housing: Abgabe vor dem Kauf");
         Expect(One(await Do(d, 172, 4877), 744) is [_, _, LuaTable intro, ..] && intro["\0\0HomeSystem.HomeIntro"] is 4L, "Housing: Einführung abgeschlossen");
-        await Say(d, 11, HomeRules.Npcs.First(n => n.Map == HomeRules.Map && n.Npc.Tid == HomeRules.WorldPortal).Npc.Uid);
+        var portal = HomeRules.Npcs.Single(n => n.Npc.Tid == HomeRules.WorldPortal && HomeRules.Of(n.Npc.Uid)?.Stand.Island == 1).Npc;
+        Expect(Math.Abs(portal.X + 9263) < 0.1 && Math.Abs(portal.Y - 33594) < 0.1 && portal.Z == 96070, "Housing: Rückportal am gemessenen Platz");
+        await Do(d, 97, Vector(-9263, 33594, 96070));
+        await Say(d, 11, portal.Uid);
         var back = await Arrive(d);
         Expect(back.Map == 14 && One(back.Said, 744) is not null, "Housing: Rückweg nach Cloudrise und Einführung bleibt abgeschlossen");
 
