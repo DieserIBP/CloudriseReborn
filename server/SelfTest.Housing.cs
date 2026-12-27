@@ -113,7 +113,9 @@ static partial class SelfTest
         Expect(One(await Do(d, 11, manager), 714) is [_, "HomeSystem", "OpenHomeTransportUI", ..], "Housing: Verwalter in Cloudrise öffnet die Reise");
         await Do(d, 172, 4875);
         await Do(d, 172, 4876);
-        Expect(One(await Do(d, 11, Quests.On(14).Single(n => n.Tid == HomeRules.WorldPortal).Uid), 100) is [_, LuaTable goal] && goal["ID"] is 4877L, "Housing: Portal zählt für die Einführung");
+        var entrance = Quests.On(14).Single(n => n.Tid == HomeRules.WorldPortal);
+        Expect(entrance is { X: -32294, Y: 6900, Z: 39680 }, "Housing: Portal in Cloudrise am gemessenen Platz");
+        Expect(One(await Do(d, 11, entrance.Uid), 100) is [_, LuaTable goal] && goal["ID"] is 4877L, "Housing: Portal zählt für die Einführung");
         await Say(d, 262, 202);
         await Arrive(d);
         Expect(One(await Do(d, 11, Quests.On(HomeRules.Map).Single(n => n.Tid == HomeRules.Administrator).Uid), 356) is [_, "quest_submit", 4877L, ..], "Housing: Abgabe vor dem Kauf");

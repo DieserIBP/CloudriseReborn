@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- Improved: **Cloudrise housing entrance.** The portal to the housing islands has moved to the spot marked in Cloudrise.
+  The manager and the arrival point for return trips stay in place.
+
 - Improved: **Cloudrise return portal.** The return portal on each housing island now uses a spot marked in game.
   The island transfer portal stays in place. The new spot still needs a client check.
 

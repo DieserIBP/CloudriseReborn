@@ -96,7 +96,8 @@ static class HomeRules
 
     /// <summary>What stands next to travel points: number of the point, NPC, ahead, to the left. 202 is the administrator on the home map (his place is from a scene), 203 its middle, 204 the way there on map 14.</summary>
     public const int Cloudrise = 204;
-    public static readonly (int Station, int Tid, double Ahead, double Left)[] Gates = [(202, Administrator, 252, 8), (203, Portal, 500, -300), (203, WorldPortal, 500, 300), (Cloudrise, Administrator, 400, 300), (Cloudrise, WorldPortal, 400, -300)];
+    public static readonly (int Station, int Tid, double Ahead, double Left)[] Gates = [(202, Administrator, 252, 8), (203, Portal, 500, -300), (203, WorldPortal, 500, 300), (Cloudrise, Administrator, 400, 300)];
+    public static readonly Place CloudrisePortal = new(14, -32294, 6900, 39680, 307);
 
     const long FirstUid = 7_000_000;
     public static IEnumerable<(int Map, Quests.Npc Npc)> Npcs => Data.Stands.Select((s, i) => (s.Map, new Quests.Npc(s.Tid, FirstUid + i, s.Place[0], s.Place[1], s.Place[2], s.Place[3], s.Template, From: s.Map == Map && s.Tid is Administrator or Bench or Storehouse or Stone ? "scene" : "guess")));

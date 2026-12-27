@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 65; // raise it when the exported files change, then they are created again
+    public const int Version = 66; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
@@ -164,8 +164,8 @@ static partial class Content
             fields["tid"] = JsonSerializer.SerializeToElement(tid);
             if (map == HomeRules.Map && tid == HomeRules.WorldPortal)
                 fields["prop_base_name"] = JsonSerializer.SerializeToElement("L(\"Cloudrise\")");
-            // The return portal uses the measured floor, not the nearest waypoint on a different level.
-            float height = island > 0 && tid == HomeRules.WorldPortal ? (float)z :
+            // Both ends of the route use measured heights. The central gate still uses the waypoint mesh.
+            float height = tid == HomeRules.WorldPortal && (island > 0 || map == HomeRules.CloudrisePortal.Map) ? (float)z :
                 from.GroundOf(map)?.At((float)x, (float)y) is { } g && Math.Abs(g[2] - z) < 200 ? g[2] : (float)z;
             stands.Add(new(map, island, tid, [(float)x, (float)y, height, (float)((face % 360 + 360) % 360)], fields));
         }
@@ -178,6 +178,9 @@ static partial class Content
                 double a = s.Face * Math.PI / 180;
                 Put(s.Map, 0, tid, s.X + ahead * Math.Cos(a) - side * Math.Sin(a), s.Y + ahead * Math.Sin(a) + side * Math.Cos(a), s.Z, s.Face + 180);
             }
+        var portal = HomeRules.CloudrisePortal;
+        if (from.Stations.ContainsKey(HomeRules.Cloudrise))
+            Put(portal.Map, 0, HomeRules.WorldPortal, portal.X, portal.Y, portal.Z, portal.Face);
         Program.Log($"{objects.Count} pieces of furniture, {recipes.Count} recipes for them, {lessons.Count} to learn");
         Write("homes.json", new HomeRules.File(levels, facilities, lands, seeds, essences, plans, objects, recipes, lessons, seats, [.. stands]), true);
     }

@@ -59,6 +59,8 @@
 
 ## Gebaut, aber nur im Selbsttest geprüft
 
+- Export 66 versetzt das Housing-Portal in Cloudrise (Karte 14) an die mit `!where` gemessene Stelle (-32294, 6900, 39680). Blickrichtung 307° wie bisher. Verwalter und Reisepunkt 204 unverändert. Sichtbarkeit und Bedienung am neuen Standort am Client offen.
+
 - Export 65 setzt das Rückportal auf Insel 1 an den per `!where` markierten Punkt (-9263, 33594, 96070). Die übrigen 19 Inseln übernehmen denselben relativen Standort. Gemessene Höhe ohne Korrektur durch das Wegenetz. Blickrichtung wie bisher, der spätere Sprung war bereits an einer anderen Stelle. Sichtbarkeit und Ansprechen am neuen Platz im Spiel offen.
 
 - Export 64 (27.12.2026) ergänzt englische und deutsche Kartennamen für Verwalter. Bei `!tp Cloudrise` hat eine angemeldete Figur gleichen Namens Vorrang. `!map Cloudrise` führt wie `!map 14` zum Reisepunkt. Bei mehreren passenden Karten zeigt der Server die Nummern an. Am Client offen.
