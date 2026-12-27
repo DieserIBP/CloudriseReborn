@@ -102,19 +102,20 @@ Vom Projektinhaber am echten Client beobachtet. Teilprüfungen sind bewusst nich
 
 | ID | Ergebnis | Beobachtung |
 |---|---|---|
-| H01 | Teilweise OK | Kauf, Silberabzug, eigener Inselname und Umbenennen funktionieren. Zweite Figur desselben Kontos erreicht dasselbe Haus. In der Mitte der Baufläche fällt die Figur durch den Boden. |
+| H01 | Teilweise OK | Kauf, Silberabzug, eigener Inselname und Umbenennen funktionieren. Zweite Figur desselben Kontos erreicht dasselbe Haus. Auf der gesamten Baufläche fällt die Figur durch den Boden; gemeldete Position: Karte 4001, x -10342, y 30591, z 96472. |
 | H02 | Teilweise OK | Die Gebäude-/Werkstattfenster öffnen sich; `!home resources` antwortet mit „Done“. Herstellung ist gesperrt. |
 | H03, H04 | Nicht getestet, blockiert | Housing-Tutorial fehlt; Möbelplatzierung und Baupläne nach Freischaltung testen. |
 | H05 | Teilweise getestet, blockiert | Herstellung meldet sinngemäß, dass Crafting noch nicht freigeschaltet ist. Anbau, Ausbau und Ernte noch offen. |
 | H06, H07, H08 | Offen | Noch keine vollständige Prüfung. |
-| K01 | Fehler in Teilprüfung | Langsames Fallen funktioniert laut Meldung nicht; exakte Testbedingungen und übrige Schritte erneut prüfen. |
-| K02 | Teilweise OK | Mit einem Fisch-Reittier ist Fliegen im Housing-Gebiet möglich; kein Boost und keine Boost-Animation. Mount-ID und Boost-Fähigkeit noch feststellen. Fluganzeige für andere, Ausdauer und übrige Schritte offen. |
+| K01 | Fehler in Teilprüfung | Nach Sprint, Sprung und Shift bleibt die Figur etwa eine Sekunde in der Luft stehen und fällt anschließend senkrecht zu Boden. Übrige Schritte offen. |
+| K02 | Teilweise OK | Mit einem Fisch-Reittier ist Fliegen im Housing-Gebiet möglich; kein Boost und keine Boost-Animation. Fliegen funktioniert laut Nachtest auch auf Karte 2, Boost auch dort nicht. Panda kann in der Luft laufen; Sollverhalten sowie genaue Mount-ID und Boost-Fähigkeit noch feststellen. Fluganzeige für andere, Ausdauer und übrige Schritte offen. |
+| K07 | Auffälligkeit, Sollverhalten prüfen | Der grüne Marker „Open World Respawn Point“ ist laut Tester bereits bei lebender Figur direkt in der Spielwelt auf jeder getesteten Karte sichtbar. Das Wiederbelebungsfenster selbst ist noch nicht geprüft. |
 | W02 | Teilweise getestet | Auf der großen Weltkarte (M), außerhalb des Housing-Gebiets, sind annehmbare Quests nicht sichtbar; Filter und übrige Kartenfunktionen offen. |
 
 Weitere Housing-Beobachtungen:
 - Das Residence-Portal öffnet das Reisefenster und ermöglicht den Wechsel zwischen Inseln. Es bietet aber keinen Rückweg nach Cloudrise an.
-- Der Residence Manager in Cloudrise ermöglicht keinen Eintritt ins Housing-Gebiet; Einreise über das Residence-Portal funktioniert laut Test.
-- Strg+J zeigt die Aufforderung an, zuerst das Tutorial „Home in the Clouds“ abzuschließen, und bietet die Questannahme an. Nach „Confirm“ erscheint die Quest laut Tester nicht. Ursache und genaue Serverantwort ungeprüft. Das könnte auch die Crafting-Sperre erklären.
+- Der Residence Manager in Cloudrise öffnet die Inselkarte, ermöglicht aber keinen Teleport; Einreise über das Residence-Portal funktioniert laut Test.
+- Strg+J zeigt die Aufforderung an, zuerst das Tutorial „Home in the Clouds“ abzuschließen, und bietet die Questannahme an. Nach „Confirm“ erscheint die Quest laut Tester nicht; im erneuten Test reproduziert. Ursache und genaue Serverantwort ungeprüft. Das könnte auch die Crafting-Sperre erklären.
 
 Nächster Schritt: Questannahme reproduzieren und die Freischaltung verifizieren; danach H03–H05 erneut prüfen. Unabhängige Tests können bis dahin weiterlaufen. Weitere Fehler erst nach Korrektur und erneutem Client-Test abhaken.
 

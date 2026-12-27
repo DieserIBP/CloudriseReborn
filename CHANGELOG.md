@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- Improved: **Follow-up client testing.** The reported issues have been narrowed down.
+  Documentation only. Recorded repeated tutorial acceptance failure, ground location, portal dialog, flight on map 2, slow-fall behavior and the persistent respawn marker. No server changes.
+
 - Improved: **Client test results.** The first housing and movement checks are now recorded.
   Documentation only. Buying and naming a plot, shared account ownership, island travel and flight were observed. Tutorial acceptance, crafting access, ground collision, the return journey, flight boost, slow falling and available quests on the world map remain under investigation. No server changes.
 

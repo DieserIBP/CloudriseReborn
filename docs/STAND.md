@@ -291,7 +291,8 @@ Der Server heißt CloudriseReborn (seit 25.12.2026, Repository `RunZoR/Cloudrise
 
 ## Bekannte Fehler und Lücken
 
-- Housing-Clientprüfung (27.12.2026): Die Figur fällt in der Mitte der Baufläche durch den Boden. Residence-Portal: Inselwechsel funktioniert, Rückreise nach Cloudrise fehlt. Der Residence Manager in Cloudrise ermöglicht keine Einreise. Strg+J fordert zur Annahme der Einführungsquest „Home in the Clouds“ auf; nach Bestätigung erscheint die Quest laut Testmeldung nicht. Herstellung ist gesperrt; möglicher Zusammenhang mit der Tutorial-Freischaltung. Die Tests H03–H05 sind noch nicht abgeschlossen. Ursachen nicht geprüft.
+- Housing-Clientprüfung (27.12.2026): Die Figur fällt auf der gesamten Baufläche durch den Boden (gemeldete Position: Karte 4001, x -10342, y 30591, z 96472). Residence-Portal: Inselwechsel funktioniert, Rückreise nach Cloudrise fehlt. Der Residence Manager in Cloudrise öffnet die Inselkarte, ermöglicht aber keine Einreise. Strg+J fordert zur Annahme der Einführungsquest „Home in the Clouds“ auf; nach Bestätigung erscheint die Quest laut wiederholter Testmeldung nicht. Herstellung ist gesperrt; möglicher Zusammenhang mit der Tutorial-Freischaltung. Die Tests H03–H05 sind noch nicht abgeschlossen. Ursachen nicht geprüft.
+- Wiederbelebung: Der grüne Marker „Open World Respawn Point“ erscheint laut Test auch bei lebender Figur direkt in der Welt und bleibt über Kartenwechsel sichtbar. Sollverhalten und Ursache noch prüfen.
 - Weltkarte (M): Laut Client-Test werden annehmbare Quests auf normalen Karten nicht angezeigt; Filter und tatsächliche Ursache noch ungeprüft.
 
 - Housing: Möbel und Vorlagen als handelbare Gegenstände, Essenzen 1 bis 5, Nachrichtenbrett, Figuren im Haus und das Haus-Geld fehlen. Das Protokoll im Fenster beginnt mit jedem Anmelden leer.
@@ -301,7 +302,7 @@ Der Server heißt CloudriseReborn (seit 25.12.2026, Repository `RunZoR/Cloudrise
 - Auktionshaus: keine Zeitkarten. Briefe des Hauses sind englisch. Die Suche geht alle Angebote durch und ist für sehr viele Angebote nicht gebaut.
 - Freunde: Notizen (553), Gruppen (463, 280, 480, 25), Stimmung (458), Vorschläge (531), Freundschaftspunkte, der eigene Chat unter Freunden (169) sowie Meister und Schüler fehlen. Der Server beantwortet diese Nachrichten nicht.
 - Nach dem Video an der Mauer in der ersten Quest war die Steuerung blockiert. Eine Korrektur ist eingebaut, am Client noch offen.
-- Bewegungsprüfung (27.12.2026): Fliegen mit einem Fisch-Reittier funktioniert im Housing-Gebiet, aber ohne Boost oder Boost-Animation; noch klären, welches Mount und ob es Boost besitzt. Langsames Fallen laut Testmeldung weiter ohne Funktion, Testbedingungen und Ursache offen.
+- Bewegungsprüfung (27.12.2026): Fliegen funktioniert im Housing-Gebiet und auf Karte 2, aber ohne Boost oder Boost-Animation; noch genaue Mount-ID und Boost-Fähigkeit klären. Der Panda läuft in der Luft, Sollverhalten offen. Beim langsamen Fallen bleibt die Figur laut Test für etwa eine Sekunde in der Luft stehen und fällt senkrecht; Ursache offen.
 - Selbsttest: Der Teil Schutz hat zwei Minuten Zeit für die gesamte Prüfung. Der Freundestest wartet vor direkten SQL-Anweisungen auf die Testfiguren in der Datenbank. Beim Sammeltest ist ein seltener Fund ein gültiges Ergebnis und die Umwandlung wird anschließend mit einem Rohstoff geprüft.
 - Im LAN ist das Spiel selbst nur schwach verschlüsselt: Wer den Weg dazwischen mitliest, sieht den Chat und könnte eine laufende Verbindung verändern. Das Passwort sieht er nicht. Im Internet-Modus schützt TLS beides.
 - Der Internet-Modus kennt nur IPv4. Gegen große Datenfluten (DDoS) hilft nur der Anbieter.
