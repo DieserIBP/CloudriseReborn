@@ -23,9 +23,9 @@ sealed partial class Game
         ("kit", "!kit (player): what it takes to strengthen and enchant the weapon that is worn"),
         ("wear", "!wear PERCENT (player): wear out what is worn, to try repairs"),
         ("fly", "!fly (on or off) (player): allow flying without the quest, off takes that back"),
-        ("tp", "!tp player: travel to a player"),
+        ("tp", "!tp player or city: online players take priority"),
         ("summon", "!summon player: bring a player to you"),
-        ("map", "!map N: travel to a map"),
+        ("map", "!map number or name: travel to a map, e.g. !map Cloudrise"),
         ("start", "!start: travel to the starting point"),
         ("npc", "!npc ID: travel to an NPC"),
         ("dungeon", "!dungeon (ID) (difficulty): list the dungeons, travel to an entrance, or enter at once"),
@@ -60,6 +60,15 @@ sealed partial class Game
         Task Say(string text) => Tell(c, text, stop);
         Task Usage(string name) => Say("Use: " + Help.First(h => h.Name == name).Text);
         bool Number(int i, out int n) { n = 0; return i < w.Length && int.TryParse(w[i], out n); }
+
+        async Task ToMap(string name)
+        {
+            var ids = Travel.Named(name);
+            if (ids.Length == 0) await Say("Unknown destination. Try !map Cloudrise or !map 14");
+            else if (ids.Length > 1) await Say("Several destinations. Use !map with one of these numbers: " + string.Join(", ", ids));
+            else if (Travel.Command($"!map {ids[0]}", c.Place.Map) is { } place)
+                await With(c, stop, () => GoTo(c, place, stop));
+        }
 
         switch (w[0].ToLowerInvariant())
         {
@@ -222,7 +231,7 @@ sealed partial class Game
             case "tp" or "goto":
             {
                 if (w.Length < 2) { await Usage("tp"); break; }
-                if (await Target(c, From(1), stop) is not { } t) break;
+                if (Find(From(1)) is not { } t) { await ToMap(From(1)); break; }
                 if (t == c) { await Say("That is you"); break; }
                 if (!t.InWorld) { await Say($"{NameOf(t)} is not on a map right now"); break; }
                 await With(c, stop, () => { c.Guest = t.Place.Copy; return GoTo(c, t.Place, stop); });
@@ -241,6 +250,9 @@ sealed partial class Game
                 });
                 break;
             }
+            case "map" or "karte" when w.Length > 1 && !Number(1, out _):
+                await ToMap(From(1));
+                break;
             case "map" or "karte" or "start" or "npc":
                 if (Travel.Command(line, c.Place.Map, c.Selected?["prop_base_vocation"] is long way ? (int)way : 0) is { } goal) await With(c, stop, () => GoTo(c, goal, stop));
                 else await Say("Unknown map or NPC, or the map has no travel point");

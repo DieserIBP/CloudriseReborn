@@ -57,6 +57,8 @@
 
 ## Gebaut, aber nur im Selbsttest geprüft
 
+- Export 64 (27.12.2026) ergänzt englische und deutsche Kartennamen für Verwalter. Bei `!tp Cloudrise` hat eine angemeldete Figur gleichen Namens Vorrang. `!map Cloudrise` führt wie `!map 14` zum Reisepunkt. Bei mehreren passenden Karten zeigt der Server die Nummern an. Am Client offen.
+
 - Fünf Konfigurationen je Kampfart (378) und Fähigkeiten auf den Maustasten je Konfiguration (487). Eine neue Konfiguration beginnt als Kopie der vorigen. Daten in `combat.json` (`choices`, `glyphs`) aus `skill_choice`, `skill_upgrade` und `remnant_page`.
 - Bosse, Kern von C5 (27.12.2026, `Content.Bosses.cs`, `WorldBosses.cs`, `Fight.Enemies.cs`, Daten in `combat.json` und `bosses.json`): 80 der 96 Dungeonbosse kämpfen mit den Fähigkeiten, die das Dungeonbuch des Clients für sie nennt, je Schwierigkeit. Unter 50 % Lebenspunkten kommen die stärksten dazu, unter 30 % folgen sie schneller.
   Ein Boss greift den an, der ihm am meisten schadet, und lässt sich nicht betäuben. 15 Weltbosse stehen auf den Karten 6, 15, 16, 21, 26, 2536, 2537 und 2539, jeder Beteiligte bekommt die Gegenstände aus `world_boss`.

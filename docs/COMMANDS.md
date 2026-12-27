@@ -42,9 +42,9 @@ Parts in parentheses are optional.
 | `!kit (player)` | Silver, material and an enchantment for the weapon that is worn. If it cannot be strengthened, a better one for the class comes along: put it on. Best tried at level 73 |
 | `!wear PERCENT (player)` | Wears out the equipment that is worn, to try repairs at a merchant |
 | `!fly (on or off) (player)` | Allow flying without the quest for it, for good. `off` takes that back, whoever has done the quest still flies |
-| `!tp player` | Travel to a player |
+| `!tp player` or `!tp city` | Travel to an online player or a map by name. An online player with the same name takes priority. |
 | `!summon player` | Bring a player to you |
-| `!map N` | Travel to a map that has a travel point |
+| `!map N` or `!map name` | Travel to a map with a travel point, even if a player shares the name. `!map Cloudrise` and `!map 14` go to the same place. |
 | `!guild exp N`, `!guild tokens N` | Give your own guild experience (without the limit of a day) or guild tokens, up to 2,000,000 at once |
 | `!start` | Travel to the starting point |
 | `!npc ID` | Travel to an NPC |
@@ -63,6 +63,9 @@ Parts in parentheses are optional.
 | `!life LEVEL (player)` | Set the profession level (1 to 12), for testing |
 
 The German forms `!karte`, `!stufe`, `!gegner` and `!hilfe` work too, `!goto` is the same as `!tp`.
+
+Use the full English or German map name. Case, spaces and punctuation do not matter.
+If several maps share a name, choose one of the numbers shown with `!map`.
 
 ## Good to know
 

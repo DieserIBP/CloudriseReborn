@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 63; // raise it when the exported files change, then they are created again
+    public const int Version = 64; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
@@ -417,13 +417,18 @@ static partial class Content
             items[tid] = [Int(i, "klass"), Int(i, "quality")];
             if (Str(i, "name") is { } name && name.StartsWith("L(\"", StringComparison.Ordinal)) origins[tid] = name[3..^2];
         }
+        var codes = items.Select(i => i.Key >> 24 << 8 | i.Value[0]).Distinct().Order().ToArray();
+        Write("auction.json", new Goods.File(codes, new(items), LocalNames(from, origins)), true);
+    }
+
+    static Dictionary<int, string[]> LocalNames(Source from, Dictionary<int, string> origins)
+    {
         // Lines of "number, original, translation"
         var translated = origins.Values.Distinct().ToDictionary(n => n, n => new[] { n, "", "" });
         foreach (var (language, at) in new[] { ("en", 1), ("de", 2) })
             foreach (var line in System.Text.Encoding.UTF8.GetString(from.Archive.Read($"data/tables/locale/{language}.tab")).Split('\n'))
                 if (line.Split('\t') is [_, var origin, var translation, ..] && translated.TryGetValue(origin, out var t)) t[at] = translation.Trim();
-        var codes = items.Select(i => i.Key >> 24 << 8 | i.Value[0]).Distinct().Order().ToArray();
-        Write("auction.json", new Goods.File(codes, new(items), origins.ToDictionary(o => o.Key, o => translated[o.Value])), true);
+        return origins.ToDictionary(o => o.Key, o => translated[o.Value]);
     }
 
     /// <summary>
@@ -522,7 +527,10 @@ static partial class Content
         // Where each class begins. A class whose own map the client no longer has begins with the first ones.
         var births = Vocations(from.Tables).Where(v => Sub(from.Tables["scene"], (long)Int(v.Value, "BornScendTID")) is not null)
             .ToDictionary(v => v.Key, v => new Place(Int(v.Value, "BornScendTID"), Num(v.Value, "Bornfx"), Num(v.Value, "Bornfy"), Num(v.Value, "Bornfz"), (Num(v.Value, "BornFaceDegree") + 360) % 360));
-        Write("travel.json", new { stations = from.Stations, maps = from.Maps, births });
+        var names = LocalNames(from, from.Maps.Where(m => from.Stations.ContainsKey(m.Value.Station)
+            && m.Value.Name.StartsWith("L(\"", StringComparison.Ordinal) && m.Value.Name.EndsWith("\")", StringComparison.Ordinal))
+            .ToDictionary(m => m.Key, m => m.Value.Name[3..^2]));
+        Write("travel.json", new { stations = from.Stations, maps = from.Maps, births, names });
     }
 
     static void WriteCombat(Source from) => Write("combat.json", CombatContent(from));

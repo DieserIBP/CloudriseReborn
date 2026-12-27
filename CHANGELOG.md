@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- New: **Travel by city name.** Administrators can use `!tp Cloudrise` or `!map Cloudrise` to reach the city.
+  English and German map names come from the client. Online players take priority with `!tp`.
+
 - Fixed: **Residence window.** Workshops now report their upgrade level and eligible owners start the introduction when arriving on their island.
   Moved the Cloudrise portal closer to the arrival point. Reload island data once after the map opens. Ground collision and portal access still need a client check.
 - Improved: **Gliding.** Shift during a sprint jump now asks the game to glide for up to three seconds.

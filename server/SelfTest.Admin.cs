@@ -42,7 +42,7 @@ static partial class SelfTest
         async Task<string> Answer(string line) { await Type(boss, line); return (string)(await Get(boss, 378))[3]!; }
 
         foreach (var line in new[] { "!help", "!who", "!level 50", "!money 1000", "!coins 5", "!item 17077317", "!heal", "!summon Spielleiter", "!tp Spielleiter", "!announce Hallo",
-            "!kick Spielleiter", "!ban Spielleiter", "!unban Opfer", "!map 3", "!enemy", "!buff 1034052" }) await Type(guest, line);
+            "!kick Spielleiter", "!ban Spielleiter", "!unban Opfer", "!map 3", "!TP Cloudrise", "!enemy", "!buff 1034052" }) await Type(guest, line);
         Expect((await Until(guest)).Count == 0 && (await Until(boss)).Count == 0 && accounts.Find("Meister") is { Banned: false }, "ein gewöhnlicher Spieler darf keinen Befehl");
 
         await Type(boss, "!help");
@@ -61,6 +61,13 @@ static partial class SelfTest
         await Until(guest);
         Expect((await Answer("!heal Mit Leerzeichen")).Contains("healed"), "heilen");
 
+        Expect(Travel.Named("cloudrise") is [14], "Cloudrise ist Karte 14");
+        Expect((await Answer("!map UnknownCityXYZ")).Contains("Unknown"), "Unbekanntes Reiseziel");
+        await Type(boss, "!TP Cloudrise");
+        Expect((long)((LuaTable)(await Get(boss, 772))[2]!)["scene_tid"]! == 14, "!TP reist nach Cloudrise");
+        await boss.Send(3, new byte[21]);
+        await Get(boss, 546);
+        await Until(boss);
         await Type(boss, "!map 3");
         await Get(boss, 772);
         await boss.Send(3, new byte[21]);

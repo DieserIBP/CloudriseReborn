@@ -41,7 +41,10 @@ static class Travel
 
     public static Lift? LiftAt(Place at) => Array.Find(Lifts, l => l.From.Map == at.Map && Math.Abs(at.Z - l.From.Z) < 1000
         && Math.Pow(at.X - l.From.X, 2) + Math.Pow(at.Y - l.From.Y, 2) < 1500 * 1500);
-    sealed record File(Dictionary<int, Station> Stations, Dictionary<int, MapInfo> Maps, Dictionary<int, Place> Births);
+    sealed record File(Dictionary<int, Station> Stations, Dictionary<int, MapInfo> Maps, Dictionary<int, Place> Births, Dictionary<int, string[]> Names);
+    static readonly ILookup<string, int> Destinations;
+    static string Key(string name) => string.Concat(name.Where(char.IsLetterOrDigit)).ToUpperInvariant();
+    public static int[] Named(string name) => Destinations[Key(name)].Distinct().Order().ToArray();
 
     static readonly Dictionary<int, Place> Births;
 
@@ -57,6 +60,8 @@ static class Travel
         Stations = c.Stations;
         Maps = c.Maps;
         Births = c.Births;
+        Destinations = c.Names.SelectMany(m => m.Value.Select(n => (Name: Key(n), Id: m.Key)))
+            .Where(m => m.Name.Length > 0).ToLookup(m => m.Name, m => m.Id);
     }
 
     /// <summary>All travel points count as discovered.</summary>
@@ -71,6 +76,7 @@ static class Travel
     public static Place? Command(string text, int map, int vocation = 0)
     {
         var w = text.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (w.Length > 0) w[0] = w[0].ToLowerInvariant();
         if (w is ["!start"]) return BirthOf(vocation);
         if (w is ["!npc", var tid] && int.TryParse(tid, out int npc)) return Quests.Near(npc, map);
         if (w is ["!karte" or "!map", var n] && int.TryParse(n, out int id))
