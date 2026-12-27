@@ -731,7 +731,7 @@ Der Server vergleicht die Zutaten mit `element_1` bis `element_4`. Diese Felder 
 Er prüft die Entfernung zum Herd (500 Einheiten), Besitz von Zutaten und Brennstoff, Silber und Platz in der Tasche. Fertige Gerichte kommen als gewöhnliche Gegenstände in die Tasche.
 Gelernte Rezepte verwenden ihre festen Kosten aus `recipe` statt der freien Zutatenkombination. Nach der Prüfung am Herd werden Rezeptfortschritt und Tasche zusammen gespeichert.
 
-### Housing (gelesen, am Client offen)
+### Housing
 
 Karte 4001, `scene_type` 4, 20 Inseln. Planeten zählt der Client mit `UniverseGalaxytoServerPlanetID`. Reisepunkte: 202 Verwalter, 203 Mitte, 204 der Weg dorthin auf Karte 14. Zeiten in Millisekunden. Vorräte haben 12 Arten, Gebäude 7: 1 Lager, 2 Feld, 3 Lagerstätte, 4 bis 7 Werkstätten.
 
@@ -742,7 +742,7 @@ Karte 4001, `scene_type` 4, 20 Inseln. Planeten zählt der Client mit `UniverseG
 | 563, 67, 94 | offen für Besucher; Musik; Häuser eines Planeten (Antwort 425) |
 | 495, 552 | Mitbauen erlauben (Nummer, Angaben), beenden |
 | 106, 259, 432 | Haus, Baugrund, Gebäude (Nummer) ausbauen. Kosten und Bedingungen stehen in der Zeile der Zielstufe |
-| 414, 86, 417, 99 | anpflanzen: Feld, Saat, Essenz; ernten; entfernen; gießen: Feld, Planet, Insel |
+| 414, 86, 417, 99 | anpflanzen: Feld, Saat, Essenz; ernten; entfernen; gießen: Feld, Planet, Insel. Beide Gießanfragen prüfen die angegebene Insel gegen den aktuellen Standort |
 | 220, 423 | herstellen; Rezept lernen |
 | 15, 116 | aufstellen: Version, Art, Ort, Drehung, Größe, an der Wand, darunter; verschieben: Version, Stück und dieselben Werte |
 | 64, 475, 21 | entfernen: Version, Stück, mit allem darauf; Teich: Version, Feld 0 bis 1023, 1 oder 0; Eigenschaft: Version, Stück, `interactive`, `white` oder `links`, Wert |
@@ -758,7 +758,7 @@ Karte 4001, `scene_type` 4, 20 Inseln. Planeten zählt der Client mit `UniverseG
 | 21 | das ganze eigene Haus. Ohne Haus dieselbe Tabelle mit `base.pid` 0. Der Client vergisst es beim Verlassen der Karte |
 | 392, 388, 586 | Insel betreten (Nummer, Daten oder nil), verlassen, noch einmal ganz |
 | 744 | Nach 4877 zusätzlich zu HomeIntro die drei Listen `HomeSystem.QuestIDs`, `HomeSystem.QuestProgress`, `HomeSystem.QuestFinished` mit je drei Einträgen und zwei Nullbytes vor jedem Schlüssel. Aus Summary gelesen, Anzeige offen |
-| 714 | HomeSystem, `OpenHomeTransportUI` für Reisekarte oder `OpenHomePurchaseUI` für Kauf und Umzug, jeweils true, Planet, NPC-UID. `OnChangeToBuildMode` ohne Argumente ruft den Bauknopf auf |
+| 714 | `HomeSystem.OpenHomeTransportUI` für Reisekarte und `HomeSystem.OpenHomePurchaseUI` für Kauf und Umzug, jeweils true, Planet, NPC-UID. `!build` ruft den Export `home.ChangeToBuildHome` ohne Argumente auf |
 | 54, 425 | Nachbarn, Häuser eines Planeten |
 | 134, 653, 200, 222, 254, 283 | gekauft, umgezogen, zurückgegeben, Name, Musik, Mitbauende |
 | 90, 464, 696, 128 | Stufe, Gebäude, Baugrund, Vorräte des eigenen Hauses; 617, 218, 755 dasselbe für alle auf der Insel |
@@ -772,6 +772,17 @@ Karte 4001, `scene_type` 4, 20 Inseln. Planeten zählt der Client mit `UniverseG
 | 116, 52, 403, 679 | Name, Musik, Mitbauender für alle auf der Insel; Zeile im Protokoll |
 
 Wem eine Insel gehört, erkennt der Client am Vergleich von `owner` mit der eigenen Kontonummer aus der Anmeldung. Der Aufbau der Tabellen steht in `OwnView` und `IslandView` (`server/Game.Homes.cs`).
+
+#### Abgleich von Server, Client und Selbsttest
+
+| Ablauf | Beobachtung |
+|---|---|
+| Anreise, Rückreise | Der neue Cloudrise-Zugang öffnete im Spiel über 11/714 die Reisekarte. Auf 94/425 und 467 `PlayerTransport` folgten 772, der Karteneintritt und 392. Die Rückreise am versetzten Portal ist im Selbsttest geprüft |
+| Baufläche | Der Client initialisiert die Inselmodelle beim lokalen Karteneintritt. 392 setzt die Insel, wendet Landstufe und Wasser an und legt eine temporäre Platte an. 586 setzt eine bereits aktuelle Insel neu auf und erzeugt diese Platte nicht. 379 ist eine Kartenquest-Anfrage, die der Server als einmaligen Anlass zum Nachladen nutzt. Der Sturz wurde im Spiel auch nach 586 beobachtet |
+| Baumodus und Möbel | Der Client lehnt `HomeSystem.OnChangeToBuildMode` per 714 als nicht exportiert ab. `home.ChangeToBuildHome` ist im Modul exportiert. 15, 116, 64 und die Antworten sind im Selbsttest geprüft. Der Test kann weder die Bauoberfläche noch die Kollision bestätigen |
+| Einführung und Residence Quests | 467 `AcceptGuideQuest`, NPC-Interaktion und Abgabe über 11/172, danach 744. Der Client forderte beim Betreten des Bauplatzes zusätzlich `ModifyQuest` für 4869, 4865, 4968 und 4969 an. Die vorhandene Behandlung ändert dabei keinen Queststand. Die drei Tagesaufgaben zählen serverseitig erfolgreiche Aktionen und prüfen die Abholung über 467 |
+| Anbau, Ausbau, Herstellung | Das Gießfenster sendet 467 mit Planet, Insel und Feld, das ältere 99 mit Feld, Planet und Insel. Beide prüfen das aktuelle Grundstück. Anpflanzen, Ernten und Herstellen speichern den Aufgabenfortschritt mit der Aktion. Fensterablauf und Fortschrittsanzeige im Spiel offen |
+| Nachrichtenbrett | 46 mit Kartennummer, Brettkennung, Planet und Insel wurde beim Reise- und Inselaufbau beobachtet und bleibt unbeantwortet |
 
 ### Gesehen, Bedeutung offen
 

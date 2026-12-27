@@ -23,7 +23,7 @@ Players who register themselves are never administrators.
 
 `!leave` brings you out of a dungeon, in front of its entrance, or away from the planet with the homes.
 
-`!build` asks the client to enter build mode on an island where you have building rights. Stand on the plot first.
+`!build` asks the client to enter build mode on an island where you have building rights. Stand on the plot and save any open prefab first. The on-screen build button also handles the prefab save prompt.
 
 `!relocate` opens the relocation map near Lou on the housing planet if you already have a home.
 

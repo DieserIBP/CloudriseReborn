@@ -17,7 +17,11 @@ sealed partial class Game
 
     async Task HomeWork(Connection c, int msg, object?[] a, CancellationToken stop)
     {
-        if (msg == WaterSoil) { if (At(a, 0) is { } wet) await Water(c, wet, stop); return; }
+        if (msg == WaterSoil)
+        {
+            if (a is [long soil, long planet, long island]) await Water(c, planet, island, soil, stop);
+            return;
+        }
         if (_homes.Of(c.Account) is not { Stands: true } mine)
         {
             if (msg == MakeFurniture) await c.Send(stop, FurnitureFailed, At(a, 0) ?? 0, 0);
@@ -98,35 +102,42 @@ sealed partial class Game
         long seedId = At(a, 1) ?? 0, essenceId = At(a, 2) ?? 0;
         if (msg == PlantSeed && (seedId is < 1 or > int.MaxValue || essenceId > int.MaxValue)) return;
         int seed = (int)seedId, essence = (int)Math.Max(0, essenceId);
-        var after = _homes.Change(mine.Id, h =>
+        Home? after;
+        bool progress;
+        using (_store.Together())
         {
-            var planted = h.Soils.GetValueOrDefault(soil);
-            if (msg == ClearSoil) return planted is null ? null : h with { Soils = h.Soils.Remove(soil) };
-            if (msg == HarvestSoil) return planted is null ? null : (h with { Soils = h.Soils.Remove(soil) }).Earn(HomeRules.Harvest(h, planted, Milliseconds));
-            if (planted is not null) { why = "Something grows here already"; return null; }
-            if (!HomeRules.Data.Seeds.TryGetValue(seed, out var s) || s.Kind != HomeRules.KindOf(soil)) return null;
-            if (h.Facility(s.Kind == 1 ? HomeRules.Farm : HomeRules.Vein) < s.Unlock) { why = $"This needs level {s.Unlock}"; return null; }
-            if (essence != 0)
+            after = _homes.Change(mine.Id, h =>
             {
-                // The others would bring extra finds. What those were stood on the original server.
-                if (HomeRules.Data.Essences.GetValueOrDefault(essence) is not ({ Faster: > 0 } or { More: > 0 })) { why = "This essence has no effect on this server yet"; return null; }
-                if (h.Essences.GetValueOrDefault(essence) < 1) { why = "You do not have this essence"; return null; }
-                h = h with { Essences = h.Essences.SetItem(essence, h.Essences[essence] - 1) };
-            }
-            return h with { Soils = h.Soils.SetItem(soil, new(seed, essence, Milliseconds, 0, 0)) };
-        });
+                var planted = h.Soils.GetValueOrDefault(soil);
+                if (msg == ClearSoil) return planted is null ? null : h with { Soils = h.Soils.Remove(soil) };
+                if (msg == HarvestSoil) return planted is null ? null : (h with { Soils = h.Soils.Remove(soil) }).Earn(HomeRules.Harvest(h, planted, Milliseconds));
+                if (planted is not null) { why = "Something grows here already"; return null; }
+                if (!HomeRules.Data.Seeds.TryGetValue(seed, out var s) || s.Kind != HomeRules.KindOf(soil)) return null;
+                if (h.Facility(s.Kind == 1 ? HomeRules.Farm : HomeRules.Vein) < s.Unlock) { why = $"This needs level {s.Unlock}"; return null; }
+                if (essence != 0)
+                {
+                    // The others would bring extra finds. What those were stood on the original server.
+                    if (HomeRules.Data.Essences.GetValueOrDefault(essence) is not ({ Faster: > 0 } or { More: > 0 })) { why = "This essence has no effect on this server yet"; return null; }
+                    if (h.Essences.GetValueOrDefault(essence) < 1) { why = "You do not have this essence"; return null; }
+                    h = h with { Essences = h.Essences.SetItem(essence, h.Essences[essence] - 1) };
+                }
+                return h with { Soils = h.Soils.SetItem(soil, new(seed, essence, Milliseconds, 0, 0)) };
+            });
+            progress = after is not null && msg is PlantSeed or HarvestSoil && ResidenceProgress(c, msg == PlantSeed ? 1 : 10, 1);
+        }
         if (after is null) { if (why is not null) await Tell(c, why, stop); return; }
         TellOwner(after, msg == PlantSeed ? SeedPlanted : msg == HarvestSoil ? SoilHarvested : SoilCleared, soil, SoilView(after, soil));
         if (msg == PlantSeed && essence != 0) TellOwner(after, EssenceLost, essence, 1);
         if (msg == HarvestSoil) TellResources(after);
         Show(after, IslandSoil, soil, SoilView(after, soil));
-        if (msg is PlantSeed or HarvestSoil) await ResidenceProgress(c, msg == PlantSeed ? 1 : 10, 1, stop);
+        if (progress) await HomeIntro(c, stop);
     }
 
     /// <summary>Watering helps the plant, also the one of somebody else, and gives the helper some of it a few times a day.</summary>
-    async Task Water(Connection c, long soil, CancellationToken stop)
+    async Task Water(Connection c, long planet, long island, long soil, CancellationToken stop)
     {
         if (soil is < 1 or > HomeRules.Soils || HomeHere(c) is not { } home) return;
+        if (home.Planet != planet || home.Island != island) return;
         if (!CanTalk(c, n => HomeRules.Of(n.Uid) is var (s, _) && s.Island == home.Island && s.Tid == (HomeRules.KindOf((int)soil) == 1 ? HomeRules.Soil : HomeRules.Lode))) return;
         long now = Milliseconds;
         var after = _homes.Change(home.Id, h => h.Soils.GetValueOrDefault((int)soil) is { } s && now - Math.Max(s.WateredAt, s.Planted) >= HomeRules.WaterRest && s.Watered < HomeRules.WaterCounts
@@ -201,6 +212,7 @@ sealed partial class Game
             if (c.Items is not { } bag || !Holds(c) || await Refused(CancellationToken.None)) return false;
             var craft = Craft(c);
             Home? after;
+            bool progress;
             using (_store.Together())
             {
                 after = _homes.Change(_homes.Of(c.Account)!.Id, h => h.Spend(recipe.Resources) is { } paid ? paid with { Objects = paid.Objects.SetItem(recipe.Object, paid.Objects.GetValueOrDefault(recipe.Object) + recipe.Count) } : null);
@@ -210,12 +222,13 @@ sealed partial class Game
                 foreach (var m in recipe.Materials) if (craft.Has(m[0]) - m[1] is > 0 and var left) craft.Materials[m[0]] = left; else craft.Materials.Remove(m[0]);
                 if (recipe.Materials.Length > 0) Store(c, IStorage.CraftKey, craft.Save());
                 Keep(c);
+                progress = ResidenceProgress(c, 13, recipe.Count);
             }
             await ItemNews(c, CancellationToken.None);
             await Materials(c, recipe.Materials.Select(m => m[0]), CancellationToken.None);
             TellResources(after);
             TellObjects(after, recipe.Object, recipe.Count);
-            await ResidenceProgress(c, 13, recipe.Count, CancellationToken.None);
+            if (progress) await HomeIntro(c, CancellationToken.None);
             await c.Send(CancellationToken.None, FurnitureFailed, id, 0); // 0 is no error: the window goes on with the next one
             return true;
         }, stop);

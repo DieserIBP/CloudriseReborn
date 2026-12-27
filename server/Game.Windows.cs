@@ -22,7 +22,7 @@ sealed partial class Game
         [(DungeonScript, "PlayerResetDungens")] = ResetDungeonButton,
         [(HomeScript, "PlayerTransport")] = HomeTravelButton,
         [("scripts/activities/guide.lua", "AcceptGuideQuest")] = AcceptHomeGuide,
-        [(HomeScript, "PlayerWaterSoil")] = (c, v, stop) => HomeOnly(v is [long, long, long], () => Water(c, At(v, 2) ?? 0, stop)),
+        [(HomeScript, "PlayerWaterSoil")] = WaterButton,
         [(HomeScript, "PlayerHomeUnStuck")] = (c, v, stop) => HomeOnly(true, () => HomeUnstuck(c, stop)),
         [(HomeScript, "PlayerClearDecorations")] = (c, v, stop) => HomeOnly(true, () => ClearHome(c, stop)),
         // A window opening alone is no proof of quest progress.
@@ -65,6 +65,13 @@ sealed partial class Game
         }
         await Quests.Accept(c, q, 4875, stop);
         await SaveQuests(c, stop);
+        return true;
+    }
+
+    async Task<bool> WaterButton(Connection c, object?[] values, CancellationToken stop)
+    {
+        if (values is not [long planet, long island, long soil]) return false;
+        if (Allowed(c, c.Watch.Home.Take(), "too many messages about homes")) await Water(c, planet, island, soil, stop);
         return true;
     }
 

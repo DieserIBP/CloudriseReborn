@@ -6,7 +6,13 @@ Export 67, Datenbankversion 16. Release ohne Fehler und Warnungen, alle acht Tei
 
 - **Zum Testen** zuerst einen laufenden alten Server nach Ankündigung mit Strg+C beenden und über den Launcher neu starten. Mit der Figur mit abgeschlossener Einführung die [Client-Testliste](CLIENT-TEST.md) fortsetzen. In Cloudrise den Zugang bei (-32294, 6900, 39680), auf Insel 1 den Rückweg bei (-9263, 33594, 96070) prüfen. Lou in der Mitte der Housing-Welt ansprechen und die eigene Insel auswählen. Strg+J, drei Aufgaben, Fortschritt, Belohnung und erneutes Anmelden prüfen. Bei den Werkstätten Herstellung und Anbau testen. Baumodus auf der Baufläche und Platzierung von „Yellow Tree 4“ aus dem Lager samt erneutem Laden prüfen.
 - **Zum Weiterentwickeln** zuerst das Durchfallen untersuchen. Stand 67 enthält dafür keine weitere Änderung gegenüber 64. Das erneute Senden von 586 und die Rücksetzung bei einem Sturz sind keine bestätigte Lösung. Bei einem neuen Fall mit `!where` Ort und Uhrzeit festhalten. In `Game.Homes.cs` den Eintritt 392 und das Nachladen 586 mit `itemplace.OnSceneInit`, dem Aufbau des Inselmodells und `home.OnTriggerEnter` im Client vergleichen. Danach H03–H05, Flugboost, Kartenquests und grünen Wiederbelebungsmarker prüfen.
-- **Versionskontrolle** Bei Sitzungsende war der lokale Git-Index schreibgeschützt. Die Änderungen wurden direkt auf GitHub veröffentlicht. Vor lokalen Git-Operationen Arbeitsdateien gegen den aktuellen Stand von main prüfen und eigene Änderungen sichern. Keine Arbeitsdateien verwerfen und keine Spielerdaten einchecken.
+- **Versionskontrolle** Die neun direkt auf GitHub veröffentlichten Commits bis `8e8607a` entsprachen dem lokalen Arbeitsbaum. Der lokale Branch wurde nach Prüfung nachgezogen. Der Abgleich vor neuer Arbeit und nach dem Push steht in `AGENTS.md`.
+
+## Housing-Nachprüfung am 27.12.2026
+
+- Export 67. Das versetzte Cloudrise-Portal und die Reise auf Insel 1 sind im echten Clientprotokoll sichtbar. Um 17:45:51 kam der Karteneintritt, um 17:45:52 das Nachladen mit 586. Um 17:46:37 löste der Server erneut die Rettung aus. Der Client löscht die beim Eintritt angelegte Hilfsplatte nach 20 Sekunden. Zu prüfen ist, ob der reguläre Boden danach trägt und ob Landstufe oder Wasserzustand einen Unterschied machen. Die Rettung protokolliert jetzt Planet, Insel und Position.
+- Der Client meldete um 17:46:34, dass die von `!build` angeforderte Funktion nicht exportiert ist. Der Aufruf verwendet jetzt die exportierte Modul-Funktion. Der Spieltest für den neuen Aufruf, Bauknopf und Möbelplatzierung bleibt offen.
+- Beim Gießen müssen Planet und Insel mit dem aktuellen Grundstück übereinstimmen. Pflanzen, Ernten und Herstellen speichern den Fortschritt der Residence-Aufgabe mit der Aktion. Der Release-Build und alle acht Teile des Selbsttests bestanden. Der [Paketabgleich](PROTOKOLL.md#housing) und die [Spielprüfung](CLIENT-TEST.md#1-housing-höchste-priorität) nennen die beobachteten und offenen Abläufe.
 
 ## Am echten Client bestätigt
 
@@ -69,7 +75,7 @@ Export 67, Datenbankversion 16. Release ohne Fehler und Warnungen, alle acht Tei
 
 ## Gebaut, aber nur im Selbsttest geprüft
 
-- Export 67, Datenbank 16. Lou auf Karte 4001 öffnet für Besitzer die Reisekarte, ohne Haus die Kaufkarte. Umzug über `!relocate` bei Lou. `!build` ruft mit Baurecht die Funktion des Bauknopfs auf. „Residence Items“ ist eine Übersicht ohne Platzierung per Klick. Auf der Baufläche unten den linken Bauknopf wählen und im Lager einen Baum auswählen. Am Client offen, ebenso die Bodenkollision.
+- Export 67, Datenbank 16. Lou auf Karte 4001 öffnet für Besitzer die Reisekarte, ohne Haus die Kaufkarte. Umzug über `!relocate` bei Lou. „Residence Items“ ist eine Übersicht ohne Platzierung per Klick. Auf der Baufläche unten den linken Bauknopf wählen und im Lager einen Baum auswählen. Am Client offen, ebenso die Bodenkollision. Zum Befund bei `!build` siehe Housing-Nachprüfung oben.
 - Strg+J nach der Einführung erhält drei Residence Quests aus `quest_templates`. Eigene Regel für Auswahl und Tageswechsel je Figur um 6 Uhr Serverzeit. Zweimal säen oder ansetzen, zweimal ernten, drei Gegenstände herstellen. Abholung je Aufgabe einmal. Der Stand wird beim Kartenwechsel und nach Fortschritt gesendet. Anzeige, Abholen und die Bedienung im Spiel noch prüfen.
 
 - Export 66 versetzt das Housing-Portal in Cloudrise (Karte 14) an die mit `!where` gemessene Stelle (-32294, 6900, 39680). Blickrichtung 307° wie bisher. Verwalter und Reisepunkt 204 unverändert. Sichtbarkeit und Bedienung am neuen Standort am Client offen.

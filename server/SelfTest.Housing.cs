@@ -155,8 +155,8 @@ static partial class SelfTest
         Expect(home.Copy == middle.Copy && One(home.Said, 392) is [_, (long)Island, LuaTable mineView] && mineView["owner"] is 1L && Sub(mineView, "base")["name"] is "Blauberg" && Sub(Sub(mineView, "decorations"), "water_grid").Array.Count == 16, "Housing: zur eigenen Insel gereist, sie gehört mir");
         await Say(b, Button("PlayerTransport", Planet, Island));
         var visit = await Arrive(b);
-        Expect(One(await Do(a, 115, 0, "!build"), 714) is [_, "HomeSystem", "OnChangeToBuildMode"]
-            && One(await Do(b, 115, 0, "!build"), 714) is null, "Housing: Baumodus nur mit Baurecht");
+        Expect(One(await Do(a, 115, 0, "!build"), 714) is [_, "home", "ChangeToBuildHome"]
+            && One(await Do(b, 115, 0, "!build"), 714) is null, "Housing: exportierte Baufunktion nur mit Baurecht");
         Expect(visit.Copy == middle.Copy && One(visit.Said, 392) is [_, (long)Island, LuaTable theirView] && theirView["owner"] is long other && other != 1 && Sub(theirView, "base")["pid"] is long lord && lord == pidA, "Housing: der Besucher ist auf derselben Insel, sie gehört ihm nicht");
         Expect(One(await Do(b, 94, Planet), 425) is [_, _, LuaTable list] && list[(long)Island] is LuaTable plot && plot["name"] is "Blauberg" && plot["player_name"] is "Hausherr", "Housing: in der Liste des Planeten");
         long spot = Quests.On(HomeRules.Map).First(n => HomeRules.Of(n.Uid) is var (s, _) && s.Island == Island && s.Tid == HomeRules.Board).Uid;
@@ -235,7 +235,11 @@ static partial class SelfTest
         Expect(One(await Do(d, 414, 1, 1, 6), 179) is [_, 1L, LuaTable grows] && grows["seed_id"] is 1L && grows["essence_id"] is 6L && homes.Of("Verwalterin")!.Essences.GetValueOrDefault(6) == 0, "Housing: angepflanzt mit Essenz");
         Expect(One(await Do(d, 414, 1, 1), 179) is null && One(await Do(d, 414, 2, 4), 179) is null, "Housing: nur auf leerem Feld und mit passender Saat");
         await Do(d, 115, 0, "!home grow");
-        Expect(One(await Do(d, 99, 1, Planet, 4), 103) is [_, 1L, 1L, long] && homes.Of("Verwalterin")!.Has(1) > 0, "Housing: gegossen, der Helfer bekommt etwas");
+        Expect(One(await Do(d, 99, 1, Planet, 3), 103) is null
+            && One(await Do(d, Button("PlayerWaterSoil", Planet + 1, 4, 1)), 103) is null
+            && homes.Of("Verwalterin")!.Soils[1].Watered == 0, "Housing: veraltetes Gießfenster ändert kein Feld auf der aktuellen Insel");
+        Expect(One(await Do(d, Button("PlayerWaterSoil", Planet, 4, 1)), 103) is [_, 1L, 1L, long]
+            && homes.Of("Verwalterin")!.Has(1) > 0, "Housing: über das Gießfenster gegossen, der Helfer bekommt etwas");
         Expect(Hears(await Do(d, 99, 1, Planet, 4), "water"), "Housing: gleich noch einmal braucht es kein Wasser");
         long earlier = homes.Of("Verwalterin")!.Has(1);
         Expect(One(await Do(d, 86, 1), 376) is not null && homes.Of("Verwalterin") is { } reaped && reaped.Has(1) > earlier && !reaped.Soils.ContainsKey(1), "Housing: geerntet");
@@ -259,6 +263,12 @@ static partial class SelfTest
         List<object?[]> made = [];
         for (int i = 0; i < 100 && One(made, 164) is null; i++) { await Task.Delay(50, all); made = await Until(a); }
         Expect(One(made, 164) is [_, long thing, long count] && thing == recipe.Object && count == recipe.Count && homes.Of("Hausherr")!.Objects[recipe.Object] == recipe.Count, "Housing: Möbelstück hergestellt");
+        homes.Change(garden, h => h with { Recipes = h.Recipes.Add(recipeId), Resources = Enumerable.Range(1, 12).ToImmutableSortedDictionary(i => i, _ => 400L) });
+        await Do(d, 115, 0, "!money 300000");
+        var crafted = await Do(d, 220, recipeId);
+        var craftProgress = One(crafted, 744) ?? await Get(d, 744);
+        Expect(craftProgress is [_, _, LuaTable updated, ..] && Sub(updated, "\0\0HomeSystem.QuestProgress").Array[2] is long madeCount
+            && madeCount == Math.Min(recipe.Count, HomeRules.Data.Tasks[13].Target), "Housing: Herstellung zählt für die Residence-Aufgabe");
         var lesson = HomeRules.Data.Lessons.First(l => l.Value is { Kind: 1, Home: <= 3 } && l.Value.Recipes.Any(r => HomeRules.Data.Recipes.ContainsKey(r) && r != recipeId));
         foreach (var need in lesson.Value.Items) await Do(d, 115, 0, $"!item {need[0]} {need[1]} Hausherr");
         await Until(a);
@@ -276,7 +286,9 @@ static partial class SelfTest
         using var reopened = new Database(dir);
         var after = reopened.Home(before.Id)!;
         var saved = Quests.State.From(reopened.Load("Verwalterin").Single()[IStorage.QuestKey] as LuaTable, 1);
-        Expect(saved.Residence[1] is { Count: 2, Claimed: true } && saved.Residence[10].Count == 1, "Housing: Aufgaben und Abholung bleiben gespeichert");
+        Expect(saved.Residence[1] is { Count: 2, Claimed: true } && saved.Residence[10].Count == 1
+            && saved.Residence[13].Count == Math.Min(recipe.Count, HomeRules.Data.Tasks[13].Target) && reopened.Home(garden)!.Objects[recipe.Object] == recipe.Count,
+            "Housing: Aufgaben, Abholung und hergestelltes Möbel bleiben gespeichert");
         Expect(after.Pieces.Count == before.Pieces.Count && before.Pieces.All(p => after.Pieces[p.Key] == p.Value) && after.Pond.SequenceEqual(before.Pond) && after.Objects.SequenceEqual(before.Objects) && after.Resources.SequenceEqual(before.Resources)
             && after.Recipes.SetEquals(before.Recipes) && after.Plans.Count == before.Plans.Count && after.Plans[(0, 1)].Pieces.SequenceEqual(before.Plans[(0, 1)].Pieces) && after.Soils.SequenceEqual(before.Soils)
             && (after.Level, after.Land, after.Music, after.Public, after.Island, after.LastPiece) == (before.Level, before.Land, before.Music, before.Public, before.Island, before.LastPiece), "Housing: nach dem Neustart steht alles wieder da");

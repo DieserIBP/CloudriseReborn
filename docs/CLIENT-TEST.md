@@ -120,7 +120,8 @@ Weitere Housing-Beobachtungen:
 Nachtest 27.12.2026 mit Export 64
 
 - K01, Gleiten vom Projektinhaber bestätigt. „Home in the Clouds“ I bis III abgeschlossen. Die Reise vom Verwalter in Cloudrise auf Insel 1 gelang. Lou auf Karte 4001 öffnete danach die Kaufkarte ohne Reisefunktion. Beim Abholen der fehlenden Residence Quests protokollierte der Client einen Fehler.
-- Mit Export 67 prüfen, ob Lou Besitzer reisen lässt, Strg+J drei Aufgaben mit Fortschritt und einmaliger Abholung zeigt und die beiden Portale an den markierten Stellen erreichbar sind. H03–H05 erneut prüfen. Auf der Baufläche den Bauknopf oder `!build` testen und einen vorhandenen Baum aus dem Lager platzieren. Die Anzeige unter „Residence Items“ dient der Vorschau. Boden weiterhin gesondert prüfen.
+- Export 67, 17:45–17:47. Das markierte Portal in Cloudrise führte auf Insel 1. Nach 392 und 586 gab es erneut einen Sturz. `!build` wurde vom Client wegen eines fehlenden Exports abgelehnt. Mit dem nächsten Build auf der Baufläche sowohl den Bauknopf als auch das korrigierte `!build` prüfen und einen Baum aus dem Lager platzieren. Die Anzeige unter „Residence Items“ dient der Vorschau.
+- Weiter offen sind Strg+J mit drei Aufgaben, Anzeigen von Fortschritt und einmaliger Abholung, Rückportal am neuen Standort und H03–H05. Beim nächsten Sturz die Zeile `Housing: fall below planet …` im Serverprotokoll der Beobachtung zuordnen.
 
 ## Ergebnis melden
 

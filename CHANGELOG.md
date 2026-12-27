@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- Fixed: **Residence build and garden actions.** The build shortcut calls the exported client function, and an outdated watering window no longer changes the current plot.
+  Residence task progress is saved with planting, harvesting or crafting. The server logs each fall rescue with the island and position.
+
 - Fixed: **Lou's travel map.** Lou opens the travel map for homeowners on the housing planet.
   Players without a plot still get the purchase map. Use `!relocate` near Lou to open the moving window.
 - New: **Residence quests.** After the introduction, plant, harvest and craft to earn rewards in the Residence window.

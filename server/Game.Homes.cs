@@ -107,15 +107,15 @@ sealed partial class Game
             .Set("\0\0HomeSystem.QuestFinished", claimed), false, null);
     }
 
-    async Task ResidenceProgress(Connection c, int id, int amount, CancellationToken stop)
+    bool ResidenceProgress(Connection c, int id, int amount)
     {
-        if (c.Quests is not { } q || !q.Done.Contains(4877) || amount <= 0) return;
+        if (c.Quests is not { } q || !q.Done.Contains(4877) || amount <= 0) return false;
         int day = ResidenceDay, target = HomeRules.Data.Tasks[id].Target;
         var old = q.Residence.GetValueOrDefault(id);
-        if (old.Day == day && (old.Claimed || old.Count >= target)) return;
+        if (old.Day == day && (old.Claimed || old.Count >= target)) return false;
         q.Residence[id] = (day, Math.Min(target, (old.Day == day ? old.Count : 0) + amount), false);
         Store(c, QuestKey, q.Save());
-        await HomeIntro(c, stop);
+        return true;
     }
 
     async Task<bool> ResidenceReward(Connection c, object?[] values, CancellationToken stop)
@@ -151,6 +151,7 @@ sealed partial class Game
             && !_fight.HasWings(Pid(c.Selected!)) && _fight.DeathOf(Pid(c.Selected!)) is null && c.Watch.Resync.Take())
         {
             StandUp(c);
+            c.Log($"Housing: fall below planet {PlanetOf(c.Place)}, island {island} at ({c.Place.X:F0}, {c.Place.Y:F0}, {c.Place.Z:F0})");
             if (island == c.Visit.Island && HomeHere(c) is { } h) await c.Send(stop, IslandAgain, island, IslandView(h, c));
             await LiftTo(c, HomeRules.OnIsland(island, -300, 400, 150) with { Copy = c.Place.Copy }, stop);
         }
@@ -392,7 +393,7 @@ sealed partial class Game
             if (command == "!build")
             {
                 if (HomeHere(c) is { } home && Builds(c, home))
-                    await c.Send(stop, World.InvokeClient, "HomeSystem", "OnChangeToBuildMode");
+                    await c.Send(stop, World.InvokeClient, "home", "ChangeToBuildHome");
                 else await Tell(c, "Stand on an island where you have permission to build.", stop);
                 return;
             }

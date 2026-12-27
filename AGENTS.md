@@ -110,6 +110,15 @@ eingerückt darunter. Ältere Einträge nicht umformulieren, sonst werden sie no
 
 Alles, was hier hochgeladen wird, gilt als öffentlich.
 
+Vor Änderungen auf `main` nach `git status` mit `git fetch origin main` den Remote-Stand holen. Ist die Arbeitskopie
+sauber und `main` nur zurück, mit `git merge --ff-only origin/main` nachziehen. Nach dem Push erneut abrufen und mit
+`git status --short --branch` und `git rev-list --left-right --count HEAD...origin/main` prüfen, dass der Arbeitsbaum
+sauber ist und beide Zähler 0 sind. Falls ein Commit direkt auf GitHub erstellt werden musste, gehört der lokale Abgleich
+zur selben Aufgabe. Ist der Arbeitsbaum dabei noch als geändert markiert, vor jedem Abgleich die Unterschiede prüfen.
+Nur wenn `git diff --quiet origin/main --` keine Unterschiede meldet, nichts vorgemerkt ist und HEAD ein Vorfahr von
+`origin/main` ist, dürfen Branch und Index mit `git reset --mixed origin/main` nachgezogen werden. Die Arbeitsdateien
+bleiben dabei erhalten.
+
 Lizenz AGPL-3.0 (`LICENSE`). Hauptzweig `main`. Nach jeder geprüften Änderung ein eigener Commit mit kurzer englischer
 Beschreibung. In einer eigenen Arbeitskopie gehen Commits auf ihren Zweig und kommen danach geprüft nach `main`. Vorher `git status` ansehen: `data/`, `analyse/skripte` und `analyse/arbeitsdaten` dürfen nie
 hinein. Keine Commits, deren Selbsttest fehlschlägt. Verlauf auf `main` nicht überschreiben. Nach einem frischen Klon fehlen die
