@@ -23,7 +23,7 @@ sealed class Database : IStorage
     /// The steps from an empty file to the tables of today. The file knows how many it has (PRAGMA user_version), the rest runs at the start after a copy
     /// was made. A step that has been published is never changed, a new one goes to the end.
     /// </summary>
-    internal static readonly string[] Steps = [First, Second, Third, Fourth, Fifth, Sixth, Seventh, Eighth, Ninth, Tenth, Eleventh, Twelfth, Thirteenth, Fourteenth, Fifteenth];
+    internal static readonly string[] Steps = [First, Second, Third, Fourth, Fifth, Sixth, Seventh, Eighth, Ninth, Tenth, Eleventh, Twelfth, Thirteenth, Fourteenth, Fifteenth, Sixteenth];
 
     // The profession level and the experience within it.
     const string Fourteenth = """
@@ -464,6 +464,16 @@ sealed class Database : IStorage
             PRIMARY KEY (home_id, kind, slot)
         ) STRICT;
         """;
+    const string Sixteenth = """
+        CREATE TABLE character_residence_tasks (
+            character_id INTEGER NOT NULL REFERENCES characters (id) ON DELETE CASCADE ON UPDATE CASCADE,
+            task_id INTEGER NOT NULL,
+            day_number INTEGER NOT NULL,
+            progress INTEGER NOT NULL CHECK (progress >= 0),
+            claimed INTEGER NOT NULL CHECK (claimed IN (0,1)),
+            PRIMARY KEY (character_id, task_id)
+        ) STRICT;
+        """;
     static readonly string[] OfHomes = ["home_stock", "home_soils", "home_guests", "home_furniture", "home_plans"];
 
     static readonly string[] OfGuilds = ["guild_ranks", "guild_members", "guild_applications", "guild_abilities", "guild_ability_votes", "guild_tasks", "guild_bank_rights", "guild_bank_items"];
@@ -471,7 +481,7 @@ sealed class Database : IStorage
     static CloudriseReborn.Upgrade Upgraded(object?[] row, int from) => CloudriseReborn.Upgrade.From(new LuaTable(row[from], row[from + 1], row[from + 2]));
 
     static readonly string[] Children = ["home_guests", "guild_members", "guild_applications", "guild_ability_votes", "character_items", "character_waiting_items", "character_equipment_sets", "character_quests", "character_properties", "character_outfits", "character_favourite_mounts", "character_contacts",
-        "character_recipes", "character_materials"];
+        "character_recipes", "character_materials", "character_residence_tasks"];
 
     readonly string _dir;
     readonly SqliteConnection _read, _write; // the second one belongs to the writing thread
@@ -919,10 +929,14 @@ sealed class Database : IStorage
         if (c.Place is { Array: [var map, var x, var y, var z, var face] })
             Do(_write, "UPDATE characters SET map = @1, x = @2, y = @3, z = @4, direction = @5 WHERE id = @0", pid, N(map), R(x), R(y), R(z), R(face));
         if (c.Quests is { } q)
+        {
+            Sync("character_residence_tasks", pid, ["task_id"], ["day_number", "progress", "claimed"],
+                List(q["residence"]).OfType<LuaTable>().Select(a => a.Array.ToArray()));
             Sync("character_quests", pid, ["quest_id"], ["status", "goals_reached"],
                 List(q["done"]).Select(id => new object?[] { N(id), "done", 0L })
                 .Concat(List(q["active"]).OfType<LuaTable>().Select(a => new object?[] { N(a.Array[0]), N(a.Array[1]) == 4 ? "ready" : "accepted", a.Array.Count > 2 ? N(a.Array[2]) : 0L }))
                 .DistinctBy(r => r[0]));
+        }
         if (c.Mall is { } m) Sync("character_outfits", pid, ["slot"], ["exterior_id"], m.Array.OfType<LuaTable>().Select(o => o.Array.ToArray()));
         if (c.Preferences is { } preferences) Do(_write, "UPDATE characters SET preferences = @1 WHERE id = @0", pid, Pickle.Pack(preferences));
         if (c.Craft is { } craft)
@@ -1391,6 +1405,7 @@ sealed class Database : IStorage
             actor.Set(IStorage.CraftKey, new LuaTable().Set("recipes", recipes).Set("materials", materials).Set("life", new LuaTable(life)));
         return actor.Set(IStorage.PlaceKey, new LuaTable(r[8..13]))
             .Set(IStorage.QuestKey, new LuaTable()
+                .Set("residence", new LuaTable([.. Of("task_id, day_number, progress, claimed", "character_residence_tasks").Select(row => (object?)new LuaTable(row))]))
                 .Set("done", new LuaTable([.. quests.Where(q => q[1] is "done").Select(q => q[0])]))
                 .Set("active", new LuaTable([.. quests.Where(q => q[1] is not "done").Select(q => (object?)new LuaTable(q[0], q[1] is "ready" ? 4L : 3L, q[2]))])))
             .Set(IStorage.ItemKey, new LuaTable().Set("money", r[7]).Set("level", level).Set("exp", r[6]).Set("set", r[13])

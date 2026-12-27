@@ -29,9 +29,10 @@ static class HomeRules
     public sealed record Lesson(int Money, int[][] Items, int Home, int Kind, int[] Recipes, int Item);
     /// <summary>Something to click. Island 0 is the middle of the home map, or another map.</summary>
     public sealed record Stand(int Map, int Island, int Tid, float[] Place, Dictionary<string, JsonElement> Template);
+    public sealed record TaskInfo(int Target, Crafting.Need[] Rewards);
     public sealed record File(SortedDictionary<int, Level> Levels, SortedDictionary<int, SortedDictionary<int, Facility>> Facilities, SortedDictionary<int, Land> Lands, SortedDictionary<int, Seed> Seeds,
         SortedDictionary<int, Essence> Essences, SortedDictionary<int, PlanLimit> Plans, SortedDictionary<int, Object> Objects, SortedDictionary<int, Recipe> Recipes, SortedDictionary<int, Lesson> Lessons,
-        SortedDictionary<int, int> Seats, Stand[] Stands);
+        SortedDictionary<int, int> Seats, Stand[] Stands, SortedDictionary<int, TaskInfo> Tasks);
 
     static readonly Lazy<File> Loaded = new(() => Content.Load<File>("homes.json"));
     public static File Data => Loaded.Value;

@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 66; // raise it when the exported files change, then they are created again
+    public const int Version = 67; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
@@ -80,7 +80,7 @@ static partial class Content
         ["submaps"] = 3, ["areas"] = 3,
         ["dungeons"] = 3, ["catalog_boss_list"] = 3, ["arena_queue"] = 3, ["catalog_skill_list"] = 3, ["world_boss"] = 2,
         ["home_templates"] = 4, ["facility_templates"] = 5, ["homeland_templates"] = 4, ["seed_templates"] = 4, ["seed_extra_templates"] = 3, ["prefab_limit_templates"] = 3,
-        ["home_objects"] = 3, ["home_recipe_templates"] = 5, ["home_recipe_learn_templates"] = 5, ["model_binds_home"] = 2,
+        ["home_objects"] = 3, ["home_recipe_templates"] = 5, ["home_recipe_learn_templates"] = 5, ["model_binds_home"] = 2, ["quest_templates"] = 5,
     };
 
     /// <summary>What the files are made from. Each file has its own method below, a new one also gets a line in <see cref="Export"/>.</summary>
@@ -182,7 +182,9 @@ static partial class Content
         if (from.Stations.ContainsKey(HomeRules.Cloudrise))
             Put(portal.Map, 0, HomeRules.WorldPortal, portal.X, portal.Y, portal.Z, portal.Face);
         Program.Log($"{objects.Count} pieces of furniture, {recipes.Count} recipes for them, {lessons.Count} to learn");
-        Write("homes.json", new HomeRules.File(levels, facilities, lands, seeds, essences, plans, objects, recipes, lessons, seats, [.. stands]), true);
+        var tasks = Each(t["quest_templates"], q => new HomeRules.TaskInfo(Int(q, "target"),
+            Sub(q, "reward_item")!.Values.OfType<Table>().Select(r => new Crafting.Need((int)Num(r, 1L), (int)Num(r, 2L), Num(r, 3L) != 0)).ToArray()));
+        Write("homes.json", new HomeRules.File(levels, facilities, lands, seeds, essences, plans, objects, recipes, lessons, seats, [.. stands], tasks), true);
     }
 
     static void WriteGuilds(Source from)

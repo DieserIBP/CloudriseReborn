@@ -53,6 +53,7 @@ Never delete `players.db-wal` or `players.db-shm` while they are there. They bel
 | `character_waiting_items` | Items that found no room. They arrive when there is some |
 | `character_equipment_sets` | Names of the equipment sets |
 | `character_quests` | `status`: `accepted`, `ready` (can be handed in) or `done`. `goals_reached` has one bit for each goal |
+| `character_residence_tasks` | Version 16. Day number, progress and reward claim per character and residence task. The server day starts at 06:00 |
 | `character_properties` | Everything else the game client sent when the character was made, mostly the looks |
 | `accounts` | Accounts with a password. `role`: `player` or `admin`. `banned`: 0 or 1 |
 | `imported_files` | Which files from before the database have been taken over |
@@ -127,6 +128,7 @@ Es geht auch bei laufendem Server, mit zwei Regeln:
 | `character_waiting_items` | Gegenstände, für die kein Platz war. Sie kommen, sobald welcher frei ist |
 | `character_equipment_sets` | Namen der Ausrüstungssets |
 | `character_quests` | `status`: `accepted` angenommen, `ready` abgabebereit, `done` erledigt. `goals_reached` hat ein Bit je Ziel |
+| `character_residence_tasks` | Version 16. Tagesnummer, Fortschritt und abgeholte Belohnung je Figur und Wohnaufgabe. Tagesbeginn um 6 Uhr Serverzeit |
 | `character_properties` | Alles Übrige, was der Client beim Erstellen geschickt hat, vor allem das Aussehen |
 | `accounts` | Konten mit Passwort. `role`: `player` Spieler oder `admin` Verwalter. `banned` gesperrt: 0 oder 1 |
 | `imported_files` | Welche Dateien aus der Zeit vor der Datenbank schon übernommen sind |

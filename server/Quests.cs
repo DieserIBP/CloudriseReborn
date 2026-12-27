@@ -76,6 +76,7 @@ static class Quests
         public int Level = Levels.First;
         public int JustDone; // finished since the last look, for the tasks of the guild
         public readonly HashSet<int> Done = [];
+        public readonly Dictionary<int, (int Day, int Count, bool Claimed)> Residence = [];
         public readonly Dictionary<int, int> Active = [];
         public readonly Dictionary<int, int> Got = []; // reached goals of the active quests, one bit each
         public bool Has(int id, int goal) => Active.GetValueOrDefault(id) == Ready || (Got.GetValueOrDefault(id) & 1 << goal) != 0;
@@ -84,6 +85,9 @@ static class Quests
         {
             var s = new State(vocation);
             foreach (var x in (t?["done"] as LuaTable)?.Array ?? []) s.Done.Add((int)(long)x!);
+            foreach (var row in (t?["residence"] as LuaTable)?.Array ?? [])
+                if (row is LuaTable { Array: [long id, long day, long count, long claimed] })
+                    s.Residence[(int)id] = ((int)day, (int)count, claimed == 1);
             foreach (var x in (t?["active"] as LuaTable)?.Array ?? [])
             {
                 var a = ((LuaTable)x!).Array; int id = (int)(long)a[0]!;
@@ -95,6 +99,7 @@ static class Quests
         }
 
         public LuaTable Save() => new LuaTable()
+            .Set("residence", new LuaTable([.. Residence.Select(r => (object?)new LuaTable((long)r.Key, (long)r.Value.Day, (long)r.Value.Count, r.Value.Claimed ? 1L : 0L))]))
             .Set("done", new LuaTable([.. Done.Order().Select(x => (object?)(long)x)]))
             .Set("active", new LuaTable([.. Active.Select(a => (object?)new LuaTable((long)a.Key, (long)a.Value, (long)Got.GetValueOrDefault(a.Key)))]));
 

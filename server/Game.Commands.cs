@@ -1,7 +1,7 @@
 namespace CloudriseReborn;
 
 /// <summary>
-/// Commands typed into the chat line, for administrators only, except !guild and !leave. The right is checked here for every single command.
+/// Chat commands. Only the player commands below are handled before the administrator check.
 /// A command answers only when nothing else shows what happened. The list in docs/COMMANDS.md belongs to <see cref="Help"/>.
 /// </summary>
 sealed partial class Game
@@ -12,6 +12,8 @@ sealed partial class Game
         ("help", "!help (command): lists the commands"),
         ("guild", "!guild disband NAME: end your own guild for good. Every player may use this one"),
         ("leave", "!leave: leave the dungeon or the planet with the homes. Every player may use this one"),
+        ("build", "!build: open build mode on an island where you can build"),
+        ("relocate", "!relocate: open the relocation map next to the residence manager on the home planet"),
         ("who", "!who: players online"),
         ("where", "!where (player): map and position"),
         ("level", "!level N (player): set the level, 1 to 73"),
@@ -50,7 +52,7 @@ sealed partial class Game
 
     async Task Command(Connection c, string line, CancellationToken stop)
     {
-        if (await GuildCommand(c, line, stop) || await LeaveCommand(c, line, stop)) return;
+        if (await GuildCommand(c, line, stop) || await LeaveCommand(c, line, stop) || await ResidenceCommand(c, line, stop)) return;
         if (!MayCommand(c)) { c.Log("Command refused, the account is not an administrator"); return; }
         if (!c.InWorld || c.Selected is null || line.Length > 500) return;
         var w = line[1..].Split(' ', StringSplitOptions.RemoveEmptyEntries);

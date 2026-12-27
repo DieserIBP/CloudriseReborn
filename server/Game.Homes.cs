@@ -86,8 +86,58 @@ sealed partial class Game
     }
 
     // actor_manager reads a big-endian zero followed by the literal custom path.
-    static Task HomeIntro(Connection c, CancellationToken stop) =>
-        c.Send(stop, 744, Pid(c.Selected!), new LuaTable().Set("\0\0HomeSystem.HomeIntro", 4), false, null);
+    static readonly int[] ResidenceIds = [1, 10, 13]; // plant, harvest, craft
+    static int ResidenceDay => DateOnly.FromDateTime(DateTime.Now.AddHours(-6)).DayNumber;
+
+    static Task HomeIntro(Connection c, CancellationToken stop)
+    {
+        int day = ResidenceDay;
+        var ids = new LuaTable();
+        var counts = new LuaTable();
+        var claimed = new LuaTable();
+        foreach (int id in ResidenceIds)
+        {
+            var task = c.Quests!.Residence.GetValueOrDefault(id);
+            ids.Array.Add((long)id);
+            counts.Array.Add(task.Day == day ? (long)task.Count : 0L);
+            claimed.Array.Add(task.Day == day && task.Claimed);
+        }
+        return c.Send(stop, 744, Pid(c.Selected!), new LuaTable().Set("\0\0HomeSystem.HomeIntro", 4)
+            .Set("\0\0HomeSystem.QuestIDs", ids).Set("\0\0HomeSystem.QuestProgress", counts)
+            .Set("\0\0HomeSystem.QuestFinished", claimed), false, null);
+    }
+
+    async Task ResidenceProgress(Connection c, int id, int amount, CancellationToken stop)
+    {
+        if (c.Quests is not { } q || !q.Done.Contains(4877) || amount <= 0) return;
+        int day = ResidenceDay, target = HomeRules.Data.Tasks[id].Target;
+        var old = q.Residence.GetValueOrDefault(id);
+        if (old.Day == day && (old.Claimed || old.Count >= target)) return;
+        q.Residence[id] = (day, Math.Min(target, (old.Day == day ? old.Count : 0) + amount), false);
+        Store(c, QuestKey, q.Save());
+        await HomeIntro(c, stop);
+    }
+
+    async Task<bool> ResidenceReward(Connection c, object?[] values, CancellationToken stop)
+    {
+        if (values is not [long slot] || slot < 1 || slot > ResidenceIds.Length) return false;
+        if (c.Quests is not { } q || !q.Done.Contains(4877) || c.Items is not { } bag || !c.Watch.Home.Take()) return true;
+        int id = ResidenceIds[(int)slot - 1];
+        var task = HomeRules.Data.Tasks[id];
+        var state = q.Residence.GetValueOrDefault(id);
+        if (state.Day != ResidenceDay || state.Claimed || state.Count < task.Target) return true;
+        if (!bag.CanHold(task.Rewards)) { await Tell(c, "Make room in your bag first.", stop); return true; }
+        using (_store.Together())
+        {
+            q.Residence[id] = (state.Day, state.Count, true);
+            foreach (var reward in task.Rewards) bag.Give(reward.Id, reward.Count, reward.Bound);
+            Keep(c);
+            Store(c, QuestKey, q.Save());
+        }
+        await ItemNews(c, stop);
+        await HomeIntro(c, stop);
+        return true;
+    }
 
     Task SendOwnHome(Connection c, CancellationToken stop) => c.Send(stop, OwnHome, OwnView(_homes.Of(c.Account), c), null, null);
 
@@ -307,7 +357,9 @@ sealed partial class Game
                 if (_fight.DeathOf(Pid(c.Selected!)) is null && c.Lifting is null && Travel.Stations.TryGetValue(HomeRules.Cloudrise, out var gate))
                     await GoTo(c, gate.Place, stop);
                 return true;
-            case HomeRules.Administrator when stand.Map == HomeRules.Map: await Open("OpenHomePurchaseUI", true, PlanetFor(c), uid); return true;
+            case HomeRules.Administrator when stand.Map == HomeRules.Map && _homes.Of(c.Account) is not { Stands: true }:
+                await Open("OpenHomePurchaseUI", true, PlanetFor(c), uid);
+                return true;
             case HomeRules.Administrator:
             case HomeRules.Portal or HomeRules.WorldPortal: await Open("OpenHomeTransportUI", true, PlanetFor(c), uid); return true;
         }
@@ -326,6 +378,30 @@ sealed partial class Game
             case HomeRules.Tailor: await Open("OpenUpgradePanel", true, 6, uid); break;
             case HomeRules.Smith: await Open("OpenUpgradePanel", true, 7, uid); break;
         }
+        return true;
+    }
+
+    async Task<bool> ResidenceCommand(Connection c, string line, CancellationToken stop)
+    {
+        var command = line.Trim().ToLowerInvariant();
+        if (command is not ("!build" or "!relocate")) return false;
+        if (!Allowed(c, c.Watch.Lines.Take(), "too many chat lines")) return true;
+        await With(c, stop, async () =>
+        {
+            if (!c.InWorld || c.Selected is null || !Holds(c)) return;
+            if (command == "!build")
+            {
+                if (HomeHere(c) is { } home && Builds(c, home))
+                    await c.Send(stop, World.InvokeClient, "HomeSystem", "OnChangeToBuildMode");
+                else await Tell(c, "Stand on an island where you have permission to build.", stop);
+                return;
+            }
+            if (c.Place.Map == HomeRules.Map && _homes.Of(c.Account) is { Stands: true }
+                && Quests.On(HomeRules.Map).FirstOrDefault(n => n.Tid == HomeRules.Administrator) is { } manager
+                && CanTalk(c, n => n.Uid == manager.Uid))
+                await c.Send(stop, World.InvokeClient, "HomeSystem", "OpenHomePurchaseUI", true, PlanetFor(c), manager.Uid);
+            else await Tell(c, "Visit the residence manager on the home planet with an existing home.", stop);
+        });
         return true;
     }
 

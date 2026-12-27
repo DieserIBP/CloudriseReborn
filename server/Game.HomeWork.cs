@@ -120,6 +120,7 @@ sealed partial class Game
         if (msg == PlantSeed && essence != 0) TellOwner(after, EssenceLost, essence, 1);
         if (msg == HarvestSoil) TellResources(after);
         Show(after, IslandSoil, soil, SoilView(after, soil));
+        if (msg is PlantSeed or HarvestSoil) await ResidenceProgress(c, msg == PlantSeed ? 1 : 10, 1, stop);
     }
 
     /// <summary>Watering helps the plant, also the one of somebody else, and gives the helper some of it a few times a day.</summary>
@@ -214,6 +215,7 @@ sealed partial class Game
             await Materials(c, recipe.Materials.Select(m => m[0]), CancellationToken.None);
             TellResources(after);
             TellObjects(after, recipe.Object, recipe.Count);
+            await ResidenceProgress(c, 13, recipe.Count, CancellationToken.None);
             await c.Send(CancellationToken.None, FurnitureFailed, id, 0); // 0 is no error: the window goes on with the next one
             return true;
         }, stop);

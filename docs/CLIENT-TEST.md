@@ -117,7 +117,10 @@ Weitere Housing-Beobachtungen:
 - Der Residence Manager in Cloudrise öffnet die Inselkarte, ermöglicht aber keinen Teleport; Einreise über das Residence-Portal funktioniert laut Test.
 - Strg+J zeigt die Aufforderung an, zuerst das Tutorial „Home in the Clouds“ abzuschließen, und bietet die Questannahme an. Nach „Confirm“ erscheint die Quest laut Tester nicht; im erneuten Test reproduziert. Ursache und genaue Serverantwort ungeprüft. Das könnte auch die Crafting-Sperre erklären.
 
-Nächster Schritt: Questannahme reproduzieren und die Freischaltung verifizieren; danach H03–H05 erneut prüfen. Unabhängige Tests können bis dahin weiterlaufen. Weitere Fehler erst nach Korrektur und erneutem Client-Test abhaken.
+Nachtest 27.12.2026 mit Export 64
+
+- K01, Gleiten vom Projektinhaber bestätigt. „Home in the Clouds“ I bis III abgeschlossen. Die Reise vom Verwalter in Cloudrise auf Insel 1 gelang. Lou auf Karte 4001 öffnete danach die Kaufkarte ohne Reisefunktion. Beim Abholen der fehlenden Residence Quests protokollierte der Client einen Fehler.
+- Mit Export 67 prüfen, ob Lou Besitzer reisen lässt, Strg+J drei Aufgaben mit Fortschritt und einmaliger Abholung zeigt und die beiden Portale an den markierten Stellen erreichbar sind. H03–H05 erneut prüfen. Auf der Baufläche den Bauknopf oder `!build` testen und einen vorhandenen Baum aus dem Lager platzieren. Die Anzeige unter „Residence Items“ dient der Vorschau. Boden weiterhin gesondert prüfen.
 
 ## Ergebnis melden
 

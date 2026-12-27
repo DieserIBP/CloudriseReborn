@@ -751,11 +751,14 @@ Karte 4001, `scene_type` 4, 20 Inseln. Planeten zählt der Client mit `UniverseG
 | 124, 374, 210, 440 | Vorlage speichern, leeren, aus einem Gegenstand, in einen Gegenstand (die letzten zwei gehen noch nicht) |
 | 493, 156 | hinsetzen oder aufstehen; Gegenstand mit Buff berühren |
 | 467 | `home_common.lua`: `PlayerTransport` (Planet, Insel, 0 für die Mitte), `PlayerWaterSoil` (Planet, Insel, Feld), `PlayerHomeUnStuck`, `PlayerClearDecorations` |
+| 467 | `scripts/common/home/home_quest.lua`, `CheckSendReward` mit Platz 1 bis 3. Fortschritt und Abholung prüft der Server |
 
 | Nachricht vom Server | Werte |
 |---|---|
 | 21 | das ganze eigene Haus. Ohne Haus dieselbe Tabelle mit `base.pid` 0. Der Client vergisst es beim Verlassen der Karte |
 | 392, 388, 586 | Insel betreten (Nummer, Daten oder nil), verlassen, noch einmal ganz |
+| 744 | Nach 4877 zusätzlich zu HomeIntro die drei Listen `HomeSystem.QuestIDs`, `HomeSystem.QuestProgress`, `HomeSystem.QuestFinished` mit je drei Einträgen und zwei Nullbytes vor jedem Schlüssel. Aus Summary gelesen, Anzeige offen |
+| 714 | HomeSystem, `OpenHomeTransportUI` für Reisekarte oder `OpenHomePurchaseUI` für Kauf und Umzug, jeweils true, Planet, NPC-UID. `OnChangeToBuildMode` ohne Argumente ruft den Bauknopf auf |
 | 54, 425 | Nachbarn, Häuser eines Planeten |
 | 134, 653, 200, 222, 254, 283 | gekauft, umgezogen, zurückgegeben, Name, Musik, Mitbauende |
 | 90, 464, 696, 128 | Stufe, Gebäude, Baugrund, Vorräte des eigenen Hauses; 617, 218, 755 dasselbe für alle auf der Insel |

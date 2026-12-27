@@ -1,6 +1,16 @@
 # Stand, Fahrplan und offene Fragen
 
+## Übergabe am 27.12.2026
+
+Export 67, Datenbankversion 16. Release ohne Fehler und Warnungen, alle acht Teile des Selbsttests bestanden. Der normale Release-Build und der geprüfte Test-Build sind bytegleich. Die Datenbank wurde vor der Änderung gesichert und die Sicherung geprüft. Beim nächsten Start übernimmt der Server die bisherigen Figuren. Die Exportnummer allein belegt keinen aktuellen Build, weil zwischenzeitlich bereits ein früherer Build mit Export 67 gestartet wurde.
+
+- **Zum Testen** zuerst einen laufenden alten Server nach Ankündigung mit Strg+C beenden und über den Launcher neu starten. Mit der Figur mit abgeschlossener Einführung die [Client-Testliste](CLIENT-TEST.md) fortsetzen. In Cloudrise den Zugang bei (-32294, 6900, 39680), auf Insel 1 den Rückweg bei (-9263, 33594, 96070) prüfen. Lou in der Mitte der Housing-Welt ansprechen und die eigene Insel auswählen. Strg+J, drei Aufgaben, Fortschritt, Belohnung und erneutes Anmelden prüfen. Bei den Werkstätten Herstellung und Anbau testen. Baumodus auf der Baufläche und Platzierung von „Yellow Tree 4“ aus dem Lager samt erneutem Laden prüfen.
+- **Zum Weiterentwickeln** zuerst das Durchfallen untersuchen. Stand 67 enthält dafür keine weitere Änderung gegenüber 64. Das erneute Senden von 586 und die Rücksetzung bei einem Sturz sind keine bestätigte Lösung. Bei einem neuen Fall mit `!where` Ort und Uhrzeit festhalten. In `Game.Homes.cs` den Eintritt 392 und das Nachladen 586 mit `itemplace.OnSceneInit`, dem Aufbau des Inselmodells und `home.OnTriggerEnter` im Client vergleichen. Danach H03–H05, Flugboost, Kartenquests und grünen Wiederbelebungsmarker prüfen.
+- **Versionskontrolle** Bei Sitzungsende war der lokale Git-Index schreibgeschützt. Die Änderungen wurden direkt auf GitHub veröffentlicht. Vor lokalen Git-Operationen Arbeitsdateien gegen den aktuellen Stand von main prüfen und eigene Änderungen sichern. Keine Arbeitsdateien verwerfen und keine Spielerdaten einchecken.
+
 ## Am echten Client bestätigt
+
+- 27.12.2026, Projektinhaber mit Export 64. Gleiten funktioniert. Die Housing-Einführung 4875–4877 ist bis zur Abgabe bei Lou abgeschlossen (17:25:53, HomeIntro 4). Auch die Einreise über den Verwalter in Cloudrise ist im Protokoll sichtbar (17:19:01). Die getrennten Residence Quests fehlten noch.
 
 - Housing, Export 64 (27.12.2026). Um 17:21:20 folgte auf das Ansprechen des Rückportals auf Insel 1 (11, 7000004) der Wechsel nach Cloudrise (772, Karte 14). Das betrifft noch den alten Standort.
 
@@ -58,6 +68,9 @@
 - Shop mit Kleidung: Das Fenster öffnet sich, kaufen und anziehen funktioniert (vom Projektinhaber am 26.12.2026 gesehen, noch mit Guthaben je Figur). Zwei Waren hatten kein Vorschaubild.
 
 ## Gebaut, aber nur im Selbsttest geprüft
+
+- Export 67, Datenbank 16. Lou auf Karte 4001 öffnet für Besitzer die Reisekarte, ohne Haus die Kaufkarte. Umzug über `!relocate` bei Lou. `!build` ruft mit Baurecht die Funktion des Bauknopfs auf. „Residence Items“ ist eine Übersicht ohne Platzierung per Klick. Auf der Baufläche unten den linken Bauknopf wählen und im Lager einen Baum auswählen. Am Client offen, ebenso die Bodenkollision.
+- Strg+J nach der Einführung erhält drei Residence Quests aus `quest_templates`. Eigene Regel für Auswahl und Tageswechsel je Figur um 6 Uhr Serverzeit. Zweimal säen oder ansetzen, zweimal ernten, drei Gegenstände herstellen. Abholung je Aufgabe einmal. Der Stand wird beim Kartenwechsel und nach Fortschritt gesendet. Anzeige, Abholen und die Bedienung im Spiel noch prüfen.
 
 - Export 66 versetzt das Housing-Portal in Cloudrise (Karte 14) an die mit `!where` gemessene Stelle (-32294, 6900, 39680). Blickrichtung 307° wie bisher. Verwalter und Reisepunkt 204 unverändert. Sichtbarkeit und Bedienung am neuen Standort am Client offen.
 

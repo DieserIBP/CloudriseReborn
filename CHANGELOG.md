@@ -4,6 +4,13 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- Fixed: **Lou's travel map.** Lou opens the travel map for homeowners on the housing planet.
+  Players without a plot still get the purchase map. Use `!relocate` near Lou to open the moving window.
+- New: **Residence quests.** After the introduction, plant, harvest and craft to earn rewards in the Residence window.
+  Three tasks per character reset at 06:00 server time. Targets and rewards come from the client.
+- New: **Build mode shortcut.** Use `!build` on an island where you have building permission.
+  The client still checks whether building is possible at the current position.
+
 - Improved: **Cloudrise housing entrance.** The portal to the housing islands has moved to the spot marked in Cloudrise.
   The manager and the arrival point for return trips stay in place.
 

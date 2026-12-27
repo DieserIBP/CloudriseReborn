@@ -1,6 +1,6 @@
 # Admin commands
 
-Type them into the game's chat line. They start with `!`. Only administrators can use them, the server checks the role for every command.
+Type them into the game's chat line. They start with `!`. The server checks administrator rights except for the player commands below.
 Answers are shown to the administrator only, as chat lines starting with `Server:`.
 
 Checked with the automated self-test. Apart from `!map`, `!start`, `!npc`, `!level`, `!item`, `!enemy` and `!buff`, the commands
@@ -22,6 +22,10 @@ Players who register themselves are never administrators.
 `!guild disband NAME` ends your own guild for good. Only its leader can do that, and the name has to be typed in full. The client has no button for it.
 
 `!leave` brings you out of a dungeon, in front of its entrance, or away from the planet with the homes.
+
+`!build` asks the client to enter build mode on an island where you have building rights. Stand on the plot first.
+
+`!relocate` opens the relocation map near Lou on the housing planet if you already have a home.
 
 ## Commands
 

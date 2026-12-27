@@ -93,6 +93,7 @@ static partial class SelfTest
             return (p, tcp, pid);
         }
         static object?[] Button(string function, params object?[] values) => [467, "scripts/common/home/home_common.lua", function, .. values];
+        static object?[] Claim(long slot) => [467, "scripts/common/home/home_quest.lua", "CheckSendReward", slot];
         static LuaTable Vector(double x, double y, double z) => new LuaTable().Set("x", x).Set("y", y).Set("z", z);
         static object?[] Put(long tid, double x, long parent = 0, double scale = 1) => [15, 1, tid, Vector(x, 100, 0), Vector(0, 90, 0), scale, false, parent];
 
@@ -141,6 +142,8 @@ static partial class SelfTest
         var bought = await Do(a, 72, Planet, Island, "Blauberg");
         Expect(One(bought, 134) is [_, (long)Planet, (long)Island, long, "Blauberg", null] && homes.Of("Hausherr") is { Stands: true }, "Housing: gekauft");
         Expect(Hears(await Do(a, 72, Planet, 4, "Zweites"), "already"), "Housing: ein Haus je Konto");
+        Expect(One(await Do(a, 11, clerk), 714) is [_, "HomeSystem", "OpenHomeTransportUI", true, (long)Planet, _], "Housing: Lou öffnet nach dem Kauf die Reisekarte");
+        Expect(One(await Do(a, 115, 0, "!relocate"), 714) is [_, "HomeSystem", "OpenHomePurchaseUI", ..], "Housing: Umzug bei Lou bleibt erreichbar");
         await Do(d, 115, 0, "!level 37 Hausherr");
         await Until(a);
         await Say(a, Button("PlayerTransport", Planet, Island));
@@ -152,6 +155,8 @@ static partial class SelfTest
         Expect(home.Copy == middle.Copy && One(home.Said, 392) is [_, (long)Island, LuaTable mineView] && mineView["owner"] is 1L && Sub(mineView, "base")["name"] is "Blauberg" && Sub(Sub(mineView, "decorations"), "water_grid").Array.Count == 16, "Housing: zur eigenen Insel gereist, sie gehört mir");
         await Say(b, Button("PlayerTransport", Planet, Island));
         var visit = await Arrive(b);
+        Expect(One(await Do(a, 115, 0, "!build"), 714) is [_, "HomeSystem", "OnChangeToBuildMode"]
+            && One(await Do(b, 115, 0, "!build"), 714) is null, "Housing: Baumodus nur mit Baurecht");
         Expect(visit.Copy == middle.Copy && One(visit.Said, 392) is [_, (long)Island, LuaTable theirView] && theirView["owner"] is long other && other != 1 && Sub(theirView, "base")["pid"] is long lord && lord == pidA, "Housing: der Besucher ist auf derselben Insel, sie gehört ihm nicht");
         Expect(One(await Do(b, 94, Planet), 425) is [_, _, LuaTable list] && list[(long)Island] is LuaTable plot && plot["name"] is "Blauberg" && plot["player_name"] is "Hausherr", "Housing: in der Liste des Planeten");
         long spot = Quests.On(HomeRules.Map).First(n => HomeRules.Of(n.Uid) is var (s, _) && s.Island == Island && s.Tid == HomeRules.Board).Uid;
@@ -222,6 +227,7 @@ static partial class SelfTest
         await Say(d, Button("PlayerTransport", Planet, 4));
         await Arrive(d);
         var field = HomeRules.OnIsland(4, -2523, 5572, -205);
+        Expect(One(await Do(d, Claim(1)), 744) is null && One(await Do(d, Claim(4294967297)), 744) is null, "Housing: keine Belohnung vor Erfüllung oder mit ungültigem Index");
         await Do(d, 97, new LuaTable().Set("x", field.X).Set("y", field.Y).Set("z", field.Z));
         homes.Change(garden, h => h with { Essences = h.Essences.SetItem(6, 1) });
         Expect(One(await Do(d, 414, 1, 1 + (1L << 32), 6), 179) is null && One(await Do(d, 414, 1, 1, 6 + (1L << 32)), 179) is null
@@ -233,6 +239,12 @@ static partial class SelfTest
         Expect(Hears(await Do(d, 99, 1, Planet, 4), "water"), "Housing: gleich noch einmal braucht es kein Wasser");
         long earlier = homes.Of("Verwalterin")!.Has(1);
         Expect(One(await Do(d, 86, 1), 376) is not null && homes.Of("Verwalterin") is { } reaped && reaped.Has(1) > earlier && !reaped.Soils.ContainsKey(1), "Housing: geerntet");
+        Expect(One(await Do(d, 414, 1, 1), 744) is [_, _, LuaTable tasks, ..]
+            && Sub(tasks, "\0\0HomeSystem.QuestIDs").Array is [1L, 10L, 13L]
+            && Sub(tasks, "\0\0HomeSystem.QuestProgress").Array is [2L, 1L, 0L], "Housing: drei Aufgaben, nur erfolgreiche Aktionen zählen");
+        Expect(One(await Do(d, Claim(1)), 744) is [_, _, LuaTable rewards, ..]
+            && Sub(rewards, "\0\0HomeSystem.QuestFinished").Array is [true, false, false]
+            && One(await Do(d, Claim(1)), 744) is null, "Housing: Belohnung genau einmal");
         homes.Change(id, h => h with { Level = 3, Resources = Enumerable.Range(1, 12).ToImmutableSortedDictionary(i => i, _ => 400L) });
         Expect(One(await Do(a, 432, 4), 464) is [_, 4L, 2L, LuaTable { Array.Count: 12 }] && homes.Of("Hausherr") is { } built && built.Facility(4) == 2 && built.Has(1) == 400 - HomeRules.Data.Facilities[4][2].Cost[0], "Housing: Werkstatt ausgebaut");
         Expect(Hears(await Do(a, 432, 4), "level 5") && Hears(await Do(a, 106), "need"), "Housing: Ausbau hat Bedingungen");
@@ -263,6 +275,8 @@ static partial class SelfTest
         await game.Closed(TimeSpan.FromSeconds(5));
         using var reopened = new Database(dir);
         var after = reopened.Home(before.Id)!;
+        var saved = Quests.State.From(reopened.Load("Verwalterin").Single()[IStorage.QuestKey] as LuaTable, 1);
+        Expect(saved.Residence[1] is { Count: 2, Claimed: true } && saved.Residence[10].Count == 1, "Housing: Aufgaben und Abholung bleiben gespeichert");
         Expect(after.Pieces.Count == before.Pieces.Count && before.Pieces.All(p => after.Pieces[p.Key] == p.Value) && after.Pond.SequenceEqual(before.Pond) && after.Objects.SequenceEqual(before.Objects) && after.Resources.SequenceEqual(before.Resources)
             && after.Recipes.SetEquals(before.Recipes) && after.Plans.Count == before.Plans.Count && after.Plans[(0, 1)].Pieces.SequenceEqual(before.Plans[(0, 1)].Pieces) && after.Soils.SequenceEqual(before.Soils)
             && (after.Level, after.Land, after.Music, after.Public, after.Island, after.LastPiece) == (before.Level, before.Land, before.Music, before.Public, before.Island, before.LastPiece), "Housing: nach dem Neustart steht alles wieder da");
