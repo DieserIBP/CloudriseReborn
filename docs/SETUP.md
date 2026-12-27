@@ -84,6 +84,8 @@ Guilds are set under `guild`: factors for the experience and the tokens they get
 
 Dungeons are set under `dungeons`: how long an empty one stays as it is, when somebody who left the group is brought out, how many there can be
 at the same time and whether the smallest group size of the game counts. Set `fullGroups` to `false` to enter every difficulty alone.
+`groups` (0 to 6) and `groupSize` (1 to 5) say how many ordinary enemies wait before each boss. `finderPlayers` is how many players the group finder
+puts together: 0 means the numbers of the game (10, or 20 for the large dungeons), a small server may want 2 to 5.
 
 What enemies drop is set in `data\loot.json`, made at the first start: the chance and amount for enemies for which the game lists loot, the same
 for all other enemies (healing potions, none below level 5), and your own lists by enemy number. `drops` in `server.json` multiplies every

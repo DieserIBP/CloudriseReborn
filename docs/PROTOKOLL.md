@@ -395,6 +395,30 @@ Eigenschaft 102 ist die Nummer der Gruppe. Fehlt sie beim Eintritt, verwirft der
 - Chatkanal 3 geht an alle in derselben Kopie.
 - Tabelle `dungeons`: `difficulty` (Platz zu Nummer), `level`, `array` („1-10“, Gruppengröße), `open_time` („0“ zu, „1“ offen, Datum: offen seit). `catalog_boss_list`: Zeilen mit `isBoss` nennen den Eingang (`MapID`, `Position`), die anderen die Bosse und ihre Plätze im Dungeon.
 
+### Gruppensuche (gelesen in `modules/queue/queue`, `addons/SceneQueue`, `EntranceToDungeonsNew`, am Client offen)
+
+Die Schlangen stehen in `arena_queue`: `queue_type` 3 (Dungeon) und 6 (großer Dungeon), `scene_tid` Karte, `scene_lv` Schwierigkeit, `max_num` Spieler, `commit_time` Frist zum Annehmen in ms. Das Fenster am Eingang zeigt die Knöpfe nur, wenn es dazu eine Zeile gibt. „Gruppe“ ist nur für die Leitung frei.
+
+| Nr. | Richtung | Inhalt |
+|---|---|---|
+| 528 | Client | Schlange, allein, auffüllen erlaubt, Schutz, Angriff, Heilung (bei einer Gruppe fehlen die Rollen) |
+| 507 | Server | Schlange, unbekannt (bei uns der Leiter). Öffnet bei Typ 3, 6 und 10 die Rollenwahl für 15 Sekunden |
+| 227 | Client | Antwort darauf: Schlange, Schutz, Angriff, Heilung, Zeit abgelaufen |
+| 540 | Server | Schlange. Wartefenster auf |
+| 348 | Client | Schlange. Suche beenden, auch beim Schließen der Rollenwahl |
+| 2 | Server | Schlange, unbekannt, 0 oder eigene Kennung. Wartefenster und Rollenwahl zu |
+| 514 | Server | Schlange, Nummer des Treffers, `{queue_id, match_info = "T"/"N"/"DPS"}`, Frist in ms, `{team1 = {[Kennung] = {idx, portrait, voc, name, extra = {bIsTank, bIsHealer, bIsDamager}}}}` |
+| 430 | Client | Schlange, Nummer des Treffers, 3 annehmen oder 2 ablehnen |
+| 22 | Server | Schlange, Spieler, 3 oder 2, angenommen, insgesamt. Sind beide Zahlen gleich, geht das Fenster zu, ebenso bei 2 |
+| 125 | Server | Schlange, … Der Treffer gilt nicht mehr, Fenster zu |
+| 471 | Client | Schlange. Fragt alle 15 Sekunden nach dem Stand |
+| 781 | Server | Schlange, unbekannt, steht noch an, unbekannt, `{state 0 wartet, 1 gefunden, 3 selbst angenommen; timeout Serverzeit in ms; match_info}`, wartet seit (ms), Nummer des Treffers, angenommen, insgesamt |
+| 766 | Server | Kennung eines Spielers, der schon ansteht. Zeile im Chat |
+
+639 (Eintritt), 666 (Liste aller Schlangen) und 583 schicken wir nicht. `QueueStatusSyncOn` und `Off` über 467 (welche Rollen fehlen) beantworten wir nicht.
+
+`waypoints.graph`: Hinter jedem Punkt stehen die Nummern seiner Verbindungen, jede nennen genau zwei Punkte. Daraus rechnet `Ground.Around` Fußwege.
+
 ### Handel
 
 Gelesen in `modules/trade/trade`, `addons/Trade` und `addons/MsgBox`. Dieselbe Zahl hat je Richtung eine eigene Bedeutung.

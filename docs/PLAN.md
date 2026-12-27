@@ -267,8 +267,9 @@ Aufbau in `AGENTS.md`, Stand und Lücken in `STAND.md`, Anmeldung in `PROTOKOLL.
 ### C4 Dungeons: Kern gebaut am 26.12.2026
 
 - Gebaut: Kopien der Karte je Gruppe (`Instances.cs`), Eingänge, Betreten, Verlassen, Zurücksetzen, Tod, Rückkehr vor den Eingang. Stand und Test in `STAND.md`, Nachrichten in `PROTOKOLL.md`. Am Client noch nicht gesehen.
-- Offen, in dieser Reihenfolge: am Client prüfen, vor allem Ankunftspunkte und Boden; Beute je Schwierigkeit (`Loot` nimmt immer die niedrigste); gewöhnliche Gegner (ihre Plätze stehen nicht im Client); Bosse ohne Platz im Client.
-- Nicht begonnen: Gruppensuche (Modul `queue`, `dungeon_enter` mit `ReplenishPlayer` und `QueueStatusSyncOff`), Begleiter (viertes Feld beim Betreten), Sperrzeiten und gespeicherter Fortschritt für Raids. Stärke und Verhalten der Bosse gehören zu C5.
+- Offen, in dieser Reihenfolge: am Client prüfen, vor allem Ankunftspunkte, Boden, gewöhnliche Gegner und Gruppensuche; gewöhnliche Gegner in den 12 Dungeons ohne; Bosse ohne Platz im Client.
+- Gebaut am 27.12.2026: gewöhnliche Gegner (`Content.Packs.cs`), Gruppensuche (`Finder.cs`), Beute je Schwierigkeit.
+- Nicht begonnen: Auffüllen laufender Gruppen (`dungeon_enter` mit `ReplenishPlayer`, drittes Feld von 528), Ausrüstungswertung (`Equip.PVEHistoryMaxEval`, `score_limit` in `arena_queue`), Begleiter (viertes Feld beim Betreten), Sperrzeiten und gespeicherter Fortschritt für Raids. Stärke und Verhalten der Bosse gehören zu C5.
 - Nicht möglich: 1051, 1053, 1055, 1059, 1060, 1061 und 1071 haben ihren Eingang auf Karte 33, deren Umgebung im Client fehlt.
 
 ### C5 Bosse (Opus für die ersten zwei, danach Sonnet, groß)
@@ -466,7 +467,7 @@ Stand: **geht**, **teilweise**, **fehlt**, **offen** (nicht geprüft, ob der Cli
 | Tägliche Aufgaben, Aktivitätskalender, Belohnungen | fehlt | groß | Sonnet nach dem 467-Verteiler | `PracticeRouteNew`, `ActivityRun`, siehe „Tägliche Quests“ |
 | Begleiter und Haustiere | fehlt | groß | Opus | `pet` (11 Nachrichten), `pets` |
 | Würfeln um Beute | gebaut, am Client offen | klein bis mittel | Sonnet | `drop` 160, 138, nach A4 |
-| Gruppensuche, Schlachtzug, Abstimmungen | fehlt | mittel | Sonnet | `party`, `commando`, `team_vote` über 467 |
+| Anwerbung, Schlachtzug, Abstimmungen (Gruppensuche für Dungeons gebaut) | fehlt | mittel | Sonnet | `party`, `commando`, `team_vote` über 467 |
 | Meister und Schüler | fehlt | mittel | Sonnet | `social` 83, 207, 365, `Mentoring` |
 | Angeln, Rangliste der Fische | fehlt | mittel | Sonnet | `fishing` 524, `player_fishing` |
 | Sammlung „Zehn Inseln“, Bücher, Biografien, Musik | fehlt | mittel | Sonnet | `collection`, `book`, `biography` 490/228, `Gramophone` |

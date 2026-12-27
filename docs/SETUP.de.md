@@ -85,6 +85,8 @@ Gilden stehen unter `guild`: Faktoren für ihre Erfahrung und ihre Gildenmarken 
 
 Dungeons stehen unter `dungeons`: wie lange ein leerer bleibt, wie er ist, wann jemand hinausgebracht wird, der die Gruppe verlassen hat, wie viele
 es gleichzeitig geben darf und ob die kleinste Gruppengröße des Spiels gilt. Mit `fullGroups` auf `false` kommt man in jede Schwierigkeit allein.
+`groups` (0 bis 6) und `groupSize` (1 bis 5) bestimmen, wie viele gewöhnliche Gegner vor jedem Boss warten. `finderPlayers` ist die Zahl der Spieler, die
+die Gruppensuche zusammenbringt: 0 heißt wie im Spiel (10, große Dungeons 20), für einen kleinen Server passen 2 bis 5.
 
 Was Gegner fallen lassen, steht in `data\loot.json`, die beim ersten Start entsteht: Chance und Menge für Gegner, für die das Spiel Beute
 nennt, dasselbe für alle anderen (Heiltränke, unter Stufe 5 keine) und eigene Listen je Gegnernummer. `drops` in `server.json` vervielfacht jede

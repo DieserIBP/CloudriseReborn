@@ -4,6 +4,11 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- New: **Group finder for dungeons.** Sign up at a dungeon entrance, alone or with your group, and the server finds the other players.
+  Everybody names the roles they can take and accepts the found group, then all of them enter the dungeon together. Works for the difficulties for which the game client offers it. The client asks for 10 players, or 20 for the large dungeons; `finderPlayers` under `dungeons` in `server.json` makes it fewer.
+  Missing: filling up groups that are already inside, and the required gear score. The game data is read once more on the next start. Tested with the self-test only.
+- New: **More enemies in dungeons.** Groups of ordinary enemies now wait on the way to the bosses in 19 dungeons.
+  Which enemies belong to a dungeon is concluded from the game data, where they stand is our own choice. `groups` and `groupSize` under `dungeons` in `server.json` set how many there are. Tested with the self-test only.
 - New: **Enemies fight with their own attacks.** Wolves bite, swordsmen strike and bosses use heavy blows and area attacks that you can step out of.
   Skills, areas and times come from the game data, 641 of the 692 enemies in the world and the dungeon bosses have attacks of their own. How often each kind comes and how hard it hits is our own choice. Some attacks put effects on you. An enemy without anybody left to fight goes home and heals. The game data is read once more on the next start. Tested with the self-test only.
 - New: **Damage and healing over time, and shields.** Lasting effects now tick, and shields take damage before your health does.
