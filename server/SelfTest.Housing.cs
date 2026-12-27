@@ -37,6 +37,10 @@ static partial class SelfTest
         Expect(HomeRules.Harvest(h, ripe, 1_000).Sum() == 0 && HomeRules.Harvest(h, ripe, 1_000 + HomeRules.GrowTime / 2) is var half && HomeRules.Harvest(h, ripe, 1_000 + 2 * HomeRules.GrowTime) is var full
             && full[0] > 0 && half[0] == full[0] / 2 && HomeRules.Harvest(h, ripe with { Watered = 5 }, 1_000 + HomeRules.GrowTime)[0] == (int)(full[0] * 1.1 + 1e-6), "Housing: die Ernte wächst mit der Zeit und mit dem Gießen");
         Expect(h.Earn([1_000_000]).Has(1) == HomeRules.Limits(h)[0] && h.Spend([1]) is null, "Housing: Vorräte haben eine Grenze");
+        var first = new Home.Piece(1, 1, 2, 0, 0, 0, 0, 0, 0, 0, 1, false);
+        var second = first with { Uid = 2, Parent = 1 };
+        var damaged = h with { Pieces = h.Pieces.Add(1, first).Add(2, second) };
+        Expect(damaged.With(1).Select(p => p.Uid).SequenceEqual(new long[] { 1, 2 }), "Housing: ein Kreis in einem beschädigten Bauplan hängt den Server nicht auf");
     }
 
     static async Task AtHome(string dir, Accounts accounts, CancellationToken all)
@@ -130,6 +134,7 @@ static partial class SelfTest
         int lamp = HomeRules.Data.Objects.First(o => o.Value.Script.Contains("light")).Key, plain = HomeRules.Data.Objects.First(o => o.Value is { White: true, Prefab: true, Scalable: true } && o.Key > 1000).Key;
         Expect(One(await Do(a, Put(plain, 100)), 586) is not null && homes.Of("Hausherr")!.Pieces.Count == 0, "Housing: was man nicht besitzt, lässt sich nicht aufstellen");
         homes.Change(id, h => h with { Objects = h.Objects.SetItem(plain, 3).SetItem(chair, 1).SetItem(lamp, 1).SetItem(HomeRules.Water, 2) });
+        Expect(One(await Do(a, Put(plain + (1L << 32), 100)), 444) is null && homes.Of("Hausherr")!.Pieces.Count == 0, "Housing: zu große Möbelnummer wird nicht auf eine gültige gekürzt");
         Expect(One(await Do(a, Put(plain, 100)), 444) is [_, LuaTable first] && first["uid"] is 1L && One(await Until(b), 444) is not null, "Housing: aufgestellt, der Besucher sieht es");
         await Do(a, Put(plain, 200, 1));
         await Do(a, Put(chair, 300, 2));
@@ -186,6 +191,8 @@ static partial class SelfTest
         var field = HomeRules.OnIsland(4, -2523, 5572, -205);
         await Do(d, 97, new LuaTable().Set("x", field.X).Set("y", field.Y).Set("z", field.Z));
         homes.Change(garden, h => h with { Essences = h.Essences.SetItem(6, 1) });
+        Expect(One(await Do(d, 414, 1, 1 + (1L << 32), 6), 179) is null && One(await Do(d, 414, 1, 1, 6 + (1L << 32)), 179) is null
+            && homes.Of("Verwalterin") is { Soils.Count: 0 } untouched && untouched.Essences.GetValueOrDefault(6) == 1, "Housing: ungültige Saat und Essenz verbrauchen nichts");
         Expect(One(await Do(d, 414, 1, 1, 6), 179) is [_, 1L, LuaTable grows] && grows["seed_id"] is 1L && grows["essence_id"] is 6L && homes.Of("Verwalterin")!.Essences.GetValueOrDefault(6) == 0, "Housing: angepflanzt mit Essenz");
         Expect(One(await Do(d, 414, 1, 1), 179) is null && One(await Do(d, 414, 2, 4), 179) is null, "Housing: nur auf leerem Feld und mit passender Saat");
         await Do(d, 115, 0, "!home grow");
@@ -201,6 +208,8 @@ static partial class SelfTest
         var (recipeId, recipe) = HomeRules.Data.Recipes.First(r => r.Value is { Count: > 0, Activity: 0, Money: > 0 and < 20_000, Items.Length: 0, Materials.Length: 0 } v && v.Need.All(n => n <= 1) && v.Resources.All(n => n <= 100) && v.Object != plain);
         Expect(One(await Do(a, 220, recipeId), 600) is not null && Hears(await Do(a, 220, recipeId), "learned"), "Housing: erst lernen, dann herstellen");
         homes.Change(id, h => h with { Recipes = h.Recipes.Add(recipeId) });
+        long madeBefore = homes.Of("Hausherr")!.Objects.GetValueOrDefault(recipe.Object);
+        Expect(One(await Do(a, 220, recipeId + (1L << 32)), 600) is not null && homes.Of("Hausherr")!.Objects.GetValueOrDefault(recipe.Object) == madeBefore, "Housing: übergroße Rezeptnummer stellt nichts her");
         await Do(a, 220, recipeId);
         List<object?[]> made = [];
         for (int i = 0; i < 100 && One(made, 164) is null; i++) { await Task.Delay(50, all); made = await Until(a); }
@@ -208,6 +217,8 @@ static partial class SelfTest
         var lesson = HomeRules.Data.Lessons.First(l => l.Value is { Kind: 1, Home: <= 3 } && l.Value.Recipes.Any(r => HomeRules.Data.Recipes.ContainsKey(r) && r != recipeId));
         foreach (var need in lesson.Value.Items) await Do(d, 115, 0, $"!item {need[0]} {need[1]} Hausherr");
         await Until(a);
+        int knownBefore = homes.Of("Hausherr")!.Recipes.Count;
+        Expect(One(await Do(a, 423, lesson.Key + (1L << 32)), 337) is null && homes.Of("Hausherr")!.Recipes.Count == knownBefore, "Housing: übergroße Lehrnummer lernt nichts");
         Expect(One(await Do(a, 423, lesson.Key), 337) is not null && Hears(await Do(a, 423, lesson.Key), "already"), "Housing: Rezept gelernt, nur einmal");
         await Do(a, 146);
         Expect(homes.Of("Hausherr") is { Stands: false, Objects.Count: > 2 } && homes.At(Planet, Island) is null, "Housing: zurückgegeben, der Besitz bleibt");

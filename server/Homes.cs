@@ -81,7 +81,11 @@ sealed record Home(long Id, string Account, int Planet, int Island, string Name,
         if (!Pieces.TryGetValue(uid, out var root)) return all;
         all.Add(root);
         var on = Pieces.Values.Where(p => p.Parent != 0).ToLookup(p => p.Parent);
-        for (int i = 0; i < all.Count; i++) all.AddRange(on[all[i].Uid]);
+        // A damaged saved layout must not make a removal or move loop forever.
+        var seen = new HashSet<long> { root.Uid };
+        for (int i = 0; i < all.Count; i++)
+            foreach (var child in on[all[i].Uid])
+                if (seen.Add(child.Uid)) all.Add(child);
         return all;
     }
 }

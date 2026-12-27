@@ -4,6 +4,8 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- Fixed: **Housing input validation.** Invalid furniture and crafting identifiers no longer resolve to other valid items, and damaged layouts cannot hang the server during a move or removal.
+  The self-test covers oversized identifiers and a cyclic saved layout. All eight self-test parts passed; not yet tested in the game client.
 - New: **Your own home.** Buy an island on one of many planets, travel there and give it a name.
   The administrator stands in the middle of a planet and on map 14, next to a portal. One home for each account; the first plot costs 200,000 silver, the next one after giving it back 50,000 (`housing` in `server.json`).
   Database version 15, backed up before the update. The game data is read once more on the next start. Read from the client's scripts, tested with the self-test only, like the three entries below. `!home` brings an administrator to the own home and has test help.

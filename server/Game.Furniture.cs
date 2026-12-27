@@ -103,7 +103,7 @@ sealed partial class Game
 
     bool Put(Home home, long tid, Stand at)
     {
-        if (tid == HomeRules.Water || !HomeRules.Data.Objects.TryGetValue((int)tid, out var o) || !FitsSize(o, at.Scale)) return false;
+        if (tid is < 1 or > int.MaxValue || tid == HomeRules.Water || !HomeRules.Data.Objects.TryGetValue((int)tid, out var o) || !FitsSize(o, at.Scale)) return false;
         var after = _homes.Change(home.Id, h =>
         {
             var land = HomeRules.Data.Lands[h.Land];
@@ -244,7 +244,7 @@ sealed partial class Game
         var known = new Dictionary<long, long>();
         foreach (var row in rows)
         {
-            if (row is not LuaTable t || t["tid"] is not long tid || t["uid"] is not long uid || !HomeRules.Data.Objects.TryGetValue((int)Math.Clamp(tid, 0, int.MaxValue), out var o)) return null;
+            if (row is not LuaTable t || t["tid"] is not long tid || tid is < 1 or > int.MaxValue || t["uid"] is not long uid || !HomeRules.Data.Objects.TryGetValue((int)tid, out var o)) return null;
             if (Standing([t["pos"], t["ori"], t["scale"] ?? 1L, t["wall"], t["parent"] ?? 0L], 0) is not { } at || !FitsSize(o, at.Scale) || !o.Prefab && all.Count > 0) return null;
             long parent = 0;
             if (all.Count > 0 && !known.TryGetValue(at.Parent, out parent)) return null;

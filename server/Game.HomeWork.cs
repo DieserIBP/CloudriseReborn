@@ -76,7 +76,7 @@ sealed partial class Game
             case MakeFurniture when At(a, 0) is { } id:
                 await Make(c, id, stop);
                 break;
-            case LearnFurniture when At(a, 0) is { } id && HomeRules.Data.Lessons.GetValueOrDefault((int)Math.Max(0, id)) is { } lesson:
+            case LearnFurniture when At(a, 0) is >= 1 and <= int.MaxValue and var id && HomeRules.Data.Lessons.GetValueOrDefault((int)id) is { } lesson:
                 await Learn(c, mine, lesson, stop);
                 break;
             default:
@@ -95,7 +95,9 @@ sealed partial class Game
         // The field has to be the own one, one stands next to it.
         if (HomeHere(c)?.Id != mine.Id || !CanTalk(c, n => HomeRules.Of(n.Uid) is var (s, _) && s.Island == mine.Island && s.Tid == (HomeRules.KindOf(soil) == 1 ? HomeRules.Soil : HomeRules.Lode))) return;
         string? why = null;
-        int seed = (int)(At(a, 1) ?? 0), essence = (int)Math.Max(0, At(a, 2) ?? 0);
+        long seedId = At(a, 1) ?? 0, essenceId = At(a, 2) ?? 0;
+        if (msg == PlantSeed && (seedId is < 1 or > int.MaxValue || essenceId > int.MaxValue)) return;
+        int seed = (int)seedId, essence = (int)Math.Max(0, essenceId);
         var after = _homes.Change(mine.Id, h =>
         {
             var planted = h.Soils.GetValueOrDefault(soil);
@@ -181,7 +183,8 @@ sealed partial class Game
 
     async Task Make(Connection c, long id, CancellationToken stop)
     {
-        var recipe = HomeRules.Data.Recipes.GetValueOrDefault((int)Math.Clamp(id, 0, int.MaxValue));
+        if (id is < 1 or > int.MaxValue) { await c.Send(stop, FurnitureFailed, id, 0); return; }
+        var recipe = HomeRules.Data.Recipes.GetValueOrDefault((int)id);
         async Task<bool> Refused(CancellationToken stop)
         {
             var why = _homes.Of(c.Account) is not { Stands: true } h ? "You do not have a home" : !h.Recipes.Contains((int)id) ? "You have not learned this recipe" : CannotMake(h, recipe, c);
