@@ -149,7 +149,7 @@ static partial class SelfTest
             var travel = gates.Single(s => s.Tid == HomeRules.Portal).Place;
             var world = gates.Single(s => s.Tid == HomeRules.WorldPortal).Place;
             var arrival = HomeRules.OnIsland(i).Face;
-            return gates.Length == 2 && travel[3] == (arrival + 65) % 360 && world[3] == (arrival + 90) % 360
+            return gates.Length == 2 && travel[3] == (arrival + 19) % 360 && world[3] == (arrival + 90) % 360
                 && Math.Abs(Math.Sqrt(Math.Pow(travel[0] - world[0], 2) + Math.Pow(travel[1] - world[1], 2)) - 654) < 1
                 && travel[2] == world[2] - 15;
         }), "Housing: both portals use their own facing on every island");
@@ -159,7 +159,7 @@ static partial class SelfTest
         Expect(HomeRules.Data.Stands.Any(s => s.Map == HomeRules.Map && s.Island == 0 && s.Tid == HomeRules.Portal),
             "Housing: the central transport menu remains available");
         var transport = HomeRules.Npcs.Single(n => n.Npc.Tid == HomeRules.Portal && HomeRules.Of(n.Npc.Uid)?.Stand.Island == 1).Npc;
-        Expect(Math.Abs(transport.X + 8708) < 0.1 && Math.Abs(transport.Y - 33940) < 0.1 && transport.Z == 96055 && transport.Face == 306,
+        Expect(Math.Abs(transport.X + 8708) < 0.1 && Math.Abs(transport.Y - 33940) < 0.1 && transport.Z == 96055 && transport.Face == 260,
             "Housing: island travel at the measured position");
         await Do(d, 97, Vector(-8708, 33940, 96055));
         Expect(One(await Do(d, 11, transport.Uid), 714) is [_, "HomeSystem", "OpenHomeTransportUI", true, _, _],
