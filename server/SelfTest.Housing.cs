@@ -366,14 +366,16 @@ static partial class SelfTest
         Expect(Hears(await Do(a, 432, 4), "level 5") && Hears(await Do(a, 106), "need"), "Housing: Ausbau hat Bedingungen");
         homes.Change(id, h => h with { Resources = Enumerable.Range(1, 12).ToImmutableSortedDictionary(i => i, _ => 400L) });
         Expect(One(await Do(a, 259), 696) is [_, 2L], "Housing: Baugrund erweitert");
-        var (recipeId, recipe) = HomeRules.Data.Recipes.First(r => r.Value is { Count: > 0, Activity: 0, Money: > 0 and < 20_000, Items.Length: 0, Materials.Length: 0 } v && v.Need.All(n => n <= 1) && v.Resources.All(n => n <= 100) && v.Object != plain);
+        var (recipeId, recipe) = HomeRules.Data.Recipes.First(r => r.Value is { Count: > 0, Chant: > 0, Activity: 0, Money: > 0 and < 20_000, Items.Length: 0, Materials.Length: 0 } v && v.Need.All(n => n <= 1) && v.Resources.All(n => n <= 100) && v.Object != plain);
         Expect(One(await Do(a, 220, recipeId), 600) is not null && Hears(await Do(a, 220, recipeId), "learned"), "Housing: erst lernen, dann herstellen");
         homes.Change(id, h => h with { Recipes = h.Recipes.Add(recipeId) });
         long madeBefore = homes.Of("Hausherr")!.Objects.GetValueOrDefault(recipe.Object);
         Expect(One(await Do(a, 220, recipeId + (1L << 32)), 600) is not null && homes.Of("Hausherr")!.Objects.GetValueOrDefault(recipe.Object) == madeBefore, "Housing: übergroße Rezeptnummer stellt nichts her");
-        await Do(a, 220, recipeId);
+        var started = await Do(a, 220, recipeId);
+        Expect(One(started, 519) is [_, 8L, long startId, long duration, _, false, false, false] && startId == recipeId && duration == recipe.Chant, "Housing: furniture progress starts with recipe and duration");
         List<object?[]> made = [];
-        for (int i = 0; i < 100 && One(made, 164) is null; i++) { await Task.Delay(50, all); made = await Until(a); }
+        for (int i = 0; i < 100 && One(made, 544) is null; i++) { await Task.Delay(50, all); made.AddRange(await Until(a)); }
+        Expect(One(made, 544) is [_, true, 8L, long endId, false] && endId == recipeId && One(made, 600) is null, "Housing: finish the same recipe without a failure event");
         Expect(One(made, 164) is [_, long thing, long count] && thing == recipe.Object && count == recipe.Count && homes.Of("Hausherr")!.Objects[recipe.Object] == recipe.Count, "Housing: Möbelstück hergestellt");
         homes.Change(garden, h => h with { Recipes = h.Recipes.Add(recipeId), Resources = Enumerable.Range(1, 12).ToImmutableSortedDictionary(i => i, _ => 400L) });
         await Do(d, 115, 0, "!money 300000");

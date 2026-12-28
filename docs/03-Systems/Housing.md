@@ -3,9 +3,9 @@ id: SYS-HOUSING
 type: system
 implementation: partial
 reviewed_at: 2026-12-28
-source_digest: 00b202d1fcfbfc4b56a6e816ef037def435ec5d6613e43e35e0d5bea81995c63
+source_digest: e918e73ea020584a6ac56cf94f0f8211b69e24cdd6ed7b5b9853eac1264efc5f
 review_interval_days: 30
-sources: [server/HomeRules.cs, server/Homes.cs, server/Game.Homes.cs, server/Game.Furniture.cs, server/Game.HomeWork.cs, server/World.cs, server/SelfTest.Housing.cs, server/Game.Items.cs, server/Game.Windows.cs, server/Config.cs]
+sources: [server/HomeRules.cs, server/Homes.cs, server/Game.Homes.cs, server/Game.Furniture.cs, server/Game.HomeWork.cs, server/Game.Crafting.cs, server/World.cs, server/SelfTest.Housing.cs, server/Game.Items.cs, server/Game.Windows.cs, server/Config.cs]
 tests: [H01, H02, H03, H04, H05, H06, H07, H08, H09]
 ---
 # Housing
@@ -30,4 +30,4 @@ Using a recognized bag item can add furniture, an essence or a recipe lesson to 
 
 Plots 1–2 are fields and 3–4 are veins. The base growth time is 23 hours, modified by workshop level and essence. Harvesting early removes the crop and prorates the yield. Each of up to five waterings adds 2% to the yield, with at least five minutes since planting or the last watering. Export 67 gives essence 6 a 20% time reduction and essence 7 a 10% yield bonus.
 
-A helper with an active home can earn resources from up to ten waterings per account per UTC day. This counter lives in memory and restarts with the process. Residence tasks instead persist by character. The 06:00 boundary uses server local time. Counts are capped at target. Task 13 counts output units. A full bag prevents a claim without consuming it. See [storage](../DATABASE.md) and [test cases](../CLIENT-TESTS.md).
+A helper with an active home can earn resources from up to ten waterings per account per UTC day. This counter lives in memory and restarts with the process. Residence tasks instead persist by character. The 06:00 boundary uses server local time. Counts are capped at target. Task 13 counts output units. Furniture progress uses type 8 and the recipe ID. The client controls the batch and requests the next craft after a successful stop. A full bag prevents a claim without consuming it. See [storage](../DATABASE.md) and [test cases](../CLIENT-TESTS.md).
