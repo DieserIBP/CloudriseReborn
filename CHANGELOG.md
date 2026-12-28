@@ -4,6 +4,8 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-28
 
+- Improved: **Quest marker checks.** Quest offers cleared from the map after acceptance, and the quest giver's sign appeared above their head.
+
 - Improved: **Residence portal check.** The new position and angle were confirmed on the first island.
 
 - Improved: **Residence portal placement.** The island travel portal now sits slightly farther along the rock face at a new angle.
