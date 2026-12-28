@@ -2,7 +2,7 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
-**Housing accepted by the owner on 2026-12-28.** Export 74 keeps island 1 at 331 degrees and turns the return portal on islands 2–20 by 90 degrees. The island travel gate moves out of the rock to the measured spot beside the Cloudrise gate and also turns 90 degrees on all islands. Final portal visuals and travel are unverified in game. Reopen housing only for reported bugs. Keep unverified cases in the [matrix](CLIENT-TESTS.md). Resume non-housing work from the [roadmap](ROADMAP.md).
+**Housing accepted by the owner on 2026-12-28.** Export 75 turns both portals another 45 degrees on all 20 islands without moving them. Expect 16 degrees on island 1 and 96 degrees on island 14. Final portal visuals and travel are unverified in game. Reopen housing only for reported bugs. Keep unverified cases in the [matrix](CLIENT-TESTS.md). Resume non-housing work from the [roadmap](ROADMAP.md).
 
 Earlier reports for future investigation include shortcut overlap, placement after selecting buildings, blueprint UI, empty Ctrl+J and a lingering workshop bar. No matching blueprint request was seen. The placement decoder and task initialization changed since the reports.
 
@@ -10,7 +10,7 @@ The ground held on planet 101, island 1 in the 2026-12-28 real-client comparison
 
 The 2026-12-28 documentation review used a separate Release build. Configuration validation and all eight self-test groups passed. No new client session. H05: repeated furniture crafting worked but the progress bar stayed visible. The new type 8 progress messages still need in-game confirmation. Map offers and the green respawn marker still need follow-up. See [open work](05-Development/Task-Board.md).
 
-The 2026-12-28 contribution adds boss encounters from files, golden shells, skill programs of the installed client, threat, walking enemies, duels, the star map, companions and a guided test. All ten self-test groups passed. One Bard saw much of it in the client on 2026-12-26 to 28 and reported faults that are fixed since, so repeat `!test` before relying on the revised parts, it asks again for everything that failed. Start with [boss programs](05-Development/Tasks/CMB-001.md) for the next step. Two-client cases K13, S08, S09 and W09 have never been seen. Export 74 reads the game data once more and takes one to two minutes.
+The 2026-12-28 contribution adds boss encounters from files, golden shells, skill programs of the installed client, threat, walking enemies, duels, the star map, companions and a guided test. All ten self-test groups passed. One Bard saw much of it in the client on 2026-12-26 to 28 and reported faults that are fixed since, so repeat `!test` before relying on the revised parts, it asks again for everything that failed. Start with [boss programs](05-Development/Tasks/CMB-001.md) for the next step. Two-client cases K13, S08, S09 and W09 have never been seen. Export 75 reads the game data once more and takes one to two minutes.
 
 The rider test now measures the rush up to its stop frame. The previous fixed window included a later walk back into range. Repeat D08 in the client.
 

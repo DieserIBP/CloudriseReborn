@@ -143,18 +143,18 @@ static partial class SelfTest
         Expect((await Do(d, 172, 4872)).Any(m => m is [636L, LuaTable next] && next["ID"] is 4871L), "Housing: next guide starts");
         var portal = HomeRules.Npcs.Single(n => n.Npc.Tid == HomeRules.WorldPortal && HomeRules.Of(n.Npc.Uid)?.Stand.Island == 1).Npc;
         Expect(Math.Abs(portal.X + 9263) < 0.1 && Math.Abs(portal.Y - 33594) < 0.1 && portal.Z == 96070, "Housing: Rückportal am gemessenen Platz");
-        Expect(portal.Face == 331 && Enumerable.Range(1, HomeRules.Islands).All(i =>
+        Expect(portal.Face == 16 && Enumerable.Range(1, HomeRules.Islands).All(i =>
         {
             var gates = HomeRules.Data.Stands.Where(s => s.Map == HomeRules.Map && s.Island == i && s.Tid is HomeRules.Portal or HomeRules.WorldPortal).ToArray();
             var travel = gates.Single(s => s.Tid == HomeRules.Portal).Place;
             var world = gates.Single(s => s.Tid == HomeRules.WorldPortal).Place;
-            return gates.Length == 2 && travel[3] == world[3] && world[3] == (HomeRules.OnIsland(i).Face + 90) % 360
+            return gates.Length == 2 && travel[3] == world[3] && world[3] == (HomeRules.OnIsland(i).Face + 135) % 360
                 && Math.Abs(Math.Sqrt(Math.Pow(travel[0] - world[0], 2) + Math.Pow(travel[1] - world[1], 2)) - 654) < 1
                 && travel[2] == world[2] - 15;
-        }), "Housing: both portals on every island face a quarter turn from arrival");
+        }), "Housing: both portals on every island face 135 degrees from arrival");
         var island14 = HomeRules.Data.Stands.Single(s => s.Island == 14 && s.Tid == HomeRules.WorldPortal);
         Expect(Math.Abs(island14.Place[0] - 46305.52) < 0.1 && Math.Abs(island14.Place[1] + 29720.38) < 0.1
-            && island14.Place[2] == 99070 && island14.Place[3] == 51, "Housing: keep the measured Cloudrise gate on island 14");
+            && island14.Place[2] == 99070 && island14.Place[3] == 96, "Housing: keep the measured Cloudrise gate on island 14");
         Expect(HomeRules.Data.Stands.Any(s => s.Map == HomeRules.Map && s.Island == 0 && s.Tid == HomeRules.Portal),
             "Housing: the central transport menu remains available");
         var transport = HomeRules.Npcs.Single(n => n.Npc.Tid == HomeRules.Portal && HomeRules.Of(n.Npc.Uid)?.Stand.Island == 1).Npc;
