@@ -4,6 +4,22 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- Fixed: **Building placement on the plot.** The server now reads the position sent when you confirm a building.
+  Handle typed vectors and switch the local shortcut style alongside the build board. Real-client retest pending.
+
+- Improved: **Island one return portal.** The portal to Cloudrise now faces a quarter turn from its previous direction.
+
+- Improved: **Blueprints and ponds.** Saving a layout now leaves other slots and loading available.
+  Refresh personal slots after scene setup, support chat commands and ignore invalid water operations.
+
+- Improved: **Residence task tracking.** Reopening the residence overview refreshes your daily tasks and rewards.
+  Request client initialization and offer eligible follow-ups at Lou before travel.
+
+- Improved: **Building on your own plot.** The building toolbar is now limited to your own square and switches back when you step off.
+  Guest access permits visits only. Check the transition in the client.
+
+- Improved: **Residence building controls.** Builders now get the building toolbar when they arrive on their island.
+  Enter view mode before switching to build and restore controls on permission loss. Client verification pending.
 - New: **Boss fights of the first dungeons.** The bosses of Frostbitten Path, Nightmare Temple of Mercy, Chou Prison, Raging River Ruins and Yemo City use their own skills in order, call helpers, change phases and warn before dangerous moves.
   Encounter files in `bosses`, own ones in `data/bosses`. Times from recorded fights or guessed, each file says which. Bosses have a usual attack of their own, shooters keep their distance and a rush is one even glide. `!phase`, `!voice` and `!music` help while building.
   Wu Yeyu was seen in the client in all phases, the revised versions are open.

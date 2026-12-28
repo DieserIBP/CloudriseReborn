@@ -70,7 +70,11 @@ static class Pickle
             case string str: WriteBytes(s, Utf8.GetBytes(str)); break;
             case byte[] raw: WriteBytes(s, raw); break;
             case LText l: s.WriteByte(13); WriteBytes(s, "LString"u8.ToArray()); WriteBytes(s, Utf8.GetBytes(l.Code)); break;
-            case Float4 f: s.WriteByte(13); WriteBytes(s, "Float4"u8.ToArray()); Write(s, new LuaTable(f.X, f.Y, f.Z, f.W), depth + 1, most); break; // read from the client, 1400E7EF0
+            case Float4 vector:
+                s.WriteByte(13);
+                WriteBytes(s, "Float4"u8.ToArray());
+                Write(s, new LuaTable(vector.X, vector.Y, vector.Z, vector.W), depth + 1, most);
+                break;
             case LuaTable t:
                 b[0] = 11; BinaryPrimitives.WriteInt32LittleEndian(b[1..], t.Array.Count); s.Write(b[..5]);
                 foreach (var item in t.Array) Write(s, item, depth + 1, most);
@@ -111,7 +115,6 @@ static class Pickle
 
     sealed class Reader(byte[] d)
     {
-        static double Real(object? v) => v switch { long n => n, double n => n, _ => throw new InvalidDataException("pickle: not a number") };
         int _p;
         readonly List<LuaTable> _tables = new();
         public bool AtEnd => _p == d.Length;
@@ -152,11 +155,12 @@ static class Pickle
                     while (Value(depth + 1) is { } key) t.Set(key, Value(depth + 1));
                     return t;
                 case 13:
-                    return (Value(depth + 1), Value(depth + 1)) switch
+                    return Value(depth + 1) switch
                     {
-                        ("LString", string code) => new LText(code),
-                        ("Float4", LuaTable { Array: [var x, var y, var z, var w] }) => new Float4(Real(x), Real(y), Real(z), Real(w)),
-                        _ => throw new InvalidDataException("pickle: unknown object"),
+                        "LString" when Value(depth + 1) is string code => new LText(code),
+                        "Float4" when Value(depth + 1) is LuaTable { Hash.Count: 0, Array: [var x, var y, var z, var w] }
+                            => new Float4(Component(x), Component(y), Component(z), Component(w)),
+                        _ => throw new InvalidDataException("pickle: unknown object")
                     };
                 case 14: return Ref(Byte());
                 case 15: return Ref(BinaryPrimitives.ReadUInt16LittleEndian(Take(2)));
@@ -164,6 +168,13 @@ static class Pickle
                 default: throw new InvalidDataException($"pickle: unsupported tag {tag}");
             }
         }
+
+        static double Component(object? v) => v switch
+        {
+            long n => n,
+            double d when double.IsFinite(d) => d,
+            _ => throw new InvalidDataException("pickle: invalid Float4 component")
+        };
 
         object Str(int n)
         {

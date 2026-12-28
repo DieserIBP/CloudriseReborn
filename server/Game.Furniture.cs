@@ -18,13 +18,13 @@ sealed partial class Game
     const long BuildVersion = 1;
     const int PlanSlots = 5, PlanRest = 60_000; // the client itself saves and loads once a minute. How many slots there are is our own rule
     const int MostLinks = 50;
-    readonly System.Collections.Concurrent.ConcurrentDictionary<long, long> _planAgain = []; // by home, in ticks
+    readonly System.Collections.Concurrent.ConcurrentDictionary<long, long> _loadAgain = []; // load cooldown per home
 
     static bool IsBuilding(int msg) => msg is PutPiece or PutPrefab or TakePiece or MovePiece or FloodCell or SetPiece or SitDown or TouchPiece
         or SavePlan or LoadPlan or NamePlan or KeepPrefab or PrefabFromItem or PrefabToItem or ClearPrefab;
 
     static LuaTable PieceView(Home.Piece p, IEnumerable<long>? on = null) => new LuaTable().Set("uid", p.Uid).Set("tid", p.Object).Set("parent", p.Parent)
-        .Set("pos", new LuaTable().Set("x", p.X).Set("y", p.Y).Set("z", p.Z).Set("w", p.W)).Set("ori", new LuaTable().Set("x", p.Yaw).Set("y", p.Pitch).Set("z", p.Roll))
+        .Set("pos", new Float4(p.X, p.Y, p.Z, p.W)).Set("ori", new Float4(p.Yaw, p.Pitch, p.Roll, 0))
         .Set("scale", p.Scale).Set("wall", p.Wall).Set("children", Keyed((on ?? []).Select(u => KeyValuePair.Create(u, true)), u => u, _ => true))
         .Set("interactive", p.State).Set("white", p.White ? true : null).Set("links", Keyed(LinksOf(p).Select(u => KeyValuePair.Create(u, true)), u => u, _ => true));
     static IEnumerable<long> LinksOf(Home.Piece p) => p.Links.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(long.Parse);
@@ -43,7 +43,7 @@ sealed partial class Game
 
     async Task Build(Connection c, int msg, object?[] a, CancellationToken stop)
     {
-        // The saved states belong to the own home, wherever its owner is. All else happens on the island one stands on.
+        // Plans checks plot ownership for layout changes. Personal prefab storage is independent of the scene.
         if (msg is SavePlan or LoadPlan or NamePlan or KeepPrefab or PrefabFromItem or PrefabToItem or ClearPrefab) { await Plans(c, msg, a, stop); return; }
         if (HomeHere(c) is not { } home) return;
         if (_fight.DeathOf(Pid(c.Selected!)) is not null) return;
@@ -63,14 +63,14 @@ sealed partial class Game
                     ? h with { Pieces = h.Pieces.SetItem(used, p with { State = state }) } : null) is { } switched) Show(switched, PieceSet, used, "interactive", state);
                 return;
         }
-        if (!Allowed(c, Builds(c, home), "building in the home of somebody else")) { await Resync(c, home, stop); return; }
+        if (!Owns(c, home) || !HomeRules.OnPlot(c.Place, home.Island)) { await Resync(c, home, stop); return; }
         bool ok = msg switch
         {
             PutPiece => At(a, 1) is { } tid && Standing(a, 2) is { } at && Put(home, tid, at),
             MovePiece => a.ElementAtOrDefault(1) is long uid && Standing(a, 2) is { } to && Move(home, uid, to),
             TakePiece => a.ElementAtOrDefault(1) is long gone && Take(home, gone),
             PutPrefab => Standing(a, 1) is { } place && a.ElementAtOrDefault(6) is LuaTable list && PutAll(home, list, place),
-            FloodCell => At(a, 1) is { } cell && At(a, 2) is { } wet && Flood(home, cell, wet == 1),
+            FloodCell => At(a, 1) is { } cell && At(a, 2) is long wet && wet is 0 or 1 && Flood(home, cell, wet == 1),
             SetPiece => a.ElementAtOrDefault(1) is long piece && a.ElementAtOrDefault(2) is string what && SetTo(home, piece, what, a.ElementAtOrDefault(3)),
             _ => false,
         };
@@ -90,7 +90,8 @@ sealed partial class Game
     static Stand? Standing(object?[] a, int from)
     {
         static double? Axis(LuaTable t, string name, int index) => Num(t[name] ?? t.Array.ElementAtOrDefault(index));
-        if (a.ElementAtOrDefault(from) is not LuaTable pos || a.ElementAtOrDefault(from + 1) is not LuaTable ori || Num(a.ElementAtOrDefault(from + 2)) is not { } scale) return null;
+        static LuaTable? Vector(object? v) => v is Float4 f ? new LuaTable(f.X, f.Y, f.Z, f.W) : v as LuaTable;
+        if (Vector(a.ElementAtOrDefault(from)) is not { } pos || Vector(a.ElementAtOrDefault(from + 1)) is not { } ori || Num(a.ElementAtOrDefault(from + 2)) is not { } scale) return null;
         if (Axis(pos, "x", 0) is not { } x || Axis(pos, "y", 1) is not { } y || Axis(pos, "z", 2) is not { } z) return null;
         if (Axis(ori, "x", 0) is not { } yaw || Axis(ori, "y", 1) is not { } pitch || Axis(ori, "z", 2) is not { } roll) return null;
         if (new[] { x, y, z }.Any(v => Math.Abs(v) > HomeRules.Reach) || new[] { yaw, pitch, roll }.Any(v => Math.Abs(v) > 10_000)) return null;
@@ -152,14 +153,16 @@ sealed partial class Game
         if (cell is < 0 or >= HomeRules.WaterCells) return false;
         int at = (int)cell / 64;
         long bit = 1L << (int)(cell % 64);
+        bool changed = false;
         var after = _homes.Change(home.Id, h =>
         {
             if ((h.Pond[at] & bit) != 0 == wet) return h;
             if (wet && (h.PondCells >= HomeRules.MostWater || h.PondCells >= h.Objects.GetValueOrDefault(HomeRules.Water))) return null;
+            changed = true;
             return h with { Pond = h.Pond.SetItem(at, h.Pond[at] ^ bit) };
         });
         if (after is null) return false;
-        if ((home.Pond[at] & bit) != 0 != wet) Show(after, CellFlooded, cell, wet ? 1 : 0);
+        if (changed) Show(after, CellFlooded, cell, wet ? 1 : 0);
         return true;
     }
 
@@ -190,7 +193,7 @@ sealed partial class Game
 
     async Task ClearHome(Connection c, CancellationToken stop)
     {
-        if (HomeHere(c) is not { } home || !Allowed(c, Owns(c, home), "clearing the home of somebody else")) return;
+        if (HomeHere(c) is not { } home || !Owns(c, home) || !HomeRules.OnPlot(c.Place, home.Island)) return;
         if (_homes.Change(home.Id, h => h with { Pieces = h.Pieces.Clear(), Pond = Home.NoPond }) is { } empty) await ShowAgain(empty, stop);
     }
 
@@ -308,28 +311,38 @@ sealed partial class Game
     async Task Plans(Connection c, int msg, object?[] a, CancellationToken stop)
     {
         if (_homes.Of(c.Account) is not { Stands: true } mine) { await Tell(c, "You do not have a home", stop); return; }
+        if (msg is (SavePlan or LoadPlan or NamePlan) && !OnOwnPlot(c))
+        {
+            await Tell(c, "Stand on your own building plot.", stop);
+            return;
+        }
         switch (msg)
         {
             case SavePlan or LoadPlan when At(a, 0) is >= 1 and <= PlanSlots and var slot:
-                long again = _planAgain.GetValueOrDefault(mine.Id), now = Environment.TickCount64;
-                if (now < again && !c.Admin) { await Tell(c, $"Please wait {(again - now) / 1000 + 1} seconds", stop); return; }
+                // The panel times saves per slot and loads separately.
+                long now = Environment.TickCount64;
+                long wait = msg == LoadPlan ? _loadAgain.GetValueOrDefault(mine.Id) - now
+                    : mine.Plans.TryGetValue((0, (int)slot), out var prior) ? InMilliseconds(prior.Saved) + PlanRest - Milliseconds : 0;
+                if (wait > 0 && !c.Admin) { await Tell(c, $"Please wait {(wait + 999) / 1000} seconds", stop); return; }
                 if (msg == LoadPlan)
                 {
                     if (!mine.Plans.TryGetValue((0, (int)slot), out var plan)) { await Tell(c, "Nothing is saved there", stop); return; }
                     if (_homes.Change(mine.Id, h => Restored(h, plan)) is not { } restored) return;
+                    _loadAgain[mine.Id] = now + PlanRest;
                     await ShowAgain(restored, stop);
                     TellOwner(restored, PlanLoaded, slot, 0);
                 }
                 else
                 {
                     var saved = _homes.Change(mine.Id, h => h with { Plans = h.Plans.SetItem((0, (int)slot), new(h.Plans.GetValueOrDefault((0, (int)slot))?.Name ?? $"Blueprint {slot}", DateTime.UtcNow, h.Pond, InOrder(h))) })!;
+                    await SendOwnHome(c, stop);
                     TellOwner(saved, PlanSaved, slot, InMilliseconds(saved.Plans[(0, (int)slot)].Saved));
                 }
-                _planAgain[mine.Id] = now + PlanRest;
                 break;
             case NamePlan when At(a, 0) is >= 1 and <= PlanSlots and var slot && a.ElementAtOrDefault(1) is string name:
                 if (!IsHomeName(name = name.Trim())) { await Tell(c, "The name needs 2 to 10 letters or digits", stop); return; }
                 if (_homes.Change(mine.Id, h => h.Plans.TryGetValue((0, (int)slot), out var p) ? h with { Plans = h.Plans.SetItem((0, (int)slot), p with { Name = name }) } : null) is { } named) TellOwner(named, PlanNamed, slot, name);
+                else await Tell(c, "Save this blueprint before naming it.", stop);
                 break;
             case KeepPrefab when At(a, 1) is >= 1 and <= 4 and var size && At(a, 2) is { } slot && a.ElementAtOrDefault(3) is LuaTable list:
             {

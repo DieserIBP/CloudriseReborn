@@ -22,7 +22,9 @@ Players who register themselves are never administrators.
 
 `!leave` exits a dungeon or housing planet. It prefers the saved outside position. With no saved position it tries the dungeon travel point, then the class start. Housing falls back directly to the class start.
 
-`!build` asks the client to enter build mode on an island where you have building rights. Stand on the plot and save any open prefab first. The on-screen build button also handles the prefab save prompt.
+`!build` asks the client to enter build mode on your own building plot. Stand on the plot and save any open prefab first. The on-screen build button also handles the prefab save prompt.
+
+`!blueprint` lists and refreshes the five slots on your own plot. Use `!blueprint save 1`, `!blueprint name 1 River Hall` and `!blueprint load 1` with slots 1–5. Saving overwrites that slot. Loading replaces the current layout including the pond. Save the current layout in a spare slot first. Ordinary accounts can save each slot once a minute and load once a minute across all slots.
 
 `!relocate` opens the relocation map near Lou on the housing planet if you already have a home.
 

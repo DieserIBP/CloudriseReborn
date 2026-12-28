@@ -21,9 +21,9 @@ sealed partial class Game
     public sealed class HomeVisit
     {
         public int Island;
-        public bool RefreshLand;
+        public bool RefreshLand, BuildBar;
         public (long Piece, int Slot, Place At, long Since)? Seat;
-        public void Clear() => (Island, Seat, RefreshLand) = (0, null, false);
+        public void Clear() => (Island, Seat, RefreshLand, BuildBar) = (0, null, false, false);
     }
 
     static long Milliseconds => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
@@ -46,7 +46,7 @@ sealed partial class Game
 
     Home? HomeHere(Connection c) => c.InWorld && c.Visit.Island != 0 && PlanetOf(c.Place) is > 0 and var planet ? _homes.At(planet, c.Visit.Island) : null;
     static bool Owns(Connection c, Home h) => h.Account.Equals(c.Account, StringComparison.OrdinalIgnoreCase);
-    static bool Builds(Connection c, Home h) => Owns(c, h) || c.Selected is { } me && h.Guests.ContainsKey(Pid(me));
+    static bool CanVisitPrivate(Connection c, Home h) => Owns(c, h) || c.Selected is { } me && h.Guests.ContainsKey(Pid(me));
 
     /// <summary>Those on the island of the home.</summary>
     Connection[] Around(Home h) => [.. SignedIn().Where(o => o.InWorld && o.Visit.Island == h.Island && PlanetOf(o.Place) == h.Planet)];
@@ -82,7 +82,12 @@ sealed partial class Game
     {
         if (!c.Visit.RefreshLand) return;
         c.Visit.RefreshLand = false;
-        if (HomeHere(c) is { } home) await c.Send(stop, IslandAgain, home.Island, IslandView(home, c));
+        if (HomeHere(c) is { } home)
+        {
+            // The blueprint panel reads the personal slots, not the shared island snapshot.
+            if (Owns(c, home)) await SendOwnHome(c, stop);
+            await c.Send(stop, IslandAgain, home.Island, IslandView(home, c));
+        }
     }
 
     // actor_manager reads a big-endian zero followed by the literal custom path.
@@ -102,9 +107,18 @@ sealed partial class Game
             counts.Array.Add(task.Day == day ? (long)task.Count : 0L);
             claimed.Array.Add(task.Day == day && task.Claimed);
         }
+        // The client populates the quest rows on PLAYER.EVENT_CUSTOM_VALUE_INIT.
         return c.Send(stop, 744, Pid(c.Selected!), new LuaTable().Set("\0\0HomeSystem.HomeIntro", 4)
             .Set("\0\0HomeSystem.QuestIDs", ids).Set("\0\0HomeSystem.QuestProgress", counts)
-            .Set("\0\0HomeSystem.QuestFinished", claimed), false, null);
+            .Set("\0\0HomeSystem.QuestFinished", claimed), true, null);
+    }
+
+    // Opening the summary sends four callbacks. Refresh once, without granting progress.
+    async Task<bool> ResidenceSummary(Connection c, object?[] values, CancellationToken stop)
+    {
+        if (values is [4869L, 1L, 1L] && c.Quests?.Done.Contains(4877) == true && c.Watch.Home.Take())
+            await HomeIntro(c, stop);
+        return true;
     }
 
     bool ResidenceProgress(Connection c, int id, int amount)
@@ -141,6 +155,24 @@ sealed partial class Game
 
     Task SendOwnHome(Connection c, CancellationToken stop) => c.Send(stop, OwnHome, OwnView(_homes.Of(c.Account), c), null, null);
 
+    bool OnOwnPlot(Connection c) => HomeRules.OnPlot(c.Place, c.Visit.Island) && HomeHere(c) is { } home && Owns(c, home);
+
+    // Local HUD effect only. Keep its instance separate from ascending combat buff IDs.
+    const long BuildBarUid = int.MaxValue;
+    static void BuildControls(Connection c, bool enter)
+    {
+        if (c.Visit.BuildBar == enter || c.Selected is not { } actor) return;
+        c.Visit.BuildBar = enter;
+        long pid = Pid(actor);
+        // Buff 3082 shows the build board. The shortcut style is a separate local actor property.
+        c.Post(World.SyncUpdate, World.ShortcutStyle(pid, enter ? 134 : 0));
+        // The client binds build controls on the transition from view to build.
+        c.Post(World.ScriptFrame, Pickle.Pack(World.InvokeClient, "HOME", enter ? "OnTriggerEnter" : "OnTriggerLeave"));
+        c.Post(World.ScriptFrame, enter
+            ? Pickle.Pack(Buffs.Begin, pid, new LuaTable(), new LuaTable(), 0, 0, true, 0, pid, 1, 3082, BuildBarUid)
+            : Pickle.Pack(Buffs.End, pid, BuildBarUid));
+    }
+
     /// <summary>Every half second while the player walks: has it come to another island, has it stood up?</summary>
     async Task LookAround(Connection c, CancellationToken stop)
     {
@@ -155,11 +187,15 @@ sealed partial class Game
             await GoTo(c, HomeArrival(c.Place.Copy, island), stop);
             return;
         }
-        if (island == c.Visit.Island) return;
+        if (island == c.Visit.Island) { BuildControls(c, OnOwnPlot(c)); return; }
         StandUp(c);
+        BuildControls(c, false);
         if (c.Visit.Island != 0) await c.Send(stop, IslandLeft, c.Visit.Island);
         c.Visit.Island = island;
-        if (island != 0) await c.Send(stop, IslandEntered, island, HomeHere(c) is { } home ? IslandView(home, c) : null);
+        if (island == 0) return;
+        var home = HomeHere(c);
+        await c.Send(stop, IslandEntered, island, home is null ? null : IslandView(home, c));
+        BuildControls(c, OnOwnPlot(c));
     }
 
     /// <summary>A plot has another home now, or none.</summary>
@@ -169,8 +205,10 @@ sealed partial class Game
         foreach (var o in SignedIn().Where(o => o.InWorld && o.Visit.Island == island && PlanetOf(o.Place) == planet))
         {
             o.Visit.Seat = null;
+            BuildControls(o, false);
             o.Post(World.ScriptFrame, Pickle.Pack(IslandLeft, island));
             o.Post(World.ScriptFrame, Pickle.Pack(IslandEntered, island, home is null ? null : IslandView(home, o)));
+            BuildControls(o, OnOwnPlot(o));
         }
     }
 
@@ -295,7 +333,7 @@ sealed partial class Game
             case ShareHome when a.ElementAtOrDefault(0) is long pid:
                 if (pid == Pid(c.Selected) || !_store.People([pid]).TryGetValue(pid, out var person)) { await Tell(c, "There is no such player", stop); break; }
                 if (mine.Guests.ContainsKey(pid)) break;
-                if (mine.Guests.Count >= MostGuests) { await Tell(c, $"No more than {MostGuests} players can build with you", stop); break; }
+                if (mine.Guests.Count >= MostGuests) { await Tell(c, $"No more than {MostGuests} players can be on the guest list", stop); break; }
                 if (_homes.Change(mine.Id, h => h with { Guests = h.Guests.SetItem(pid, new(person.Name, person.Vocation)) }) is not { } shared) break;
                 TellOwner(shared, GuestChanged, pid, true, person.Name, person.Vocation, ServerId);
                 Show(shared, IslandGuest, pid, true);
@@ -347,7 +385,9 @@ sealed partial class Game
     async Task<bool> HomeTalk(Connection c, long uid, CancellationToken stop)
     {
         if (HomeRules.Of(uid) is not var (stand, turn) || stand.Map != c.Place.Map) return false;
-        if (c.Quests is { } q && await Quests.Interact(c, q, uid, stop, activeOnly: true)
+        bool offer = stand.Map == HomeRules.Map && stand.Tid == HomeRules.Administrator
+            && c.Quests is { } state && (state.CanAccept(4872) || state.CanAccept(4867));
+        if (c.Quests is { } q && await Quests.Interact(c, q, uid, stop, activeOnly: !offer)
             && stand.Tid == HomeRules.Administrator) return true;
         Task Open(string function, params object?[] values) => c.Send(stop, World.InvokeClient, ["HomeSystem", function, .. values]);
         // The window works with the own home, which the client forgets with every map.
@@ -385,16 +425,46 @@ sealed partial class Game
     async Task<bool> ResidenceCommand(Connection c, string line, CancellationToken stop)
     {
         var command = line.Trim().ToLowerInvariant();
-        if (command is not ("!build" or "!relocate")) return false;
+        var words = line.Trim().Split(' ', 4, StringSplitOptions.RemoveEmptyEntries);
+        bool blueprint = words.Length > 0 && words[0].Equals("!blueprint", StringComparison.OrdinalIgnoreCase);
+        if (!blueprint && command is not ("!build" or "!relocate")) return false;
         if (!Allowed(c, c.Watch.Lines.Take(), "too many chat lines")) return true;
         await With(c, stop, async () =>
         {
             if (!c.InWorld || c.Selected is null || !Holds(c)) return;
+            if (blueprint)
+            {
+                if (!OnOwnPlot(c) || HomeHere(c) is not { } mine) { await Tell(c, "Stand on your own building plot.", stop); return; }
+                if (words.Length == 1)
+                {
+                    await SendOwnHome(c, stop);
+                    var slots = Enumerable.Range(1, PlanSlots).Select(i => $"{i}: {mine.Plans.GetValueOrDefault((0, i))?.Name ?? "-"}");
+                    await Tell(c, string.Join(" / ", slots), stop);
+                    return;
+                }
+                if (words.Length >= 3 && long.TryParse(words[2], out long slot) && slot is >= 1 and <= PlanSlots)
+                {
+                    int action = (words[1].ToLowerInvariant(), words.Length) switch
+                    {
+                        ("save", 3) => SavePlan, ("load", 3) => LoadPlan, ("name", 4) => NamePlan, _ => 0
+                    };
+                    if (action != 0)
+                    {
+                        await HomeMessage(c, action, action == NamePlan ? [slot, words[3]] : [slot], stop);
+                        return;
+                    }
+                }
+                await Tell(c, Help.First(h => h.Name == "blueprint").Text, stop);
+                return;
+            }
             if (command == "!build")
             {
-                if (HomeHere(c) is { } home && Builds(c, home))
+                if (OnOwnPlot(c))
+                {
+                    BuildControls(c, true);
                     await c.Send(stop, World.InvokeClient, "HOME", "ChangeToBuildHome");
-                else await Tell(c, "Stand on an island where you have permission to build.", stop);
+                }
+                else await Tell(c, "Stand on your own building plot.", stop);
                 return;
             }
             if (c.Place.Map == HomeRules.Map && _homes.Of(c.Account) is { Stands: true }
@@ -420,7 +490,7 @@ sealed partial class Game
     {
         if (_fight.DeathOf(Pid(c.Selected!)) is not null || c.Lifting is not null) return;
         if (c.Place.Copy is { Map: not HomeRules.Map }) { await Tell(c, "Leave the dungeon first", stop); return; }
-        if (_homes.At(planet, island) is { Public: false } home && !Allowed(c, Builds(c, home), "this home is closed for visitors")) { await Tell(c, "This home is closed for visitors", stop); return; }
+        if (_homes.At(planet, island) is { Public: false } home && !Allowed(c, CanVisitPrivate(c, home), "this home is closed for visitors")) { await Tell(c, "This home is closed for visitors", stop); return; }
         if (PlanetCopy(planet) is not { } copy) { await Tell(c, "Too many planets are visited right now, please try again later", stop); return; }
         await GoTo(c, HomeArrival(copy, island), stop);
     }

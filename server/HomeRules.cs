@@ -61,12 +61,15 @@ static class HomeRules
     public const double Enter = 10_000, Leave = 12_000, Reach = 12_000;
 
     // The tile grid is 32 by 32 squares of 250 units. Keep the lower workshops outside the rescue area.
-    public static bool BelowPlot(Place at, int island)
+    public static bool BelowPlot(Place at, int island) => InPlot(at, island) && at.Z < Middles[island - 1].Z - 400;
+    public static bool OnPlot(Place at, int island) => InPlot(at, island) && at.Z >= Middles[island - 1].Z - 400;
+
+    static bool InPlot(Place at, int island)
     {
+        if (at.Map != Map || island is < 1 or > Islands) return false;
         var mid = Middles[island - 1];
         double angle = mid.Face * Math.PI / 180, x = at.X - mid.X, y = at.Y - mid.Y;
-        return at.Map == Map && at.Z < mid.Z - 400 &&
-            Math.Abs(x * Math.Cos(angle) + y * Math.Sin(angle)) < 4000 &&
+        return Math.Abs(x * Math.Cos(angle) + y * Math.Sin(angle)) < 4000 &&
             Math.Abs(y * Math.Cos(angle) - x * Math.Sin(angle)) < 4000;
     }
 

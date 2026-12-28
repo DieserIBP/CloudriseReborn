@@ -356,6 +356,7 @@ static class World
     /// <summary>An item in a line of the chat. The client shows its name and, after a click, its hint.</summary>
     public static string ItemLink(int tid) => $" [link type=\"item\" pid=\"0\" tid=\"{tid}\"] ";
     public static byte[] AllRescues(long id) { var p = new Props(); p.Add(Rescues, MostRescues); return Update(id, p); }
+    public static byte[] ShortcutStyle(long id, int style) { var p = new Props(); p.Add(421, style); return Update(id, p); }
     public static byte[] Preference(long id, int property, object value) { var p = new Props(); PlayerPreferences.Write(p, property, value); return Update(id, p); }
     /// <summary>What the player has learned, after a choice in the skill book. The client takes a choice as done when 494 has it, so that comes last.</summary>
     public static byte[] Learned(long id, int vocation, LuaTable? preferences, Combat.Growth? growth = null) { var p = new Props(); p.Add(Combat.Variant, Combat.Variants(vocation, preferences, growth)); p.Add(490, Combat.Learned(vocation, false, preferences, growth)); p.Add(493, Combat.Learned(vocation, true, preferences, growth)); p.Add(Combat.Chosen, Combat.Choices(preferences?[(long)Combat.Chosen] as LuaTable)); return Update(id, p); }

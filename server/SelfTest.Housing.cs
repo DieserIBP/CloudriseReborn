@@ -58,13 +58,14 @@ static partial class SelfTest
 
         static Task Say(Peer p, params object?[] m) => p.Send(0xFF, Pickle.Pack(m));
         static async Task<object?[]> Get(Peer p, long id) { while (true) if (await p.Next() is var f && p.LastType == 0 && Pickle.Unpack(f) is var m && Equals(m[0], id)) return m; }
-        static async Task<List<object?[]>> Until(Peer p)
+        static async Task<List<object?[]>> Until(Peer p, List<byte[]>? updates = null)
         {
             var said = new List<object?[]>();
             await p.Send(World.ClientTimeSync, new byte[13]);
             while (true)
             {
                 var f = await p.Next();
+                if (p.LastType == World.SyncUpdate) updates?.Add(f);
                 if (p.LastType == World.TimeSync) return said;
                 if (p.LastType == 0) said.Add(Pickle.Unpack(f));
             }
@@ -101,6 +102,7 @@ static partial class SelfTest
             return (p, tcp, pid);
         }
         static object?[] Button(string function, params object?[] values) => [467, "scripts/common/home/home_common.lua", function, .. values];
+        static object?[] Summary(long id = 4869) => [467, "scripts/common/home/guide/quest_custom.lua", "ModifyQuest", id, 1, 1];
         static object?[] Claim(long slot) => [467, "scripts/common/home/home_quest.lua", "CheckSendReward", slot];
         static LuaTable Vector(double x, double y, double z) => new LuaTable().Set("x", x).Set("y", y).Set("z", z);
         static object?[] Put(long tid, double x, long parent = 0, double scale = 1) => [15, 1, tid, Vector(x, 100, 0), Vector(0, 90, 0), scale, false, parent];
@@ -113,6 +115,7 @@ static partial class SelfTest
 
         object?[] Guide(long id) => [467, "scripts/activities/guide.lua", "AcceptGuideQuest", id, new LuaTable(4876, 4877)];
         Expect(One(await Do(a, Guide(4875)), 636) is null, "Housing: Einführung beachtet die Stufe");
+        Expect(One(await Do(d, Summary()), 744) is null, "Housing: opening the summary cannot skip the introduction");
         await Do(d, 115, 0, "!level 73");
         Expect(One(await Do(d, Guide(4876)), 636) is null, "Housing: keine fremde Quest über die Einführung");
         Expect(One(await Do(d, Guide(4875)), 636) is [_, LuaTable guideStart] && guideStart["ID"] is 4875L && One(await Do(d, Guide(4875)), 636) is null, "Housing: Strg+J beginnt die Einführung einmal");
@@ -128,9 +131,20 @@ static partial class SelfTest
         await Say(d, 262, 202);
         await Arrive(d);
         Expect(One(await Do(d, 11, Quests.On(HomeRules.Map).Single(n => n.Tid == HomeRules.Administrator).Uid), 356) is [_, "quest_submit", 4877L, ..], "Housing: Abgabe vor dem Kauf");
-        Expect(One(await Do(d, 172, 4877), 744) is [_, _, LuaTable intro, ..] && intro["\0\0HomeSystem.HomeIntro"] is 4L, "Housing: Einführung abgeschlossen");
+        Expect(One(await Do(d, 172, 4877), 744) is [_, _, LuaTable intro, true, null] && intro["\0\0HomeSystem.HomeIntro"] is 4L, "Housing: Einführung abgeschlossen");
+        Expect(One(await Do(d, Summary()), 744) is [_, _, LuaTable initial, true, null]
+            && Sub(initial, "\0\0HomeSystem.QuestIDs").Array is [1L, 10L, 13L]
+            && Sub(initial, "\0\0HomeSystem.QuestProgress").Array is [0L, 0L, 0L]
+            && One(await Do(d, Summary(4865)), 744) is null, "Housing: one initialization per summary open");
+        long lou = Quests.On(HomeRules.Map).Single(n => n.Tid == HomeRules.Administrator).Uid;
+        Expect(One(await Do(d, 11, lou), 356) is [_, "quest_accept", 4872L, ..], "Housing: Lou offers the follow-up");
+        await Do(d, 307, 4872);
+        Expect(One(await Do(d, 11, lou), 356) is [_, "quest_submit", 4872L, ..], "Housing: follow-up goal and submission");
+        Expect((await Do(d, 172, 4872)).Any(m => m is [636L, LuaTable next] && next["ID"] is 4871L), "Housing: next guide starts");
         var portal = HomeRules.Npcs.Single(n => n.Npc.Tid == HomeRules.WorldPortal && HomeRules.Of(n.Npc.Uid)?.Stand.Island == 1).Npc;
         Expect(Math.Abs(portal.X + 9263) < 0.1 && Math.Abs(portal.Y - 33594) < 0.1 && portal.Z == 96070, "Housing: Rückportal am gemessenen Platz");
+        Expect(portal.Face == 331 && HomeRules.Data.Stands.Where(s => s.Island > 1 && s.Tid == HomeRules.WorldPortal)
+            .All(s => s.Place[3] == HomeRules.OnIsland(s.Island).Face), "Housing: only island one turns its return portal");
         await Do(d, 97, Vector(-9263, 33594, 96070));
         await Say(d, 11, portal.Uid);
         var back = await Arrive(d);
@@ -158,6 +172,8 @@ static partial class SelfTest
         var home = await Arrive(a);
         Expect(home.Said.Any(m => m is [636L, LuaTable start] && start["ID"] is 4875L), "Housing: eigene Insel startet die verfügbare Einführung ohne Fenster");
         var ready = await Do(a, 379, HomeRules.Map);
+        Expect(One(ready, 21) is [_, LuaTable readyHome, ..] && Sub(readyHome, "plans_info").Array.Count == 5,
+            "Housing: blueprint slots after scene initialization");
         Expect(One(ready, 586) is [_, (long)Island, LuaTable snapshot] && Sub(snapshot, "facilities").Array.All(v => v is LuaTable f && f["upgrade_level"] is long level && Equals(f["level"], level))
             && One(await Do(a, 379, HomeRules.Map), 586) is null, "Housing: Boden nach Szenenaufbau einmal neu laden, alle Ausbaustufen gesetzt");
         Expect(home.Copy == middle.Copy && One(home.Said, 392) is [_, (long)Island, LuaTable mineView] && mineView["owner"] is 1L && Sub(mineView, "base")["name"] is "Blauberg" && Sub(Sub(mineView, "decorations"), "water_grid").Array.Count == 16, "Housing: zur eigenen Insel gereist, sie gehört mir");
@@ -169,8 +185,28 @@ static partial class SelfTest
         Expect(rescued.Copy == home.Copy && One(rescued.Said, 392) is [_, (long)Island, LuaTable], "Housing: Sturzrettung lädt die Figur und ihre Insel erneut");
         await Say(b, Button("PlayerTransport", Planet, Island));
         var visit = await Arrive(b);
-        Expect(One(await Do(a, 115, 0, "!build"), 714) is [_, "HOME", "ChangeToBuildHome"]
-            && One(await Do(b, 115, 0, "!build"), 714) is null, "Housing: exportierte Baufunktion nur mit Baurecht");
+        async Task<List<object?[]>> Step(Peer peer, Place point, int? style = null)
+        {
+            await Task.Delay(550, all);
+            await Say(peer, 97, Vector(point.X, point.Y, point.Z));
+            List<byte[]> updates = [];
+            var messages = await Until(peer, updates);
+            if (style is int expected)
+                Expect(updates.Any(f => f.SequenceEqual(World.ShortcutStyle(pidA, expected))), "Housing: owner shortcut style " + expected);
+            return messages;
+        }
+        var grass = HomeRules.OnIsland(Island, 250, up: 60);
+        Expect(!home.Said.Any(m => m is [567L, .., 3082L, _]) && One(await Do(a, 115, 0, "!build"), 714) is null, "Housing: no building at arrival");
+        var entered = await Step(a, grass, 134);
+        var bar = entered.Single(m => m is [567L, .., 3082L, _]);
+        Expect(One(entered, 714) is [_, "HOME", "OnTriggerEnter"] && Equals(bar[1], pidA)
+            && One(await Do(a, 115, 0, "!build"), 714) is [_, "HOME", "ChangeToBuildHome"], "Housing: view before build on grass");
+        var left = await Step(a, arrival, 0);
+        Expect(One(left, 714) is [_, "HOME", "OnTriggerLeave"] && One(left, 612) is [_, long who, long uid]
+            && who == pidA && Equals(uid, bar[^1]), "Housing: restore skills off the plot");
+        Expect(One(await Step(a, grass), 714) is [_, "HOME", "OnTriggerEnter"]
+            && !(await Step(b, grass)).Any(m => m is [567L, .., 3082L, _] or [714L, "HOME", "OnTriggerEnter"])
+            && One(await Do(b, 115, 0, "!build"), 714) is null, "Housing: only the owner gets controls");
         Expect(visit.Copy == middle.Copy && One(visit.Said, 392) is [_, (long)Island, LuaTable theirView] && theirView["owner"] is long other && other != 1 && Sub(theirView, "base")["pid"] is long lord && lord == pidA, "Housing: der Besucher ist auf derselben Insel, sie gehört ihm nicht");
         Expect(One(await Do(b, 94, Planet), 425) is [_, _, LuaTable list] && list[(long)Island] is LuaTable plot && plot["name"] is "Blauberg" && plot["player_name"] is "Hausherr", "Housing: in der Liste des Planeten");
         long spot = Quests.On(HomeRules.Map).First(n => HomeRules.Of(n.Uid) is var (s, _) && s.Island == Island && s.Tid == HomeRules.Board).Uid;
@@ -187,7 +223,21 @@ static partial class SelfTest
         Expect(One(await Do(a, Put(plain, 100)), 586) is not null && homes.Of("Hausherr")!.Pieces.Count == 0, "Housing: was man nicht besitzt, lässt sich nicht aufstellen");
         homes.Change(id, h => h with { Objects = h.Objects.SetItem(plain, 3).SetItem(chair, 1).SetItem(lamp, 1).SetItem(HomeRules.Water, 2) });
         Expect(One(await Do(a, Put(plain + (1L << 32), 100)), 444) is null && homes.Of("Hausherr")!.Pieces.Count == 0, "Housing: zu große Möbelnummer wird nicht auf eine gültige gekürzt");
-        Expect(One(await Do(a, Put(plain, 100)), 444) is [_, LuaTable first] && first["uid"] is 1L && One(await Until(b), 444) is not null, "Housing: aufgestellt, der Besucher sieht es");
+        // Synthetic client frame with two typed vectors and the shared-table header.
+        var position = new Float4(-125, 100, 30, 0);
+        var orientation = new Float4(90, 0, 0, 0);
+        byte[] place = [0x88, 0, 0, 2, .. Pickle.Pack(15, 1, plain, position, orientation, 1, false, 0)[1..]];
+        await a.Send(World.ClientScript, place);
+        Expect(One(await Until(a), 444) is [_, LuaTable first] && first["uid"] is 1L
+            && Equals(first["pos"], position) && Equals(first["ori"], orientation)
+            && homes.Of("Hausherr")!.Pieces[1] is { X: -125, Z: 30, Yaw: 90 }
+            && One(await Until(b), 444) is [_, LuaTable seen] && Equals(seen["ori"], orientation),
+            "Housing: typed placement reaches owner and visitor");
+        foreach (double invalid in new[] { double.NaN, double.PositiveInfinity })
+        {
+            try { Pickle.Unpack(Pickle.Pack(position with { X = invalid })); Expect(false, "Housing: invalid vector accepted"); }
+            catch (InvalidDataException) { }
+        }
         await Do(a, Put(plain, 200, 1));
         await Do(a, Put(chair, 300, 2));
         await Do(a, Put(lamp, 400));
@@ -195,10 +245,20 @@ static partial class SelfTest
         Expect(One(await Do(a, Put(plain, 20_000)), 586) is not null && One(await Do(a, Put(plain, 100, 77)), 586) is not null && homes.Of("Hausherr")!.Pieces.Count == 4, "Housing: zu weit weg oder auf nichts geht nicht");
         Expect(One(await Do(b, Put(plain, 100)), 586) is not null && One(await Do(b, 64, 1, 1L, true), 120) is null && homes.Of("Hausherr")!.Pieces.Count == 4, "Housing: der Besucher darf nicht bauen");
         await Until(a);
-        Expect(One(await Do(a, 116, 1, 4L, Vector(500, 1, 2), Vector(1, 2, 3), 1.0, true, 1L), 89) is [_, LuaTable moved] && moved["parent"] is 1L && moved["wall"] is true && Sub(moved, "pos")["x"] is 500.0, "Housing: verschoben");
+        Expect(One(await Do(a, 116, 1, 4L, Vector(500, 1, 2), Vector(1, 2, 3), 1.0, true, 1L), 89) is [_, LuaTable moved] && moved["parent"] is 1L && moved["wall"] is true && moved["pos"] is Float4 { X: 500 }, "Housing: verschoben");
         await Task.Delay(100, all);
         Expect(One(await Do(a, 116, 1, 1L, Vector(5, 1, 2), Vector(1, 2, 3), 1.0, false, 3L), 89) is null && homes.Of("Hausherr")!.Pieces[1].Parent == 0, "Housing: nichts steht auf sich selbst");
         Expect(One(await Do(a, 475, 1, 70, 1), 162) is [_, 70L, 1L] && homes.Of("Hausherr") is { PondCells: 1 } && One(await Do(a, 475, 1, 70, 0), 162) is not null, "Housing: Teich");
+        foreach (int cell in new[] { 0, 1023 })
+        {
+            Expect(One(await Do(a, 475, 1, cell, 1), 162) is [_, long index, 1L] && index == cell
+                && One(await Do(a, 475, 1, cell, 1), 162) is null && homes.Of("Hausherr")!.PondCells == 1,
+                "Housing: water boundary and duplicate");
+            Expect(One(await Do(a, 475, 1, cell, 2), 162) is null && homes.Of("Hausherr")!.PondCells == 1
+                && One(await Do(a, 475, 1, cell, 0), 162) is [_, _, 0L], "Housing: water rejects unknown operations");
+        }
+        Expect(One(await Do(a, 475, 1, -1, 1), 162) is null && One(await Do(a, 475, 1, 1024, 1), 162) is null
+            && homes.Of("Hausherr")!.PondCells == 0, "Housing: water outside the grid");
         await Do(a, 475, 1, 63, 1);
         await Do(a, 475, 1, 64, 1);
         Expect(One(await Do(a, 475, 1, 65, 1), 162) is null && homes.Of("Hausherr") is { PondCells: 2 }, "Housing: nur so viel Wasser wie vorhanden");
@@ -209,8 +269,10 @@ static partial class SelfTest
         Expect(One(await Until(a), 217) is [_, 4L, "interactive", "deactive"] && homes.Of("Hausherr")!.Pieces[4].State == "deactive", "Housing: der Besucher schaltet die Lampe");
         Expect(One(await Do(b, 493, 3L), 133) is [_, long sitter, 3L, 1L] && sitter == pidB && One(await Do(b, 493, 3L), 133) is [_, _, 3L, null], "Housing: hinsetzen und aufstehen");
         await Do(a, 495, pidB, new LuaTable().Set("pid", pidB));
-        Expect(One(await Until(b), 403) is [_, long friend, true] && friend == pidB, "Housing: der Besucher darf jetzt mitbauen");
-        Expect(One(await Do(b, Put(plain, 700)), 444) is not null, "Housing: und baut");
+        Expect(One(await Until(b), 403) is [_, long friend, true] && friend == pidB
+            && One(await Do(b, 115, 0, "!build"), 714) is null && One(await Do(b, Put(plain, 700)), 444) is null,
+            "Housing: guest list does not grant editing");
+        Expect(One(await Do(a, Put(plain, 700)), 444) is not null, "Housing: owner places the fifth piece");
         await Do(a, 552, pidB);
         await Until(b);
         Expect(One(await Do(b, 64, 1, 5L, true), 120) is null, "Housing: danach nicht mehr");
@@ -218,7 +280,24 @@ static partial class SelfTest
         Expect(homes.Of("Hausherr")!.Placed(plain) == (2, 1), "Housing: als Modell zählt ein Stück nicht");
         Expect(One(await Do(a, 245, 1), 357) is [_, 1L, long] && homes.Of("Hausherr")!.Plans[(0, 1)].Pieces.Length == 5, "Housing: Bauplan gespeichert");
         Expect(One(await Do(a, 64, 1, 1L, true), 120) is [_, LuaTable { Array.Count: 4 }, true] && homes.Of("Hausherr")!.Pieces.Count == 1, "Housing: entfernt mit allem, was darauf steht");
-        Expect(Hears(await Do(a, 555, 1), "wait"), "Housing: Baupläne nur einmal in der Minute");
+        Expect(Hears(await Do(a, 245, 1), "wait") && One(await Do(a, 115, 0, "!blueprint save 2"), 357) is [_, 2L, long],
+            "Housing: slot cooldown does not block a different slot");
+        Expect(One(await Do(a, 115, 0, "!blueprint name 1 River Hall"), 502) is [_, 1L, "River Hall"]
+            && One(await Do(a, 115, 0, "!blueprint"), 21) is [_, LuaTable own, ..]
+            && Sub(own, "plans_info").Array is [LuaTable firstSlot, _, _, _, _] && firstSlot["name"] is "River Hall",
+            "Housing: blueprint names and all slots refresh");
+        await Do(a, 475, 1, 63, 0);
+        await Until(b);
+        var loaded = await Do(a, 555, 1);
+        var restored = homes.Of("Hausherr")!;
+        Expect(One(loaded, 136) is [_, 1L, 0L] && One(loaded, 586) is [_, _, LuaTable view]
+            && Sub(view, "decorations")["water_num"] is 2L && restored.Pond[0] == long.MinValue && restored.Pond[1] == 1
+            && restored.Plans[(0, 1)].Pieces.All(p => restored.Pieces[p.Uid] == p)
+            && restored.Pieces.Count == 5 && restored.Placed(plain) == (2, 1)
+            && One(await Until(b), 586) is [_, _, LuaTable observed] && Sub(observed, "decorations")["num"] is 5L,
+            "Housing: blueprint restores transforms, children, models and water for visitors");
+        Expect(Hears(await Do(a, 115, 0, "!blueprint load 2"), "wait"), "Housing: blueprint loads share a cooldown");
+        await Do(a, 64, 1, 1L, true);
         var kit = new LuaTable(
             new LuaTable().Set("tid", 1).Set("uid", 1).Set("parent", 0).Set("pos", Vector(0, 0, 0)).Set("ori", Vector(0, 0, 0)).Set("scale", 1).Set("wall", false),
             new LuaTable().Set("tid", plain).Set("uid", 2).Set("parent", 1).Set("pos", Vector(10, 0, 0)).Set("ori", Vector(0, 0, 0)).Set("scale", 1).Set("wall", false));
@@ -240,6 +319,25 @@ static partial class SelfTest
         long garden = homes.Buy("Verwalterin", 0, "Verwalterin", Planet, 4, "Garten")!.Id;
         await Say(d, Button("PlayerTransport", Planet, 4));
         await Arrive(d);
+        await Step(d, HomeRules.OnIsland(4, 300, up: 60));
+        homes.Change(garden, h => h with { Objects = h.Objects.SetItem(plain, 1).SetItem(HomeRules.Water, 500) });
+        // Seven full words plus 51 cells in the eighth word.
+        homes.Change(garden, h => h with { Pond = [.. Enumerable.Repeat(-1L, 7), (1L << 51) - 1, .. Enumerable.Repeat(0L, 8)],
+            Objects = h.Objects.SetItem(HomeRules.Water, 501) });
+        Expect(One(await Do(d, 475, 1, 499, 1), 162) is [_, 499L, 1L] && One(await Do(d, 475, 1, 500, 1), 162) is null
+            && homes.Of("Verwalterin")!.PondCells == 500, "Housing: water cap even with surplus stock");
+        await Do(d, Button("PlayerClearDecorations"));
+        Expect(homes.Of("Verwalterin")!.PondCells == 0, "Housing: pond cleared");
+        await Do(d, Put(plain, 100));
+        await Do(d, 475, 1, 1023, 1);
+        Expect(One(await Do(d, 245, 5), 357) is [_, 5L, long], "Housing: blueprint slot five");
+        await Do(d, Button("PlayerClearDecorations"));
+        homes.Change(garden, h => h with { Objects = h.Objects.Remove(plain).Remove(HomeRules.Water) });
+        Expect(One(await Do(d, 115, 0, "!blueprint load 5"), 136) is [_, 5L, 0L]
+            && homes.Of("Verwalterin") is { PondCells: 0 } partialHome && partialHome.Placed(plain) == (0, 1),
+            "Housing: blueprint uses permitted models and drops unaffordable water");
+        Expect(One(await Do(d, 194, 1, Vector(50, 50, 0), Vector(0, 0, 0), 1.0, false, 0L, kit), 174) is null
+            && homes.Of("Verwalterin")!.Pieces.Count == 1, "Housing: prefab rejected as a unit without stock");
         var field = HomeRules.OnIsland(4, -2523, 5572, -205);
         Expect(One(await Do(d, Claim(1)), 744) is null && One(await Do(d, Claim(4294967297)), 744) is null, "Housing: keine Belohnung vor Erfüllung oder mit ungültigem Index");
         await Do(d, 97, new LuaTable().Set("x", field.X).Set("y", field.Y).Set("z", field.Z));
@@ -283,6 +381,24 @@ static partial class SelfTest
         var craftProgress = One(crafted, 744) ?? await Get(d, 744);
         Expect(craftProgress is [_, _, LuaTable updated, ..] && Sub(updated, "\0\0HomeSystem.QuestProgress").Array[2] is long madeCount
             && madeCount == Math.Min(recipe.Count, HomeRules.Data.Tasks[13].Target), "Housing: Herstellung zählt für die Residence-Aufgabe");
+        Expect(One(await Do(d, Summary()), 744) is [_, _, LuaTable reopenedTasks, true, null]
+            && Sub(reopenedTasks, "\0\0HomeSystem.QuestProgress").Array is [2L, 1L, long produced]
+            && produced == Math.Min(recipe.Count, HomeRules.Data.Tasks[13].Target)
+            && Sub(reopenedTasks, "\0\0HomeSystem.QuestFinished").Array is [true, false, false],
+            "Housing: reopening shows saved progress and claims without changing counters");
+        await Do(d, 115, 0, "!home grow");
+        Expect(One(await Do(d, 86, 1), 744) is [_, _, LuaTable harvest, true, null]
+            && Sub(harvest, "\0\0HomeSystem.QuestProgress").Array[1] is 2L, "Housing: second harvest completes slot two");
+        int batches = (HomeRules.Data.Tasks[13].Target + recipe.Count - 1) / recipe.Count;
+        for (int batch = 1; batch < batches; batch++)
+        {
+            var result = await Do(d, 220, recipeId);
+            if (One(result, 744) is null) await Get(d, 744).WaitAsync(TimeSpan.FromSeconds(10), all);
+        }
+        Expect(One(await Do(d, Claim(2)), 744) is not null && One(await Do(d, Claim(3)), 744) is [_, _, LuaTable complete, true, null]
+            && Sub(complete, "\0\0HomeSystem.QuestFinished").Array is [true, true, true]
+            && One(await Do(d, Claim(2)), 744) is null && One(await Do(d, Claim(3)), 744) is null,
+            "Housing: all daily rewards once");
         var lesson = HomeRules.Data.Lessons.First(l => l.Value is { Kind: 1, Home: <= 3 } && l.Value.Recipes.Any(r => HomeRules.Data.Recipes.ContainsKey(r) && r != recipeId));
         foreach (var need in lesson.Value.Items) await Do(d, 115, 0, $"!item {need[0]} {need[1]} Hausherr");
         await Until(a);
@@ -300,9 +416,11 @@ static partial class SelfTest
         using var reopened = new Database(dir);
         var after = reopened.Home(before.Id)!;
         var saved = Quests.State.From(reopened.Load("Verwalterin").Single()[IStorage.QuestKey] as LuaTable, 1);
-        Expect(saved.Residence[1] is { Count: 2, Claimed: true } && saved.Residence[10].Count == 1
-            && saved.Residence[13].Count == Math.Min(recipe.Count, HomeRules.Data.Tasks[13].Target) && reopened.Home(garden)!.Objects[recipe.Object] == recipe.Count,
+        Expect(saved.Residence[1] is { Count: 2, Claimed: true } && saved.Residence[10] is { Count: 2, Claimed: true }
+            && saved.Residence[13].Claimed && saved.Residence[13].Count == HomeRules.Data.Tasks[13].Target && reopened.Home(garden)!.Objects[recipe.Object] == batches * recipe.Count,
             "Housing: Aufgaben, Abholung und hergestelltes Möbel bleiben gespeichert");
+        Expect(after.Plans[(0, 1)].Name == "River Hall" && after.Plans[(0, 1)].Pond[0] == long.MinValue
+            && reopened.Home(garden)!.Plans[(0, 5)].Pond[15] == long.MinValue, "Housing: pond high bits survive restart in blueprints");
         Expect(after.Pieces.Count == before.Pieces.Count && before.Pieces.All(p => after.Pieces[p.Key] == p.Value) && after.Pond.SequenceEqual(before.Pond) && after.Objects.SequenceEqual(before.Objects) && after.Resources.SequenceEqual(before.Resources)
             && after.Recipes.SetEquals(before.Recipes) && after.Plans.Count == before.Plans.Count && after.Plans[(0, 1)].Pieces.SequenceEqual(before.Plans[(0, 1)].Pieces) && after.Soils.SequenceEqual(before.Soils)
             && (after.Level, after.Land, after.Music, after.Public, after.Island, after.LastPiece) == (before.Level, before.Land, before.Music, before.Public, before.Island, before.LastPiece), "Housing: nach dem Neustart steht alles wieder da");
