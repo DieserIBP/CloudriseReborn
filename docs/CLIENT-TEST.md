@@ -15,6 +15,8 @@ Befehle unten im Spielchat eingeben, nicht in PowerShell. `!help` listet sie, [C
 
 ## 1. Housing (höchste Priorität)
 
+Nachtest H01 am 28.12.2026 mit Eigenschaft 242 auf Planet 101, Insel 1. Auf dem leeren Grundstück nach über 20 Sekunden vom Rand über die Mitte hinaus gelaufen. Auch die Landung nach einem Sprung in der Mitte funktioniert. Keine Rücksetzung. Bei H03 den Übergang zum Teich und zu begehbaren Bauteilen gesondert prüfen.
+
 Vorbereitung: `!money 300000`, `!home`, zum Verwalter (NPC 11402). Nach Grundstückskauf erneut `!home`.
 
 - [ ] H01: Karte 4001 lädt, Figur steht auf dem Boden, Verwalter/Portal sind erreichbar, Kauffenster öffnet und schließt. Grundstück wählen, Preis und Silber vergleichen, Inselname sichtbar, umbenennen.

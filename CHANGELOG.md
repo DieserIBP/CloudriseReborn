@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- Fixed: **Residence ground collision.** You can walk and jump on the grass of your building plot without falling through.
+  The local player now uses client-side collision on the housing map. Verified on island 1 with an empty plot.
+
 - Fixed: **Residence fall recovery.** Falling through a building plot reloads the character at the island’s regular arrival point.
   The ground collision itself is still under investigation.
 

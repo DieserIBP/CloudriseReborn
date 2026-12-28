@@ -118,6 +118,8 @@ static class World
         // whenever one of the two changes.
         outfit.Stats.Add(p, self); p.Add(300, 1.0);
         (resources ?? new(vocation, false)).Add(p);
+        // The client builds the plot tiles at runtime. Use their collision geometry for the local player.
+        if (self && at.Map == HomeRules.Map) p.Add(242, true); // prop_move_cli_moving
         p.Add(1325, 100);                                  // prop_move_speed in percent: the client code compares it with 100, buffs reset it to 100
         if (team != 0) p.Add(102, team);                   // prop_sys_team_id. Without it the client drops its group on every new map
         if (guild is { Id: not 0 }) { p.Add(106, guild.Id); p.Add(107, guild.Name); } // prop_sys_guild_id, prop_sys_guild_name

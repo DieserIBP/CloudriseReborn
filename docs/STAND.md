@@ -1,5 +1,12 @@
 # Stand, Fahrplan und offene Fragen
 
+## Bodenkollision am 28.12.2026
+
+Auf Karte 4001 erhält die eigene Figur beim Eintritt Eigenschaft 242 (`prop_move_cli_moving`) als Wahrheitswert true. Export 67 und Datenbankversion 16 bleiben gleich. Release ohne Warnungen, alle acht Selbsttestteile bestanden.
+
+- Am echten Client auf einem isolierten Testserver geprüft, Planet 101, Insel 1, leeres Grundstück. Ohne 242 fiel die Figur in der Mitte dreimal durch, auch bei späterem Eintritt mit 392 und beim Weglassen von 586. Mit 242 und der bisherigen Nachrichtenfolge trug der Boden die Figur in der Mitte auch nach einem Sprung und nach Ablauf der 20 Sekunden. Nach erneuter Anmeldung vom regulären Ankunftspunkt rund 50 m über das Gras gelaufen, Höhe 96631, keine Sturzrettung.
+- Als Nächstes H03–H05 auf der Baufläche prüfen. Andere Inseln, Besucher, Teiche und Kollision mit platzierten Möbeln sind im Spiel noch offen. Das Nachladen mit 586 und die Sturzrettung bleiben unverändert.
+
 ## Übergabe am 27.12.2026
 
 Export 67, Datenbankversion 16. Release ohne Fehler und Warnungen, alle acht Teile des Selbsttests bestanden. Der normale Release-Build und der geprüfte Test-Build sind bytegleich. Die Datenbank wurde vor der Änderung gesichert und die Sicherung geprüft. Beim nächsten Start übernimmt der Server die bisherigen Figuren. Die Exportnummer allein belegt keinen aktuellen Build, weil zwischenzeitlich bereits ein früherer Build mit Export 67 gestartet wurde.

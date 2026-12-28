@@ -79,6 +79,13 @@ static partial class SelfTest
             checkPosition?.Invoke((LuaTable)m[3]!);
             await p.Send(World.ClientEnter, new byte[21]);
             var t = (LuaTable)m[2]!;
+            byte[] player;
+            do player = await p.Next(); while (p.LastType != World.SyncEnter);
+            var movement = new Props();
+            movement.Add(242, true);
+            movement.Add(1325, 100);
+            bool localCollision = player.AsSpan(14).IndexOf(movement.ToArray()) >= 0;
+            Expect(localCollision == Equals(t["scene_tid"], (long)HomeRules.Map), "Housing: lokale Kollisionsprüfung nur auf Karte 4001");
             return ((long)t["scene_uid"]!, (long)t["scene_tid"]!, (long)t["scene_type"]!, await Until(p));
         }
         async Task<(Peer P, TcpClient Tcp, long Pid)> Join(string name, bool admin = false, long pid = 0)
