@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- Improved: **Residence building controls.** Builders now get the building toolbar when they arrive on their island.
+  Enter view mode before switching to build and restore controls on permission loss. Client verification pending.
+
 - Improved: **Housing and party guides.** Learn how blueprints handle missing furniture, how to check daily rewards and how parties share loot.
   Checked commands, configuration, packet references and client test criteria against the server implementation.
 

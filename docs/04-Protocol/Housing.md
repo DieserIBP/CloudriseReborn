@@ -39,6 +39,10 @@ Travel via 11/714, 94/425 and 467 PlayerTransport leads to 772, frame 3 and isla
 
 AcceptGuideQuest requests 4875 and successors 4876/4877. Portal 11545 counts toward 4877. Handle quest dialog before housing UI. After submission to 11402 send 744 with pid, table, false, nil. Prefix HomeSystem.HomeIntro (4), QuestIDs, QuestProgress and QuestFinished keys with two null bytes each and use the full HomeSystem prefix. Craft switch 1022 does not grant ownership. PlayerWaterSoil sends planet, island, field unlike 99. Validate both. ModifyQuest for 4869/4865/4968/4969 does not advance state. Board request 46 is unanswered.
 
+## Build controls
+
+After 392 or a new building grant, send 714 HOME.OnTriggerEnter to establish view mode and local 567 for buff 3082 (residence action bar). The client changes input operations when leaving view for build. !build repeats the idempotent entry before HOME.ChangeToBuildHome. On island departure within the map or revocation send HOME.OnTriggerLeave and 612 with the same effect UID. Scene changes rely on client scene cleanup. Island membership approximates the trigger boundary. Verify actual input and HUD behavior in H03.
+
 ## Interpreting build and production traffic
 
 - 15 starts with the version and object template. 116 uses the piece UID instead of the template. Both read position (x, y, z, optional w), orientation (x, y, z), scale, wall flag and parent UID. Successful edits emit 444 or 89. Rejected changes can trigger a rate-limited 586 refresh. No packet 15 means the server did not receive a placement attempt.
