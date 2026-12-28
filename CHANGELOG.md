@@ -4,6 +4,8 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-28
 
+- Improved: **Island travel directions.** The Cloudrise and residence portals now face slightly different directions on every island.
+
 - Improved: **Island portal alignment.** Both travel portals now turn another 45 degrees on every island.
 
 - Fixed: **Island portals.** The island travel portal now stands beside the Cloudrise portal and both face the same way.
