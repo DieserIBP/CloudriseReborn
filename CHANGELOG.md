@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- Improved: **Residence task tracking.** Reopening the residence overview refreshes your daily tasks and rewards.
+  Request client initialization and offer eligible follow-ups at Lou before travel.
+
 - Improved: **Building on your own plot.** The building toolbar is now limited to your own square and switches back when you step off.
   Guest access permits visits only. Check the transition in the client.
 

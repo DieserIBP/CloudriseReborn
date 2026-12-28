@@ -26,7 +26,7 @@ sealed partial class Game
         [(HomeScript, "PlayerHomeUnStuck")] = (c, v, stop) => HomeOnly(true, () => HomeUnstuck(c, stop)),
         [(HomeScript, "PlayerClearDecorations")] = (c, v, stop) => HomeOnly(true, () => ClearHome(c, stop)),
         // A window opening alone is no proof of quest progress.
-        [("scripts/common/home/guide/quest_custom.lua", "ModifyQuest")] = (_, _, _) => Task.FromResult(true),
+        [("scripts/common/home/guide/quest_custom.lua", "ModifyQuest")] = ResidenceSummary,
         [("scripts/common/home/home_quest.lua", "CheckSendReward")] = ResidenceReward,
         [("scripts/common/home/home_callback.lua", "OnHomeOperationGuide")] = (_, _, _) => Task.FromResult(true),
         [("scripts/common/home/home_callback.lua", "OnHomeOpenCraftFrame")] = (_, _, _) => Task.FromResult(true),

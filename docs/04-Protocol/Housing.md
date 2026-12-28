@@ -37,7 +37,7 @@
 
 Travel via 11/714, 94/425 and 467 PlayerTransport leads to 772, frame 3 and island 392. OwnView and IslandView use account owner IDs. 392 creates a temporary plate, 586 refreshes the current island after 379 without recreating that plate. Fall recovery reuses normal arrival. Frame 7 sets property 242 true for self on map 4001. Grid size is 32 × 32 cells of 250 units.
 
-AcceptGuideQuest requests 4875 and successors 4876/4877. Portal 11545 counts toward 4877. Handle quest dialog before housing UI. After submission to 11402 send 744 with pid, table, false, nil. Prefix HomeSystem.HomeIntro (4), QuestIDs, QuestProgress and QuestFinished keys with two null bytes each and use the full HomeSystem prefix. Craft switch 1022 does not grant ownership. PlayerWaterSoil sends planet, island, field unlike 99. Validate both. ModifyQuest for 4869/4865/4968/4969 does not advance state. Board request 46 is unanswered.
+AcceptGuideQuest requests 4875 and successors 4876/4877. Portal 11545 counts toward 4877. Handle quest dialog before housing UI. After submission to 11402 send 744 with pid, table, true, nil to fire PLAYER.EVENT_CUSTOM_VALUE_INIT. Prefix HomeSystem.HomeIntro (4), QuestIDs, QuestProgress and QuestFinished keys with two null bytes each and use the full HomeSystem prefix. Craft switch 1022 does not grant ownership. PlayerWaterSoil sends planet, island, field unlike 99. Validate both. ModifyQuest for 4869/4865/4968/4969 does not advance state. After 4877 the first callback (4869, 1, 1) refreshes 744 once per opening. Board request 46 is unanswered.
 
 ## Build controls
 

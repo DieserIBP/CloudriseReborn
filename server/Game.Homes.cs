@@ -102,9 +102,18 @@ sealed partial class Game
             counts.Array.Add(task.Day == day ? (long)task.Count : 0L);
             claimed.Array.Add(task.Day == day && task.Claimed);
         }
+        // The client populates the quest rows on PLAYER.EVENT_CUSTOM_VALUE_INIT.
         return c.Send(stop, 744, Pid(c.Selected!), new LuaTable().Set("\0\0HomeSystem.HomeIntro", 4)
             .Set("\0\0HomeSystem.QuestIDs", ids).Set("\0\0HomeSystem.QuestProgress", counts)
-            .Set("\0\0HomeSystem.QuestFinished", claimed), false, null);
+            .Set("\0\0HomeSystem.QuestFinished", claimed), true, null);
+    }
+
+    // Opening the summary sends four callbacks. Refresh once, without granting progress.
+    async Task<bool> ResidenceSummary(Connection c, object?[] values, CancellationToken stop)
+    {
+        if (values is [4869L, 1L, 1L] && c.Quests?.Done.Contains(4877) == true && c.Watch.Home.Take())
+            await HomeIntro(c, stop);
+        return true;
     }
 
     bool ResidenceProgress(Connection c, int id, int amount)
@@ -369,7 +378,9 @@ sealed partial class Game
     async Task<bool> HomeTalk(Connection c, long uid, CancellationToken stop)
     {
         if (HomeRules.Of(uid) is not var (stand, turn) || stand.Map != c.Place.Map) return false;
-        if (c.Quests is { } q && await Quests.Interact(c, q, uid, stop, activeOnly: true)
+        bool offer = stand.Map == HomeRules.Map && stand.Tid == HomeRules.Administrator
+            && c.Quests is { } state && (state.CanAccept(4872) || state.CanAccept(4867));
+        if (c.Quests is { } q && await Quests.Interact(c, q, uid, stop, activeOnly: !offer)
             && stand.Tid == HomeRules.Administrator) return true;
         Task Open(string function, params object?[] values) => c.Send(stop, World.InvokeClient, ["HomeSystem", function, .. values]);
         // The window works with the own home, which the client forgets with every map.

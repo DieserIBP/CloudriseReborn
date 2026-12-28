@@ -101,6 +101,7 @@ static partial class SelfTest
             return (p, tcp, pid);
         }
         static object?[] Button(string function, params object?[] values) => [467, "scripts/common/home/home_common.lua", function, .. values];
+        static object?[] Summary(long id = 4869) => [467, "scripts/common/home/guide/quest_custom.lua", "ModifyQuest", id, 1, 1];
         static object?[] Claim(long slot) => [467, "scripts/common/home/home_quest.lua", "CheckSendReward", slot];
         static LuaTable Vector(double x, double y, double z) => new LuaTable().Set("x", x).Set("y", y).Set("z", z);
         static object?[] Put(long tid, double x, long parent = 0, double scale = 1) => [15, 1, tid, Vector(x, 100, 0), Vector(0, 90, 0), scale, false, parent];
@@ -113,6 +114,7 @@ static partial class SelfTest
 
         object?[] Guide(long id) => [467, "scripts/activities/guide.lua", "AcceptGuideQuest", id, new LuaTable(4876, 4877)];
         Expect(One(await Do(a, Guide(4875)), 636) is null, "Housing: Einführung beachtet die Stufe");
+        Expect(One(await Do(d, Summary()), 744) is null, "Housing: opening the summary cannot skip the introduction");
         await Do(d, 115, 0, "!level 73");
         Expect(One(await Do(d, Guide(4876)), 636) is null, "Housing: keine fremde Quest über die Einführung");
         Expect(One(await Do(d, Guide(4875)), 636) is [_, LuaTable guideStart] && guideStart["ID"] is 4875L && One(await Do(d, Guide(4875)), 636) is null, "Housing: Strg+J beginnt die Einführung einmal");
@@ -128,7 +130,16 @@ static partial class SelfTest
         await Say(d, 262, 202);
         await Arrive(d);
         Expect(One(await Do(d, 11, Quests.On(HomeRules.Map).Single(n => n.Tid == HomeRules.Administrator).Uid), 356) is [_, "quest_submit", 4877L, ..], "Housing: Abgabe vor dem Kauf");
-        Expect(One(await Do(d, 172, 4877), 744) is [_, _, LuaTable intro, ..] && intro["\0\0HomeSystem.HomeIntro"] is 4L, "Housing: Einführung abgeschlossen");
+        Expect(One(await Do(d, 172, 4877), 744) is [_, _, LuaTable intro, true, null] && intro["\0\0HomeSystem.HomeIntro"] is 4L, "Housing: Einführung abgeschlossen");
+        Expect(One(await Do(d, Summary()), 744) is [_, _, LuaTable initial, true, null]
+            && Sub(initial, "\0\0HomeSystem.QuestIDs").Array is [1L, 10L, 13L]
+            && Sub(initial, "\0\0HomeSystem.QuestProgress").Array is [0L, 0L, 0L]
+            && One(await Do(d, Summary(4865)), 744) is null, "Housing: one initialization per summary open");
+        long lou = Quests.On(HomeRules.Map).Single(n => n.Tid == HomeRules.Administrator).Uid;
+        Expect(One(await Do(d, 11, lou), 356) is [_, "quest_accept", 4872L, ..], "Housing: Lou offers the follow-up");
+        await Do(d, 307, 4872);
+        Expect(One(await Do(d, 11, lou), 356) is [_, "quest_submit", 4872L, ..], "Housing: follow-up goal and submission");
+        Expect((await Do(d, 172, 4872)).Any(m => m is [636L, LuaTable next] && next["ID"] is 4871L), "Housing: next guide starts");
         var portal = HomeRules.Npcs.Single(n => n.Npc.Tid == HomeRules.WorldPortal && HomeRules.Of(n.Npc.Uid)?.Stand.Island == 1).Npc;
         Expect(Math.Abs(portal.X + 9263) < 0.1 && Math.Abs(portal.Y - 33594) < 0.1 && portal.Z == 96070, "Housing: Rückportal am gemessenen Platz");
         await Do(d, 97, Vector(-9263, 33594, 96070));
@@ -300,6 +311,11 @@ static partial class SelfTest
         var craftProgress = One(crafted, 744) ?? await Get(d, 744);
         Expect(craftProgress is [_, _, LuaTable updated, ..] && Sub(updated, "\0\0HomeSystem.QuestProgress").Array[2] is long madeCount
             && madeCount == Math.Min(recipe.Count, HomeRules.Data.Tasks[13].Target), "Housing: Herstellung zählt für die Residence-Aufgabe");
+        Expect(One(await Do(d, Summary()), 744) is [_, _, LuaTable reopenedTasks, true, null]
+            && Sub(reopenedTasks, "\0\0HomeSystem.QuestProgress").Array is [2L, 1L, long produced]
+            && produced == Math.Min(recipe.Count, HomeRules.Data.Tasks[13].Target)
+            && Sub(reopenedTasks, "\0\0HomeSystem.QuestFinished").Array is [true, false, false],
+            "Housing: reopening shows saved progress and claims without changing counters");
         var lesson = HomeRules.Data.Lessons.First(l => l.Value is { Kind: 1, Home: <= 3 } && l.Value.Recipes.Any(r => HomeRules.Data.Recipes.ContainsKey(r) && r != recipeId));
         foreach (var need in lesson.Value.Items) await Do(d, 115, 0, $"!item {need[0]} {need[1]} Hausherr");
         await Until(a);
