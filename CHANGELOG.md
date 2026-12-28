@@ -2,7 +2,9 @@
 
 Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
-## Unveröffentlicht
+## 2026-12-28
+
+- Improved: **Dated changelog.** Changes are grouped by day.
 
 - Improved: **Boss encounter checks.** We now check the mounted charge separately from the return to melee range.
   Verify the destination and stop frame before evaluating the server steps.
@@ -114,6 +116,8 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 - Fixed: **Residence ground collision.** You can walk and jump on the grass of your building plot without falling through.
   The local player now uses client-side collision on the housing map. Verified on island 1 with an empty plot.
 
+## 2026-12-27
+
 - Fixed: **Residence fall recovery.** Falling through a building plot reloads the character at the island’s regular arrival point.
   The ground collision itself is still under investigation.
 
@@ -204,6 +208,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
   The goods of the client's recipe shop and quest food shop; which merchant sells them is our choice. Scrolls that the client only lists as drops or reputation rewards are still missing. The game data is read once more on the next start.
 - Improved: **Dungeon loot by difficulty.** Bosses now drop from the list of the difficulty you chose.
   Where the game lists nothing for a difficulty, the next easier list counts. The game data is read once more on the next start. Tested with the self-test only.
+
+## 2026-12-26
+
 - New: **Skill choices, glyphs and ways of fighting.** Pick your skills and glyphs in the skill book and switch between the two ways of fighting of your class.
   Also the five configurations and skills for the mouse buttons. Everything is saved for each character. In the game client a bard switched the way of fighting, chose skills and put in glyphs; the configurations are tested with the self-test only.
   Skills stay at level 1, passive skills and glyphs do not change the damage yet, and seven glyph points for everybody are our own rule. The game data is read once more on the next start.
@@ -329,6 +336,12 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
   It holds address, ports and fingerprint (`cloudrise:address:port:login port:fingerprint`). The launcher remembers the last server. The README now starts with the launcher and explains the fingerprint.
 - Fixed: **LAN and internet buttons in the launcher.** They no longer do nothing while a local server is running: the launcher says what to do and continues when that server has stopped.
   They were disabled without looking like it. A new account is now preselected when the account has no password yet. Tested with a server on one PC and a stand-in for the game.
+- New: dash (Shift), double jump and triple jump (Space again in the air) for all classes. The server now switches these moves on for your character. Dash and double jump work in the game.
+- Characters and accounts are now stored in an SQLite database (`data/players.db`) that you can open and edit yourself, for example with DB Browser for SQLite. Existing characters and accounts are taken over automatically at the first start, the old files stay as a backup. How to edit it safely: docs/DATABASE.md. Tested with the self-test and in the game.
+- New admin commands in the chat line: set level, give items and silver, heal, teleport to players or summon them, announce, kick, ban and unban. Type `!help` in the game or read docs/COMMANDS.md.
+
+## 2026-12-25
+
 - Fixed: **Hairstyles in the world.** Characters with certain hairstyles no longer turn into a black bald head once they enter the game.
   Affected characters do not need to be created again. The server dropped appearance data containing '|' (`World.cs`).
 - New: **Mounts.** Use a mount item to unlock it, then ride or fly it from Skills > Mounts.
@@ -346,12 +359,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 - Fixed: **Minimap on multi-level maps.** The minimap now switches to the level you are on, so your arrow should stay in the middle.
   For example on the mountain at the start.
 - Accounts used on the server's own PC without a password can no longer be claimed by other players, whatever the spelling. Only the host can give them a password. Please update before hosting for others.
-- New: dash (Shift), double jump and triple jump (Space again in the air) for all classes. The server now switches these moves on for your character. Dash and double jump work in the game.
 - New: internet mode. Start a server that anyone can join with "Internet eröffnen" in the launcher, `start.cmd -Internet`, or `--internet` on Linux. Login and game are encrypted and passwords are always required. Without this choice the server stays on your own PC. The guide covers ports, firewall, admins, backups and joining: docs/HOSTING.md (English) and docs/HOSTING.de.md (German). Tested with a test player only, not yet with the real game or players from other networks, so start small.
 - New: the server runs on Linux without a window and without the game installed. Tested on Ubuntu 24.04.
-- Characters and accounts are now stored in an SQLite database (`data/players.db`) that you can open and edit yourself, for example with DB Browser for SQLite. Existing characters and accounts are taken over automatically at the first start, the old files stay as a backup. How to edit it safely: docs/DATABASE.md. Tested with the self-test and in the game.
 - Second security review of accounts, login and network code, with stricter limits for guessing passwords, for what a single player can demand of the server, and for what is passed on to other players. If you host for others, please update.
-- New admin commands in the chat line: set level, give items and silver, heal, teleport to players or summon them, announce, kick, ban and unban. Type `!help` in the game or read docs/COMMANDS.md.
 - New: a start window. Double-click `launcher.cmd` to play on your own PC, open a LAN game or join one, without typing commands. The window is in German for now.
 
 - CloudriseReborn is now public on GitHub, licensed under the AGPL-3.0.
@@ -471,8 +481,6 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 - Analyse-Werkzeuge liegen jetzt im Projekt (`analyse/werkzeuge`).
 - Projekt unter Git-Versionierung gestellt.
 - `AGENTS.md`, `docs/` und dieses Changelog angelegt.
-
-## 2026-12-25
 
 - Quests: Alle 6712 Quests des Clients nach benötigten Systemen gezählt (`analyse/quests-uebersicht.json`).
 - NPCs stehen an den Orten aus den Zwischensequenzen statt an von Hand gewählten Stellen. NPC-Namen werden als

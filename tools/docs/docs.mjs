@@ -17,6 +17,9 @@ const list = s => /^\[.*\]$/.test(s) ? s.slice(1,-1).split(',').map(x=>x.trim())
 const files = git('ls-files','-co','--exclude-standard','-z').split('\0').filter(f=>f && fs.existsSync(f))
 const paths = new Set(files)
 const notes = files.filter(f=>f.endsWith('.md')).sort()
+const days = [...read('CHANGELOG.md').matchAll(/^##(?:[ \t]+(.*))?$/gm)].map(m=>m[1]??'')
+if(!days.length || days.some((d,i)=>!dateOK(d) || (i>0 && d>=days[i-1])))
+  fail('Use unique ## YYYY-MM-DD headings in CHANGELOG.md, newest first')
 // Validate a staged commit locally. CI checks the checkout against its parent.
 const changes = process.env.GITHUB_ACTIONS==='true' && process.env.GITHUB_EVENT_NAME!=='schedule'
   ? git('diff','--name-only','HEAD^','HEAD')

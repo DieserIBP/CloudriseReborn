@@ -16,4 +16,6 @@ The 2026-12-28 contribution adds boss encounters from files, golden shells, skil
 
 The rider test now measures the rush up to its stop frame. The previous fixed window included a later walk back into range. Repeat D08 in the client.
 
+The changelog groups changes by Berlin calendar date. Documentation checks reject undated, repeated or out-of-order day headings.
+
 The English vault replaces the previous project notes. Use Git history for past states. Read `09-Handover/ACTIVE.md` if present on this branch. No session diary is required.
