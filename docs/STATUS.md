@@ -8,7 +8,7 @@ Earlier reports for future investigation include shortcut overlap, placement aft
 
 The ground held on planet 101, island 1 in the 2026-12-28 real-client comparison. Other islands, visitors, ponds and placed objects are outside that result. See [Housing](03-Systems/Housing.md) and [wire sequence](04-Protocol/Housing.md). The regular server may be older than the checkout. Verify the running build before drawing conclusions. Export version alone cannot identify it.
 
-The 2026-12-28 documentation review used a separate Release build. Configuration validation and all eight self-test groups passed. No new client session. H05: repeated furniture crafting worked but the progress bar stayed visible. The new type 8 progress messages still need in-game confirmation. The owner confirmed that the green respawn marker is still visible while alive. See [WIN-001](05-Development/Tasks/WIN-001.md). See [open work](05-Development/Task-Board.md).
+The 2026-12-28 documentation review used a separate Release build. Configuration validation and all eight self-test groups passed. No new client session. H05: repeated furniture crafting worked but the progress bar stayed visible. The new type 8 progress messages still need in-game confirmation. The owner confirmed that the green respawn marker is still visible while alive. It should appear on death and disappear on revival. See [WIN-001](05-Development/Tasks/WIN-001.md). See [open work](05-Development/Task-Board.md).
 
 On 2026-12-28 the owner saw quest offers on the map, accepted them and saw their offer markers disappear. The sign over NPC 8465 also appeared. Comparison of both map views, filters and broader NPC coverage remain open in [W02 and W10](CLIENT-TESTS.md).
 
