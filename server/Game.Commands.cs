@@ -12,12 +12,15 @@ sealed partial class Game
         ("help", "!help (command): lists the commands"),
         ("guild", "!guild disband NAME: end your own guild for good. Every player may use this one"),
         ("leave", "!leave: leave the dungeon or the planet with the homes. Every player may use this one"),
+        ("hints", "!hints off: no more hints for beginners. !hints on: all of them again. Every player may use these"),
+        ("astral", "!astral: your Astral Points. !astral reset puts out all stars of the map in use. Every player may use these. For testing: !astral points N (player)"),
         ("build", "!build: open build mode on an island where you can build"),
         ("relocate", "!relocate: open the relocation map next to the residence manager on the home planet"),
         ("who", "!who: players online"),
         ("where", "!where (player): map and position"),
         ("level", "!level N (player): set the level, 1 to 73"),
         ("item", "!item ID (count) (player): give items"),
+        ("find", "!find TEXT: look for items by name, for their IDs"),
         ("gift", "!gift ID COUNT player: send items by letter, also to somebody who is offline"),
         ("money", "!money AMOUNT (player): give silver, a negative amount takes it away"),
         ("coins", "!coins AMOUNT (player): give shop coins, a negative amount takes them away"),
@@ -25,6 +28,8 @@ sealed partial class Game
         ("kit", "!kit (player): what it takes to strengthen and enchant the weapon that is worn"),
         ("wear", "!wear PERCENT (player): wear out what is worn, to try repairs"),
         ("fly", "!fly (on or off) (player): allow flying without the quest, off takes that back"),
+        ("pet", "!pet all, NUMBER or off (player): looks for the companion. Without a word it lists them"),
+        ("unlock", "!unlock (player): everything a quest unlocks counts as unlocked, flying and levels of skills. !fly off takes it back"),
         ("tp", "!tp player or city: online players take priority"),
         ("summon", "!summon player: bring a player to you"),
         ("map", "!map number or name: travel to a map, e.g. !map Cloudrise"),
@@ -37,12 +42,21 @@ sealed partial class Game
         ("kick", "!kick player: disconnect a player"),
         ("ban", "!ban player or account: lock the account and disconnect"),
         ("unban", "!unban account: unlock it"),
+        ("test", "!test: a guided test of what is new. It prepares everything, says what to do and asks. Answer with !yes, !no WHAT HAPPENED or !skip. !test list shows all, !test NUMBER a certain one"),
         ("enemy", "!enemy ID: put an enemy here, for testing"),
+        ("dummy", "!dummy (LEVEL): put a post here to practise on, it tells the damage per second. !dummy off takes away everything you put on this map"),
+        ("phase", "!phase NUMBER or NAME: let the boss you fight jump to a phase of its file, for testing"),
+        ("voice", "!voice TEXT or event:/…: play a spoken line and list the others that fit, for testing"),
+        ("music", "!music TEXT or event:/…: play music from the client and list the others that fit, for a boss file. !music off stops it"),
         ("buff", "!buff ID: give yourself a buff, for testing"),
+        ("scripts", "!scripts on, quiet or off: skills, buffs and passives follow the programs of the game, for everybody and until the server stops. on also writes to the log what they do"),
         ("learn", "!learn ID or all (player): learn a recipe, for testing"),
         ("material", "!material ID COUNT (player): put pocket materials, for testing"),
         ("life", "!life LEVEL (player): set the profession level, for testing"),
     ];
+
+    /// <summary>Whether there is a command with this name, for the list of the guided test.</summary>
+    internal static bool Knows(string command) => Help.Any(h => command.TrimStart('!').Split(' ')[0].Equals(h.Name, StringComparison.OrdinalIgnoreCase));
 
     const int MostGiven = 1000;
     const long MostMoney = 1_000_000_000;
@@ -52,7 +66,7 @@ sealed partial class Game
 
     async Task Command(Connection c, string line, CancellationToken stop)
     {
-        if (await GuildCommand(c, line, stop) || await LeaveCommand(c, line, stop) || await ResidenceCommand(c, line, stop)) return;
+        if (await GuildCommand(c, line, stop) || await LeaveCommand(c, line, stop) || await AstralCommand(c, line, stop) || await HintCommand(c, line, stop) || await TrialCommand(c, line, stop) || await ResidenceCommand(c, line, stop)) return;
         if (!MayCommand(c)) { c.Log("Command refused, the account is not an administrator"); return; }
         if (!c.InWorld || c.Selected is null || line.Length > 500) return;
         var w = line[1..].Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -112,6 +126,16 @@ sealed partial class Game
                     await ItemNews(t, stop);
                     if (t != c) await Say($"{NameOf(t)} got {count} of item {kind}");
                 });
+                break;
+            }
+            case "find":
+            {
+                if (w.Length < 2) { await Usage("find"); break; }
+                const int Shown = 15;
+                var (best, all) = Goods.Find(From(1), Shown);
+                if (all == 0) { await Say("No item has that in its name"); break; }
+                foreach (int id in best) await Say($"{id}{World.ItemLink(id)}");
+                if (all > Shown) await Say($"{all - Shown} more. Another word makes the list shorter");
                 break;
             }
             case "gift":
@@ -217,7 +241,7 @@ sealed partial class Game
                 });
                 break;
             }
-            case "fly":
+            case "fly" or "unlock":
             {
                 string word = w.ElementAtOrDefault(1)?.ToLowerInvariant() ?? "";
                 bool on = word != "off";
@@ -225,11 +249,24 @@ sealed partial class Game
                 {
                     t.Mounts!.Gift = on;
                     SaveMounts(t);
+                    await SkillNews(t, stop);
                     if (LearnToFly(t)) await t.SendFrame(World.SyncUpdate, World.MayFly(Pid(t.Selected!), t.Mounts.MayFly), stop);
                     await Say(on ? $"{NameOf(t)} can fly now, on mounts and maps that allow it" : t.Mounts.MayFly ? $"{NameOf(t)} still flies, the quest for it is done" : $"{NameOf(t)} needs the quest to fly again");
                 });
                 break;
             }
+            case "pet":
+                await OnTarget(c, From(2), stop, t => PetCommand(c, t, w.ElementAtOrDefault(1)?.ToLowerInvariant() ?? "", stop));
+                break;
+            case "astral":
+                if (!w[1].Equals("points", StringComparison.OrdinalIgnoreCase) || !Number(2, out int points) || points is < 0 or > 10_000) { await Usage("astral"); break; }
+                await OnTarget(c, From(3), stop, async t =>
+                {
+                    Keep(t, Astral.Key, Astral.WithBossPoints(t.Selected![IStorage.PreferenceKey] as LuaTable, points));
+                    await StarNews(t, stop);
+                    await Say($"{NameOf(t)} has {points} Astral Points for bosses now");
+                });
+                break;
             case "tp" or "goto":
             {
                 if (w.Length < 2) { await Usage("tp"); break; }
@@ -246,6 +283,7 @@ sealed partial class Game
                 await OnTarget(c, From(1), stop, async t =>
                 {
                     if (t == c) { await Say("That is you"); return; }
+                    if (!t.InWorld) { await Say($"{NameOf(t)} is not on a map right now"); return; } // the client fails if a second map comes while it loads one
                     t.Guest = here.Copy;
                     await GoTo(t, here, stop);
                     await Say($"{NameOf(t)} is on the way");
@@ -266,7 +304,7 @@ sealed partial class Game
                         await Say(string.Join(", ", some.Select(d => $"{d.Key} (level {d.Value.Modes.Values.Min(m => m.Level) - Levels.First + 1}, difficulty {string.Join("/", d.Value.Modes.Keys)})")));
                 }
                 else if (!Number(1, out int dungeon) || !Dungeons.All.TryGetValue(dungeon, out var wantedDungeon)) await Say("There is no dungeon with this ID. !dungeon lists all");
-                else if (Number(2, out int difficulty)) await With(c, stop, () => EnterDungeon(c, dungeon, difficulty, stop));
+                else if (Number(2, out int difficulty)) await With(c, stop, () => EnterDungeon(c, dungeon, difficulty, stop, change: true)); // from one straight to the next
                 else if (wantedDungeon.Door is not { } door) await Say("The entrance of this dungeon is not known. Add a difficulty to enter at once");
                 else await With(c, stop, () => GoTo(c, new(door.Map, door.Place[0] + 150, door.Place[1], door.Place[2] + 20, 180), stop));
                 break;
@@ -284,7 +322,11 @@ sealed partial class Game
                 if (w.Length < 2) { await Usage("announce"); break; }
                 var text = "Server: " + line[(line.IndexOf(' ') + 1)..].Trim();
                 // Channel 5 is the world channel.
-                foreach (var o in SignedIn().Where(o => o.InWorld)) await o.Send(stop, World.ChatMessage, 5L, World.PlayerLink(c.Selected!), text, null);
+                foreach (var o in SignedIn().Where(o => o.InWorld))
+                {
+                    await o.Send(stop, World.ChatMessage, 5L, World.PlayerLink(c.Selected!), text, null);
+                    o.Post(World.ScriptFrame, Pickle.Pack(World.Warning("yellow", text))); // nobody reads the chat during a fight
+                }
                 break;
             }
             case "kick":
@@ -308,9 +350,49 @@ sealed partial class Game
                 }
                 else await Say("There is no enemy with this ID");
                 break;
+            case "dummy":
+                if (w.ElementAtOrDefault(1)?.Equals("off", StringComparison.OrdinalIgnoreCase) == true) { await Say($"{_fight.TakeAway(c.Place.Scene)} taken away"); break; }
+                int strong = Number(1, out int asked) ? Math.Clamp(asked, 1, Levels.Last - Levels.First + 1) : ShownLevel(c);
+                if (Combat.Post(strong + Levels.First - 1, c.Place) is not { } post) { await Say("The game has none"); break; }
+                var standing = _fight.Add(post, c.Place.Map, c.Place.Scene);
+                foreach (var o in OnScene(standing.Scene)) Present(o, standing);
+                await Say($"A post of level {strong}. It tells your damage when you have stopped for a while");
+                break;
+            case "phase":
+                await Say(_fight.Skip(c.Place.Scene, From(1)) ?? "No boss with a file in data/bosses is fighting here");
+                break;
+            case "voice":
+                if (From(1) is not { Length: > 2 } part) { await Usage("voice"); break; }
+                var fits = Voices.Find(part);
+                var sound = fits.Length > 0 ? fits[0].Sound : part;
+                if (!sound.StartsWith("event:/", StringComparison.Ordinal)) { await Say("No spoken line fits"); break; }
+                c.Post(World.ScriptFrame, Pickle.Pack(World.Voice(Pid(c.Selected!), sound)));
+                await Say($"Playing {sound}");
+                foreach (var (name, words) in fits.Take(12)) await Say($"{name}: {words}");
+                break;
+            case "music" or "musik":
+            {
+                if (w.Length < 2) { await Usage("music"); break; }
+                string wish = From(1);
+                if (wish.Equals("off", StringComparison.OrdinalIgnoreCase)) { c.Post(World.SyncUpdate, World.Music(Pid(c.Selected!), "")); await Say("The music of the area plays again"); break; }
+                var pieces = Music.Find(wish);
+                var piece = pieces.Length > 0 ? pieces[0] : wish;
+                if (!Choreography.IsMusic(piece)) { await Say("No music with that in its name. !music bgm lists the first ones"); break; }
+                c.Post(World.SyncUpdate, World.Music(Pid(c.Selected!), piece));
+                await Say($"Playing {piece}");
+                foreach (var other in pieces.Skip(1).Take(20)) await Say(other);
+                if (pieces.Length > 21) await Say($"{pieces.Length - 21} more. A longer text makes the list shorter");
+                break;
+            }
             case "buff":
                 if (Number(1, out int buff)) _fight.Give(Pid(c.Selected!), buff);
                 else await Usage("buff");
+                break;
+            case "scripts":
+                string mode = w.ElementAtOrDefault(1)?.ToLowerInvariant() ?? "";
+                if (mode is not ("on" or "quiet" or "off")) { await Say($"The programs of the skills are {(_fight.HasPrograms ? "on" : "off")}. {Help.First(h => h.Name == "scripts").Text}"); break; }
+                if (!_fight.UsePrograms(mode != "off", trace: mode == "on")) { await Say("The programs are not there. They are read from the game when the server starts, server.log says why that failed"); break; }
+                await Say(mode == "off" ? "The skills only do what the tables say" : "Skills, buffs and passives follow the programs of the game now");
                 break;
             default:
                 await Say("Unknown command. !help lists all.");

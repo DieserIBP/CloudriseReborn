@@ -61,12 +61,12 @@ static partial class Content
             bool armed = Str(npc, "prop_npc_weapon_left") + Str(npc, "prop_npc_weapon_right") != ""; // then it is a human
             return model.StartsWith("mj") || armed && model.StartsWith('m') ? "male" : model.StartsWith("fj") || armed && model.StartsWith('f') ? "female" : "";
         }
+        // With one weapon in each hand the client asks for the left one.
+        string WeaponOf(Table npc) => Str(Sub(t["weapon_avatar_configs"], Str(npc, "prop_npc_weapon_left") is { Length: > 0 } left ? left : Str(npc, "prop_npc_weapon_right")), "weapon_type") is { Length: > 0 } type ? "_" + type : "";
         Func<string, bool>? MovesOf(Table npc)
         {
             if (!moves.TryGetValue(BodyOf(npc), out var has)) return null;
-            // With one weapon in each hand the client asks for the left one.
-            string held = Str(npc, "prop_npc_weapon_left") is { Length: > 0 } left ? left : Str(npc, "prop_npc_weapon_right");
-            string weapon = Str(Sub(t["weapon_avatar_configs"], held), "weapon_type") is { Length: > 0 } type ? "_" + type : "";
+            string weapon = WeaponOf(npc);
             return a => has.Contains(a + "a" + weapon + "_c") || has.Contains(a + weapon + "_a") || has.Contains(a + weapon + "_c") || has.Contains(a + weapon)
                 || has.Contains(a + "_a") || has.Contains(a + "_c") || has.Contains(a);
         }
@@ -85,6 +85,8 @@ static partial class Content
             int more = Str(npc, "prop_npc_intensity") switch { "BOSS" => best.Count, "精英" => 2, _ => 1 };
             all[tid] = [first, .. Enumerable.Range(0, Math.Min(more, best.Count)).Select(i => best[(tid + i) % best.Count])];
         }
+        // The steps have the weapon behind their name or nothing, the other endings belong to skills.
+        from.Steps = Optional("The steps of the enemies", from.Steps, () => StepContent(t["new_npcs"], t["monster_action"], tids, npc => moves.TryGetValue(BodyOf(npc), out var has) ? name => has.Contains(name) || WeaponOf(npc) is { Length: > 0 } weapon && has.Contains(name + weapon) : null));
         AddBosses(t, all, (npc, animation) => animation != "" && moves.TryGetValue(BodyOf(npc), out var has) && has.Any(m => m == animation || m.StartsWith(animation + "_", StringComparison.Ordinal)));
         Program.Log($"{all.Count} of {tids.Distinct().Count()} enemies with attacks of their own, {all.Values.SelectMany(a => a).Select(a => a.Skill).Distinct().Count()} different skills");
         return all;

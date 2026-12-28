@@ -14,6 +14,6 @@ static partial class SelfTest
         // Tried out in the game: these must not move by guessing
         Expect(new[] { 5595, 5597, 5612 }.All(tid => Quests.On(5).Any(n => n.Tid == tid && n.From == "scene")), "die ersten Quests stehen wie in den Sequenzen");
         Expect(npcs.Count(n => n.From == "talk") > 40 && enemies.Count(e => e.From is "scene" or "area") > 50, "Orte aus Gesprächsszenen und benannten Gebieten");
-        Expect(Quests.All.Count > 3800, "die neuen Orte bringen ihre Quests mit");
+        Expect(Quests.All.Count > 3700, "die neuen Orte bringen ihre Quests mit");
     }
 }

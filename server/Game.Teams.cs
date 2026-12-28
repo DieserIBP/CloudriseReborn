@@ -29,7 +29,10 @@ sealed partial class Game
             case 403 when a.FirstOrDefault() is bool ban: _teams.Set(c, "ban_ob", ban); break;
             case 506 when At(a, 0) is { } role and >= 0 and <= 1: _teams.SetRole(c, role); break;
             case 186: _teams.AskReady(c); break;
-            case 393 when a.FirstOrDefault() is string answer: _teams.SayReady(c, answer); break;
+            case 393 when a.FirstOrDefault() is null or string: _teams.SayReady(c, a.FirstOrDefault() as string); break;
+            case 473 when a is [string { Length: > 0 and <= 64 } addon, LuaTable what, ..] && PlayerPreferences.IsSettings(what, 2048):
+                if (c.Watch.Addons.Take()) _teams.Relay(c, addon, what);
+                break;
             case 331 when At(a, 0) is { } sign: _teams.Mark(c, sign, a.ElementAtOrDefault(1) as LuaTable); break;
             case 283: _teams.Again(c); break;
             case 356 when At(a, 0) == 300 && At(a, 2) is { } mate: _teams.Where(c, mate); break; // meant for another game server: message 300, own id, member

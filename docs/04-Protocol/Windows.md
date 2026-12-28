@@ -6,6 +6,12 @@
 |---|---|---|
 | 467 | Client | RemoteInvokeToServer, allowlisted script and method |
 | 714 | Server | RemoteInvokeToClient, exported handler |
+| 78 → 278 | Client | Hint for beginners: number, value. Answer number, how often seen, value |
+| 284 → 690 | Client | Hint is over: number, broken off. Property 445 counts |
+| 332 → 768 | Client | Card of another player |
+| 230 → 496 | Client | Equipment worn by another player |
+| 354 → 155, 386 → 534 | Client | Glyph pages, configurations |
+| 516 → 404 | Client | Item from a line in the chat |
 
 RevivePanel.Open uses szNotice and button tables with bIsEnable, szText, dwCD and dwCostMoney. OnPlayerClickReviveButton types 1 here, 3 travel point, 5 leave instance. Reset 300, 253 and 15. Gestures require collection 587 then 85 and scripted buff 30000 (EmotionAct.dwEmotionActTID and qwStartTimeMS). Finger guess uses collection 1454, prompt 656 tag finger_guess, EmotionChooseResponse values 30 paper, 31 scissors, 32 rock.
 

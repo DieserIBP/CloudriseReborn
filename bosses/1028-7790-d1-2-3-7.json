@@ -1,0 +1,18 @@
+{
+  "boss": 7790,
+  "name": "Yi Siwen",
+  "basic": 4210211,
+  "modes": [1, 2, 3, 7],
+  "note": "Times from a recorded fight (difficulty 2). Fights together with Mona and Yi Jiatuo.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 6.8, "every": 12, "skill": 4210206, "target": "random", "note": "recorded" },
+        { "at": 12.8, "every": 34.5, "skill": 4210219, "target": "near", "note": "recorded. Dodge the lines" },
+        { "at": 21.4, "every": 22.4, "skill": 4210205, "target": "random", "note": "recorded. Sets the helpers on one player, keep moving" },
+        { "at": 36.7, "every": 30.9, "skill": 4210220, "target": "tank", "note": "recorded. Tank: reduce, dodge to the side" }
+      ]
+    }
+  ]
+}

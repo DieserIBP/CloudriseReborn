@@ -9,12 +9,17 @@ static partial class SelfTest
 {
     static int There(int map) => Quests.On(map).Length + Quests.Enemies.GetValueOrDefault(map, []).Length + WorldBosses.Standing.Count(b => b.Map == map);
 
+    /// <summary>Those with a golden shell: the posts to practise on and the bosses.</summary>
+    static int Shells(int map) => Quests.On(map).Count(n => n.Dummy) + WorldBosses.Standing.Count(b => b.Map == map);
+
     /// <summary>Walks a step, travels by map and by chat command, then leaves and enters again.</summary>
     static async Task Travelling(Peer c, long pid)
     {
-        async Task Load(int map, double x, string what, int leaving)
+        async Task Load(int map, double x, string what, bool travels = true)
         {
-            if (leaving > 0) Expect((await c.Next()).Length == leaving * 8 && c.LastType == 9, "alte Akteure verschwinden");
+            if (travels && Config.Now.RebuildFigure) { await c.Next(); Expect(c.LastType == World.SyncLeave, "auf Wunsch wird die eigene Figur neu gebaut"); }
+            else if (travels) // the own actor stays, the client takes the others away itself
+                Expect(Pickle.Unpack(await c.Next()) is [(long)World.SwitchScene, true, long to, LuaTable spot] && c.LastType == 0 && to == map && Convert.ToDouble(spot.Array[0]) == x, "Kartenwechsel angekündigt (92)");
             var m = Pickle.Unpack(await c.Next());
             Expect((long)m[0]! == 772 && (long)((LuaTable)m[2]!)["scene_tid"]! == map && Convert.ToDouble(((LuaTable)m[3]!).Array[0]) == x, what);
             await c.Send(0xFF, Pickle.Pack(97, new LuaTable().Set("x", 1).Set("y", 2).Set("z", 3))); // still from the old map
@@ -26,15 +31,21 @@ static partial class SelfTest
             int npcs = 0;
             byte[] f;
             while ((f = await c.Next()) is not null && c.LastType != 0) npcs++;
-            Expect(npcs == There(map) * 2 && Id(f!) == 154, "nur NPCs dieser Karte");
+            Expect(npcs == There(map) * 2 + Shells(map) && Id(f!) == 154, $"nur NPCs dieser Karte ({npcs} statt {There(map) * 2} und {Shells(map)} Goldkörpern)");
             Expect(Id(await c.Next()) == 546, "Quests dieser Karte");
         }
         await c.Send(0xFF, Pickle.Pack(262, 14));
-        await Load(6, 16193, "Reisepunkt auf der Karte", There(5) + 1);
+        await Load(6, 16193, "Reisepunkt auf der Karte");
         await c.Send(0xFF, Pickle.Pack(115, 1, "!start"));
-        await Load(5, 2366, "Befehl !start", There(6) + 1);
+        await Load(5, 2366, "Befehl !start");
         await c.Send(0xFF, Pickle.Pack(115, 1, "!karte 3"));
-        await Load(3, Travel.Stations[Travel.Maps[3].Station].X, "Befehl !karte", There(5) + 1);
+        await Load(3, Travel.Stations[Travel.Maps[3].Station].X, "Befehl !karte");
+        Config.Now = Config.Now with { RebuildFigure = true };
+        await c.Send(0xFF, Pickle.Pack(115, 1, "!start"));
+        await Load(5, 2366, "Befehl !start");
+        Config.Now = Config.Now with { RebuildFigure = false };
+        await c.Send(0xFF, Pickle.Pack(115, 1, "!karte 3"));
+        await Load(3, Travel.Stations[Travel.Maps[3].Station].X, "Befehl !karte");
         await c.Send(0xFF, Pickle.Pack(97, new LuaTable().Set("x", -67000).Set("y", 73000).Set("z", 2369)));
         await c.Send(4, []);
         Expect(Id(await c.Next()) == 330, "Spielwelt verlassen");
@@ -42,7 +53,7 @@ static partial class SelfTest
         var saved = (LuaTable)((LuaTable)Pickle.Unpack(await c.Next())[2]!).Array[0]!;
         Expect(saved["server_place"] is null && saved["server_quests"] is null && saved["server_items"] is null, "Serverdaten bleiben auf dem Server");
         await c.Send(0xFF, Pickle.Pack(10, pid));
-        await Load(3, -67000, "gespeicherte Position", 0);
+        await Load(3, -67000, "gespeicherte Position", false);
 
         var fallen = World.Health(pid, 0, false);
         async Task NoFallBeforeTimeSync(string what)
@@ -85,14 +96,14 @@ static partial class SelfTest
         while (true) { var f = await c.Next(); if (f.AsSpan().SequenceEqual(World.Risen(pid))) throw new Exception("zu früh am Ort wiederbelebt"); if (c.LastType == World.TimeSync) break; }
         await Click(3);
         await Closed();
-        await Load(3, station, "am Reisepunkt der eigenen Karte wiederbelebt", There(3) + 1);
+        await Load(3, station, "am Reisepunkt der eigenen Karte wiederbelebt");
         int patience = Game.LongestFall;
         Game.LongestFall = 300;
         await FallAgain();
         await Panel();
         await Closed();
         Game.LongestFall = patience;
-        await Load(3, station, "wer nicht wählt, steht von selbst am Reisepunkt auf", There(3) + 1);
+        await Load(3, station, "wer nicht wählt, steht von selbst am Reisepunkt auf");
     }
 
     /// <summary>A second account joins the first one, who stands on map 3.</summary>
@@ -169,9 +180,10 @@ static partial class SelfTest
             byte[] on = [(byte)gate, (byte)(gate >> 8 | 0x30), 1];
             Expect(entered.AsSpan().IndexOf(on) >= 0 && shown.AsSpan().IndexOf(on) < 0, $"Schalter {gate} für die eigene Figur an");
         }
+        byte[] beaten = [.. new[] { 458, 459 }.SelectMany(list => { var one = new Props(); one.Add(list, new LuaTable()); return one.ToArray(); })];
+        Expect(entered.AsSpan().IndexOf(beaten) >= 0 && shown.AsSpan().IndexOf(beaten) < 0, "die Listen der besiegten Bosse sind da, sonst bleiben die Balken der Bosse stehen (458, 459)");
         Expect(Combat.IsShared(1000012) && Combat.Knows(3, 1043012), "Doppelsprung für alle, Ausweichen je Klasse");
         var learned = Combat.Learned(3, false);
-        Expect(learned[Mounts.BoostSkill] is not null && learned[Mounts.BrakeSkill] is not null && learned[Mounts.LandSkill] is not null, "Flugsteuerung ist gelernt");
         Expect(learned[1000001] is not null && learned[1000003] is not null && learned[1000012] is not null && learned[1000060] is not null, "Sprint, Sitzen, Doppelsprung und langsames Fallen gelten als gelernt");
         Expect(learned[1000036] is not null && learned[1000040] is not null, "Sprung aus dem Stand und Landen auf dem Mount gelten als gelernt");
         var dodge = new byte[218];

@@ -1,0 +1,41 @@
+{
+  "boss": 5663,
+  "name": "Wu Yeyu",
+  "basic": 4210168,
+  "modes": [1],
+  "note": "Difficulty 1: the whole fight on the tiger. Times from a recorded fight, checked against a video from the western server.",
+  "start": "tiger",
+  "forms": {
+    "tiger": {
+      "model": "ride_tiger_wyy_000_l1",
+      "moves": 884,
+      "buff": 4210046,
+      "basic": 4210171,
+      "rider": {
+        "npc": 7242,
+        "bind": 38,
+        "moves": 888,
+        "model": "fhzwyy_000_l1"
+      }
+    },
+    "foot": {
+      "model": "fhzwyy_000_l1",
+      "weapon": "ds345a_000",
+      "moves": 102,
+      "basic": 4210168
+    }
+  },
+  "phases": [
+    {
+      "name": "On the tiger",
+      "steps": [
+        { "at": 2, "every": 23.7, "skill": 4210194, "target": "random", "rush": [ 1.0, 1.5 ], "note": "tiger attack, recorded" },
+        { "at": 18.5, "every": 33, "skill": 4210178, "damage": 0, "note": "power of the devil sword. Video: the sword glows after 20, 54, 85, 118 s" },
+        { "at": 20.4, "every": 33, "buff": 4210048, "lasts": 15, "note": "glow of the sword, how long is estimated from the video" },
+        { "at": 21.2, "every": 41.3, "skill": 4210175, "target": "random", "rush": [ 1.5, 2.8 ], "note": "rush. Video 21, 62, 105 s. Get out of the way" },
+        { "at": 31, "every": 34.5, "skill": 4210172, "target": "near", "note": "heavy blows. Video 31, 69, 101, 133 s" },
+        { "at": 44, "every": 42.5, "skill": 4210174, "say": "event:/voice/boss/S18/wuyeyu_00", "target": "random", "rush": [ 1.4, 2.2 ], "note": "sword energy. Video 45, 89, 130 s" }
+      ]
+    }
+  ]
+}

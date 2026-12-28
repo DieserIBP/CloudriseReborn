@@ -1,0 +1,18 @@
+{
+  "boss": 9009,
+  "name": "Gua Dazhuang",
+  "basic": 4301001,
+  "modes": [1],
+  "note": "Times from a recorded fight (difficulty 7).",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 12, "every": 44.9, "skill": 4105011, "target": "near", "breakable": true, "note": "recorded. Safe from 5 m, interrupt" },
+        { "at": 21.6, "every": 26.2, "skill": 4105013, "target": "tank", "breakable": true, "note": "recorded. Tank: reduce damage" },
+        { "at": 26.2, "every": 37.3, "skill": 4105014, "target": "far", "warn": "Dodge the bubbles!", "color": "yellow", "note": "recorded" },
+        { "at": 35, "every": 45, "skill": 4105012, "target": "far", "rush": [ 2.0, 2.9 ], "note": "leaps at somebody far away. Time guessed" }
+      ]
+    }
+  ]
+}

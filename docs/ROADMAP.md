@@ -2,10 +2,10 @@
 
 Use the [task board](05-Development/Task-Board.md) for individual states and the [test matrix](CLIENT-TESTS.md) for acceptance. The goal is full server functionality including housing. No release date is assumed.
 
-1. Complete B6 housing verification, starting with H03–H05. Check residence tasks, return portal, persistence, visitors and permissions. Resolve flight boost, map quest visibility and the respawn marker.
+1. Complete B6 housing verification, starting with H03–H05. Check residence tasks, return portal, persistence, visitors and permissions. Resolve map quest visibility and the respawn marker.
 2. Verify C2 multiplayer visibility, turns, landing, targeting and healing with two clients. Test C1 account rules with ordinary users. Verify LAN, Internet, Linux and fresh installation only on authorized hosts.
 3. Validate A5 professions and A6 equipment, then recover reviewed gem/socket work. Check B3 mail before B5 auctions. Verify B4 guild growth and bank concurrency. Run C4 dungeons and C5 bosses with B1 parties and A4 loot.
-4. Extend C3 combat, quest placement A1–A3, reputation vendors and PvP C6. Follow [research leads](07-Research/Research.md) for remaining features.
+4. Extend C3 combat and C5 bosses with programs of their own (CMB-001), quest placement A1–A3, reputation vendors and PvP C6 beyond duels. Follow [research leads](07-Research/Research.md) for remaining features.
 
 ## Dependencies and scheduling
 

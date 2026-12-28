@@ -11,7 +11,7 @@ Connection handles a 64-byte greeting, length-prefixed packets, ping replies and
 | Client | 3, 4 | Map ready, leave world (330) |
 | Client | 5, 6 | Actor position request, filter type/count and i64 IDs |
 | Client | 8, 9, 10 | Movement, cast and charge end |
-| Server | 7 | i64 ID, u8 kind 1 player or 2 NPC, 255, u32 template and properties |
+| Server | 7 | i64 ID, u8 kind 1 player, 2 NPC or 4 thing on the ground, u8 difficulty (255 for players), u32 template and properties |
 | Server | 8, 9, 10 | Complete ID, remove IDs, update ID and properties |
 | Server | 13–19 | Direction, destination, cast, jump, stop, turn, charge end |
 
@@ -41,3 +41,6 @@ Each u16 combines ID with type shifted left 12 bits. Types 1 false, 2 true, 3–
 | 7, 491, 492, 494, 496 | Mastery, glyph pages, points, choices and configuration names |
 | 1015, 1386 | Mastery switch and selected configurations |
 | 1221, 1098, 1099, 1325 | Relation (−1 hostile), actor type, template, run speed percent |
+| 88, 42, 323, 974 | Difficulty, faction, sight of an enemy, may walk |
+| 232, 1321 | Flying, state of movement (3 in the air). Both are needed for the moves of flying and for the boost |
+| 963, 1014, 1020, 1022, 1023, 1024 | Switches for dungeon search, collections, materials, crafting, star map and companions. The client locks a window while its switch is 0 |

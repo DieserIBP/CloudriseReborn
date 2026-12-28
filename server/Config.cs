@@ -58,6 +58,23 @@ sealed record Config
         public double Health { get; init; } = 1; // factor
         public bool World { get; init; } = true; // whether there are bosses in the open world
         public int ReturnMinutes { get; init; } = 30; // only those come back by themselves
+        public string Music { get; init; } = ""; // for the fights whose file names none, such as "event:/bgm/2_2/bgm_temp_swhx_judabosszhandou". Without it the music of the area plays
+    }
+
+    public EnemyRules Enemies { get; init; } = new();
+
+    /// <summary>Whether skills, buffs and passives follow the programs of the client, see Fight.Stage.cs. Without that they only do what its tables say.</summary>
+    public bool SkillPrograms { get; init; }
+
+    /// <summary>The way a map changed before 27 December 2026: the client loses its own character and gets a new one. A way back in case the new one (<see cref="World.NextScene"/>) causes trouble.</summary>
+    public bool RebuildFigure { get; init; }
+
+    /// <summary>Whether ordinary enemies attack those who come near, how far they see compared with the usual, and whether they walk about.</summary>
+    public sealed record EnemyRules
+    {
+        public bool Attack { get; init; } = true;
+        public double Sight { get; init; } = 1;
+        public bool Stroll { get; init; } = true;
     }
 
     /// <summary>The copies of the dungeons. Our own rules, except that the client names the group sizes that fullGroups asks for.</summary>
@@ -186,7 +203,9 @@ sealed record Config
             "crafting needs gatherSeconds 0 to 60, gatherAmount 1 to 99, regrowSeconds 0 to 86400, rarePercent 0 to 100 and nodesPerKind 1 to 6");
         Need(Housing is { FirstPrice: >= 0 and <= 1_000_000_000, NextPrice: >= 0 and <= 1_000_000_000 }, "housing needs firstPrice and nextPrice between 0 and 1000000000");
         Need(Dungeons is { KeepMinutes: >= 1 and <= 1440, LeaveSeconds: >= 0 and <= 3600, MostCopies: >= 1 and <= 5000, Groups: >= 0 and <= 6, GroupSize: >= 1 and <= 5, FinderPlayers: >= 0 and <= 20 }, "dungeons needs keepMinutes 1 to 1440, leaveSeconds 0 to 3600, mostCopies 1 to 5000, groups 0 to 6, groupSize 1 to 5 and finderPlayers 0 to 20");
+        Need(Enemies is { Sight: >= 0.1 and <= 5 }, "enemies needs sight 0.1 to 5");
         Need(Bosses is { Health: >= 0.01 and <= 100, ReturnMinutes: >= 1 and <= 1440 }, "bosses needs health 0.01 to 100 and returnMinutes 1 to 1440");
+        Need(Bosses.Music == "" || Choreography.IsMusic(Bosses.Music), "the music of the bosses is the name of a sound, such as event:/bgm/...");
         return this;
     }
 

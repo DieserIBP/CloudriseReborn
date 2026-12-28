@@ -37,6 +37,23 @@ static partial class SelfTest
         var hit = World.HitMessage(1, 2, 0, 3, 4, absorbed: [(1011098, 8, 300)]);
         Expect(hit.Length == 20 && hit[14] is LuaTable { Array: [1011098, 8L, 300.0] }, "der Client erfährt, was Schilde halten (348)");
 
+        // Fire or ice for class 3: the choice says which skill stands in the place
+        var element = Combat.ChoicesOf(3).First(o => o.Options.Any(p => p.Skill.Id == 1040043));
+        LuaTable Element(int passive) => Combat.Variants(3, new LuaTable().Set((long)Combat.Chosen, Combat.Choices(null, 1, 1, element.Id, Array.FindIndex(element.Options, p => p.Skill.Id == passive) + 1)));
+        Expect(Element(1040043)[1043101L] is 1L && Element(1040042)[1043101L] is 2L && Element(1040042)[1043105L] is 2L && Combat.Variants(3, null)[1043101L] is null, "die Auswahl bestimmt Feuer oder Eis");
+
+        // Levels of skills: 1 grows by level or quest and brings 5, passive 2 waits for level 2 of skill 1, 3 has no levels
+        Combat.Skill Sk(int id, bool passive = false, bool extra = false) => new(id, passive, id, 1, 0, extra);
+        static Combat.Step Lv(int level, int quest = 0, int[]? before = null, params Combat.Skill[] adds) => new(level, quest, before, 0, 0, [], adds);
+        var ups = new Dictionary<(int, bool), Combat.Upgrade> { [(1, false)] = new(1, [Lv(37), Lv(45, 900), Lv(60, 0, null, Sk(5, false, true))]), [(2, true)] = new(0, [Lv(37), Lv(37, 0, [1, 1, 2])]), [(5, false)] = new(0, [Lv(0), Lv(0), Lv(0), Lv(0)]) };
+        int[] Grow(int level, bool free = false, params int[] done)
+        {
+            var l = Combat.LevelsOf([Sk(1), Sk(2, true), Sk(3)], (id, passive) => ups.GetValueOrDefault((id, passive)), new(level, free, done.ToHashSet()));
+            return [l[(1, false)], l[(2, true)], l[(3, false)], l.GetValueOrDefault((5, false))];
+        }
+        Expect(Grow(37).SequenceEqual([1, 1, 1, 0]) && Grow(45).SequenceEqual([2, 2, 1, 0]) && Grow(109).SequenceEqual([3, 2, 1, 3]), "Fähigkeiten steigen mit der Stufe der Figur und bringen andere mit");
+        Expect(Grow(37, false, 900).SequenceEqual([2, 2, 1, 0]) && Grow(37, true).SequenceEqual([2, 2, 1, 0]) && Grow(37, false, 901).SequenceEqual([1, 1, 1, 0]), "oder mit einer Quest, auch mit !unlock");
+
         // 1010047: three skills 48 % stronger, one effect 0.1 more
         var perks = new Perks([1010047]);
         var plain = new Combat.Hit(840389, 0, 1, 0, 0, 1, 1);
@@ -155,9 +172,26 @@ static partial class SelfTest
         Expect(entered.AsSpan().IndexOf(expected.ToArray()) >= 0, "Talente bleiben beim erneuten Anmelden (494)");
         var all = (LuaTable)(await Get(Talents.All))[2]!;
         Expect(all.Array.OfType<LuaTable>().Any(p => Equals(p["passive_skill_id"], 1020035L)) && !all.Array.OfType<LuaTable>().Any(p => Equals(p["passive_skill_id"], 1020036L)), "und wirken wieder (310)");
+
         c.WithTalents = false;
-        await Say("!level 1");
         await Say("!karte 3"); await Get(772); await c.Send(World.ClientEnter, new byte[21]); await Get(546);
+        // The client builds its bars when it hears of the other way of fighting: the passives of the old one have to be gone by then
+        async Task<bool> GoesBefore(int way)
+        {
+            await c.Send(0xFF, Pickle.Pack(Combat.ChangeMastery, way));
+            bool gone = false;
+            while (true)
+            {
+                var f = await c.Next();
+                gone |= c.LastType == World.ScriptFrame && Pickle.Unpack(f) is [72L, _, 1020035L];
+                if (c.LastType == World.SyncUpdate && f.AsSpan().SequenceEqual(World.Fights(pid, way - 1))) return gone;
+            }
+        }
+        await Task.Delay(9000); // not during a fight
+        Expect(await GoesBefore(2), "beim Wechsel der Kampfart geht das alte Talent zuerst (72 vor Eigenschaft 7)");
+        async Task<bool> Back() { while (true) if (await Get(Talents.Add) is [_, _, 1020035L, 1L]) return true; } // among those that come with its skills
+        Expect(!await GoesBefore(1) && await Back(), "und kommt mit der alten Kampfart zurück");
+        await Say("!level 1");
         await Say("!buff 1034052"); // the steps with a second player look for it, entering again has ended the first one
         await Get(Buffs.Begin);
         await Task.Delay(200);

@@ -25,11 +25,13 @@ static class Dungeons
     {
         public float[][][] Packs { get; init; } = [];
     }
-    public sealed record Dungeon(string Name, SortedDictionary<int, Mode> Modes, Stand? Door, float[] Exit, Stop[] Stops, Dictionary<string, JsonElement>[] Ordinary);
+    public sealed record Dungeon(string Name, SortedDictionary<int, Mode> Modes, Stand? Door, float[] Exit, Stop[] Stops, Dictionary<string, JsonElement>[] Ordinary, bool Raid = false);
     public sealed record File(SortedDictionary<int, Dungeon> Dungeons, Dictionary<string, JsonElement> Gate, Dictionary<string, JsonElement> Exit);
 
     static readonly File Data = Content.Load<File>("dungeons.json");
     public static IReadOnlyDictionary<int, Dungeon> All => Data.Dungeons;
+    /// <summary>One of the large ones for several groups.</summary>
+    public static bool IsRaid(int map) => All.TryGetValue(map, out var d) && d.Raid;
 
     static readonly Dictionary<long, Queue> Queues = All.SelectMany(d => d.Value.Modes.Where(m => m.Value.Search is not null)
         .Select(m => new Queue(m.Value.Search!.Id, d.Key, m.Key, m.Value.Level, m.Value.Search.Players, m.Value.Search.Patience))).ToDictionary(q => (long)q.Id);
@@ -85,11 +87,11 @@ static class Dungeons
             yield return new(b.Tid, Interlocked.Increment(ref _nextUid), b.Place[0], b.Place[1], b.Place[2], b.Place[3], b.Template, level)
                 { Boss = true, Size = BossHealth * group * Config.Now.Bosses.Health, Power = group > 1 ? 1.5 : 1, Mode = difficulty };
         foreach (var n in Quests.Enemies.GetValueOrDefault(map, []))
-            if (bosses.All(b => b.Tid != n.Tid)) yield return n with { Uid = Interlocked.Increment(ref _nextUid) };
+            if (bosses.All(b => b.Tid != n.Tid)) yield return n with { Uid = Interlocked.Increment(ref _nextUid), Mode = difficulty };
         int kind = 0;
         foreach (var stop in d.Stops.Where(s => s.Bosses.Any(bosses.Contains)))
             foreach (var pack in stop.Packs.Take(packs))
                 foreach (var spot in pack.Take(members))
-                    yield return At(Interlocked.Increment(ref _nextUid), spot, d.Ordinary[kind++ % d.Ordinary.Length]) with { Level = level };
+                    yield return At(Interlocked.Increment(ref _nextUid), spot, d.Ordinary[kind++ % d.Ordinary.Length]) with { Level = level, Mode = difficulty };
     }
 }

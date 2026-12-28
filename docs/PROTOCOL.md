@@ -4,10 +4,14 @@
 
 Numbers overlap across directions, frames, properties and script messages. Read the initiator first. Arrows pair requests with responses. These are engineering interpretations, including research leads. Only recorded client outcomes count as verification. See the matching Game partial for current validation and exact argument handling.
 
+- [Astral Essence](04-Protocol/Astral.md)
 - [Auction](04-Protocol/Auction.md)
+- [Bosses](04-Protocol/Bosses.md)
 - [Combat](04-Protocol/Combat.md)
+- [Companions](04-Protocol/Companions.md)
 - [Cooking](04-Protocol/Cooking.md)
 - [Crafting](04-Protocol/Crafting.md)
+- [Duels](04-Protocol/Duels.md)
 - [Equipment](04-Protocol/Equipment.md)
 - [Finder](04-Protocol/Finder.md)
 - [Friends](04-Protocol/Friends.md)
@@ -20,8 +24,10 @@ Numbers overlap across directions, frames, properties and script messages. Read 
 - [Mounts](04-Protocol/Mounts.md)
 - [Parties](04-Protocol/Parties.md)
 - [Preferences](04-Protocol/Preferences.md)
+- [Programs](04-Protocol/Programs.md)
 - [Quests](04-Protocol/Quests.md)
 - [Shop](04-Protocol/Shop.md)
+- [Terrain files](04-Protocol/Terrain.md)
 - [Trading](04-Protocol/Trading.md)
 - [Vendors](04-Protocol/Vendors.md)
 - [Windows](04-Protocol/Windows.md)

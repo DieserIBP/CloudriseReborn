@@ -20,6 +20,13 @@ static class World
     const int MostFace = 0x4000;
     const long PropertiesVersion = 4706187382722034291; // the client compares this constant
 
+    /// <summary>
+    /// The player goes from one map to another, sent before <see cref="LoadSceneMessage"/>: whether the server has loaded it, the map, the position. The client
+    /// locks its own actor, sets it down there and takes all others away (client/scene_manager, system/UIMain).
+    /// </summary>
+    public const int SwitchScene = 92;
+    public static object?[] NextScene(Place at) => [true, at.Map, new LuaTable(at.X, at.Y, at.Z, at.Face)];
+
     public static object?[] LoadScene(long pid, Place at) =>
     [
         pid,
@@ -30,14 +37,14 @@ static class World
     ];
 
     // Other players can come into view while the owner is changing items. They must never iterate the live bag.
-    public sealed record Outfit(int Level, LuaTable Worn, Stats Stats, bool Head = false)
+    public sealed record Outfit(int Level, LuaTable Worn, Stats Stats, bool Head = false, LuaTable? Gear = null)
     {
         /// <summary>Clothes from the shop stand next to the equipment in the same table, from slot 24 on. Where there are some the client shows them instead.</summary>
         public static Outfit From(Bag bag, Mall.State? mall = null)
         {
             var worn = bag.Shown();
             foreach (var (slot, id) in mall?.Worn ?? []) worn.Set((long)slot, id);
-            return new(bag.Level, worn, bag.Stats(), worn[25L] is not null);
+            return new(bag.Level, worn, bag.Stats(), worn[25L] is not null, bag.Gear());
         }
 
         /// <summary>The equipment on the head stays hidden, hair from the shop does not.</summary>
@@ -61,7 +68,7 @@ static class World
     }
 
     /// <summary>Id, actor type 1 (player), 255, a number that is 0 here, then the property block.</summary>
-    public static byte[] Enter(long pid, LuaTable actor, Place at, Outfit outfit, Bag? bag = null, Resources? resources = null, long team = 0, Mounts.State? mounts = null, Guilds.Badge? guild = null)
+    public static byte[] Enter(long pid, LuaTable actor, Place at, Outfit outfit, Bag? bag = null, Resources? resources = null, long team = 0, Mounts.State? mounts = null, Guilds.Badge? guild = null, Combat.Growth? growth = null)
     {
         long Int(string key, long fallback) => actor[key] is long n ? n : fallback;
         long skeleton = Int("prop_base_skeleton", 1);
@@ -80,7 +87,7 @@ static class World
         p.Add(215, actor["prop_sys_avatar_feature_face"] is string { Length: <= MostFace } face && face.All(ch => char.IsAsciiDigit(ch) || "v:;,.-|".Contains(ch)) ? face : "");
         int vocation = (int)Int("prop_base_vocation", 0);
         bool self = bag is not null;
-        p.Add(9, outfit.Level); p.Add(10, 1); p.Add(11, 1);   // starting levels from vocation_templ
+        p.Add(9, outfit.Level); p.Add(10, self ? Astral.Ranks.Renown : 1); p.Add(11, self ? Astral.Ranks.Record : 1); // the ranks in dungeons and duels start at 1 (vocation_templ)
         if (bag != null) p.Add(353, bag.Exp);
         p.Add(222, outfit.Worn);                          // prop_sys_equips
         if (bag != null)
@@ -93,19 +100,18 @@ static class World
         for (int show = 110; show <= 113; show++) { p.Add(show, true); p.Add(show + 19, true); } // chest, wrist, boot, weapon
         if (self) p.Add(468, Travel.Unlocked());           // travel points the map lets the player click
         var preferences = actor[IStorage.PreferenceKey] as LuaTable;
-        p.Add(490, Combat.Learned(vocation, false, preferences)); // prop_combat_skills: {[skill]=level}
-        p.Add(493, Combat.Learned(vocation, true, preferences));  // the passive ones
+        p.Add(Combat.Variant, Combat.Variants(vocation, preferences, growth));
+        p.Add(490, Combat.Learned(vocation, false, preferences, growth)); // prop_combat_skills: {[skill]=level}
+        p.Add(493, Combat.Learned(vocation, true, preferences, growth));  // the passive ones
         if (self)
         {
             p.Add(PlayerPreferences.Bars, PlayerPreferences.BarLayout(preferences, vocation));
             if (preferences is not null)
                 foreach (var (key, value) in preferences.Hash)
-                    if (key is long id and (PlayerPreferences.Game or PlayerPreferences.Chat or PlayerPreferences.ItemShortcuts
-                        or PlayerPreferences.HudSelected or PlayerPreferences.HudFirst or PlayerPreferences.HudSecond) && value is not null)
-                        PlayerPreferences.Write(p, (int)id, value);
+                    if (key is long id && PlayerPreferences.IsKept(id) && value is not null) PlayerPreferences.Write(p, (int)id, value);
             p.Add(PlayerPreferences.MouseSkills, PlayerPreferences.MouseLayout(preferences, vocation));
             p.Add(Combat.GlyphPages, Combat.Pages(vocation, preferences));
-            p.Add(496, Combat.ConfigNames());              // prop_combat_config_name
+            p.Add(PlayerPreferences.ConfigurationNames, preferences?[(long)PlayerPreferences.ConfigurationNames] as LuaTable ?? Combat.ConfigNames()); // prop_combat_config_name
             p.Add(427, new LuaTable().Set("maxCount", 0).Set("currentIndex", 1)); // prop_sys_feature_face_list
             p.Add(428, new LuaTable().Set("maxCount", 0).Set("currentIndex", 1)); // prop_sys_feature_list
         }
@@ -126,15 +132,20 @@ static class World
         // prop_switch_jump, _dodge, _double_jump, _triple_jump, _fast_run (sprint),
         // _fast_run_water, _sit and _fall_down (slow fall, skill 1000060): the client refuses a movement skill while its switch is not above 0.
         // Last in the block: if the client refused one of them, nothing else would be lost.
+        p.Add(MayWalk, 1);
         if (self) foreach (int move in (int[])[975, 976, 977, 978, 979, 980, 981, 982]) p.Add(move, 1);
         if (self && Config.Now.Auction.Enabled) { p.Add(1017, 1); p.Add(1018, 1); } // prop_switch_auction_sell and _buy
         if (self) p.Add(1022, 1); // FurnitureCraft and Life/Craft both check this before sending a request
         if (self) p.Add(227, Areas.At(at.Map, at.X, at.Y));  // which part of the map the minimap shows
         if (self) p.Add(Combat.Chosen, Combat.Choices(preferences?[(long)Combat.Chosen] as LuaTable)); // prop_combat_skill_choice
+        // prop_sys_scene_markinfo and prop_sys_markinfos, the bosses this player has already beaten here: none. The client looks into the first one
+        // for every boss it shows a bar for (GetKillRewardType) and has no list of its own: without it the bars of bosses and targets stand still.
+        if (self) { p.Add(458, new LuaTable()); p.Add(459, new LuaTable()); }
         for (int show = 114; show <= 125; show++) { p.Add(show, true); p.Add(show + 19, true); } // pendants, cloak, robe, footprint
         p.Add(145, true);                                  // prop_sys_show_exterior
         // prop_sys_security_lock_status: known, and no lock is set. Without it the shop asks for a verification that does not exist here.
         if (self) p.Add(377, 2147483648.0);
+        if (self) { p.Add(Rescues, MostRescues); p.Add(248, MostRescues); }
         if (mounts is not null)
         {
             p.Add(984, mounts.MayFly ? 1 : 0);             // prop_switch_fly
@@ -150,9 +161,35 @@ static class World
             p.Add(Combat.GlyphPoints, Combat.MostGlyphPoints);
             p.Add(Combat.MayChangeMastery, Combat.HasMastery(vocation, 2) ? 1 : 0);
         }
+        // The companion: how it looks and that it may be seen
+        p.Add(Pets.Shows, Pets.Table(Pets.Shown(preferences)));
+        p.Add(Pets.Visible, true);
+        if (self)
+        {
+            AddAstral(p, vocation, growth?.Level ?? outfit.Level, preferences);
+            // prop_switch_dungeon_match, _transform (the button of the bag that makes materials), _produce (crafting), _paragon (the star map) and _pet:
+            // the client hides what belongs to them or refuses it while they are not above 0.
+            foreach (int window in (int[])[963, 1020, 1022, Astral.Switch, Pets.Switch]) p.Add(window, 1);
+        }
 
         return Frame(pid, 1, 0, p);
     }
+
+    /// <summary>The reputations of the player (modules/repute/repute_main). Only from these the client knows who is hostile: without them every NPC is neutral,
+    /// and a skill that needs a target finds none.</summary>
+    public const int Reputations = 658;
+    static readonly int[] HostileFactions = [15, 16]; // nearly all enemies have one of these
+    const int NeutralFaction = 12;                    // nearly all others, but some enemies too
+
+    /// <summary>The faction (prop_npc_org) an NPC is shown with, so that it fits to whether one can fight it here.</summary>
+    static int Faction(int own, bool enemy) => HostileFactions.Contains(own) == enemy ? own : enemy ? HostileFactions[0] : NeutralFaction;
+
+    /// <summary>versus_val -1 is hostile. The client looks for the level of repute_val in its table and fails below the first one, so this is more than any level needs.</summary>
+    public static LuaTable Factions() => new([.. HostileFactions.Select(id => (object?)new LuaTable()
+        .Set("orgid", (long)id).Set("repute_val", 1_000_000_000L).Set("versus_val", -1L).Set("show", false).Set("unlock", false))]);
+
+    /// <summary>prop_switch_move. As long as it is 0 the client takes over where somebody is, but does not let him walk (140211250). The same is true while he is stunned, held or uses a skill (1379).</summary>
+    const int MayWalk = 974;
 
     /// <summary>An NPC: same frame as for the player, with actor type 2 and the template id as last number.</summary>
     public static byte[] EnterNpc(Quests.Npc n, double? enemyHealth = null)
@@ -162,30 +199,46 @@ static class World
         if (n.Text("prop_base_model_id") is var model && model != "nil") p.Add(2, model);
         p.AddVector(16, n.X, n.Y, n.Z, n.Face);
         p.Add(38, n.Int("prop_npc_race"));
-        p.Add(42, n.Int("prop_npc_org"));
         bool enemy = enemyHealth is not null;
-        if (enemy) { p.Add(67, true); p.Add(1221, -1); }   // health bar, prop_sys_relation: hostile
+        p.Add(42, Faction(n.Int("prop_npc_org"), enemy));
+        if (enemy) p.Add(323, Combat.SightOf(n));          // prop_ai_alert_range, for the colour of the name
+        if (enemy) { p.Add(67, true); p.Add(1221, -1); }   // health bar, prop_sys_relation: hostile. The client works it out again from the faction, see Factions
         p.Add(51, !enemy);                                  // prop_npc_interactable, also for the quest objects
         p.Add(58, true); p.Add(59, true);                  // selectable, hover
         p.Add(68, true);                                   // name visible
+        p.Add(MayWalk, 1);
+        p.Add(1325, 80);                                   // prop_move_speed, see Pace
         p.Add(9, n.Level);
         p.Add(304, enemyHealth is null ? 10000 : (long)(Stats.EnemyHealth(n.Level) * n.Size)); p.Add(300, enemyHealth ?? 1.0);
         p.Add(1099, n.Tid);                                // prop_base_templ_id
         // Name and title last: if the client refused this notation, only the texts would be missing.
         p.Add(1, new LText(n.Text("prop_base_name")));
         if (n.Text("prop_npc_title") is { Length: > 0 } title) p.Add(45, new LText(title));
-        return Frame(n.Uid, 2, n.Tid, p);
+        return Frame(n.Uid, 2, n.Tid, p, n.Mode);
     }
 
     /// <summary>A skill as the client reports it (CTS_PROTOCOL_MOVE_COMBAT, read from its encoder at 140175140).</summary>
     public sealed record Cast(int Skill, long Target, byte[] Body)
     {
+        /// <summary>When it began, by the clock of the client that uses it.</summary>
+        public long Time { get; init; }
         public const int Most = 2048; // all others on the map get a copy
         // The skill begins at byte 165, in the message of a dodge (218 bytes) at byte 150. Read at the other place it is a senseless number.
-        public static Cast? From(byte[] f) => At(f, 165) is { Plausible: true } usual ? usual : At(f, 150) is { Plausible: true } dodge ? dodge : At(f, 165);
+        public static Cast? From(byte[] f) => (At(f, 165) is { Plausible: true } usual ? usual : At(f, 150) is { Plausible: true } dodge ? dodge : At(f, 165)) is { } cast
+            ? cast with { Time = BinaryPrimitives.ReadInt64LittleEndian(f) is > 0 and < 1L << 50 and var time ? time : 0 } : null;
         static Cast? At(byte[] f, int header) => f.Length < header + 13 ? null
             : new(BinaryPrimitives.ReadInt32LittleEndian(f.AsSpan(header)), BinaryPrimitives.ReadInt64LittleEndian(f.AsSpan(header + 4)), f[header..]);
         bool Plausible => Skill is > 0 and < 10_000_000 && Body[12] <= 1;
+
+        /// <summary>Where the skill is aimed at, and what the client gives its program along. Null if the message is not in order.</summary>
+        public (double X, double Y, double Z, LuaTable? With)? Aim()
+        {
+            if (Checked() is not { } body) return null;
+            int at = body[12] == 1 ? 29 : 13;
+            double Of(int i) => BinaryPrimitives.ReadSingleLittleEndian(body.AsSpan(at + i * 4));
+            int length = BinaryPrimitives.ReadUInt16LittleEndian(body.AsSpan(at + 18));
+            return (Of(0), Of(1), Of(2), length > 0 ? Pickle.Unpack(body[(at + 20)..(at + 20 + length)]).OfType<LuaTable>().FirstOrDefault() : null);
+        }
 
         /// <summary>
         /// What the others may get: skill, target, switch (then four floats), aim and direction, u16, u16 length and a table, two floats, i64.
@@ -293,11 +346,32 @@ static class World
     public static byte[] Worn(long id, Outfit outfit, bool self) { var p = new Props(); p.Add(222, outfit.Worn); p.Add(9, outfit.Level); outfit.AddHead(p); outfit.Stats.Add(p, self); return Update(id, p); }
     public static byte[] Experience(long id, Bag bag) { var p = new Props(); p.Add(353, bag.Exp); return Update(id, p); }
     public static byte[] SetNames(long id, Bag bag) { var p = new Props(); p.Add(416, bag.SetNames()); return Update(id, p); }
+    /// <summary>
+    /// prop_combat_lb_point and _max: how often a healer may still raise somebody. The skill can cost one, then the client refuses it without any, and it counts by itself.
+    /// The original gave a raid a few for each boss. Here they never run out, the time the skill takes has to do.
+    /// </summary>
+    public const int Rescues = 247, MostRescues = 3;
+    /// <summary>prop_sys_bgm_combat_bgm of the own character: the music of a fight, over that of the area. Empty stops it.</summary>
+    public static byte[] Music(long id, string name) { var p = new Props(); p.Add(455, name); return Update(id, p); }
+    /// <summary>An item in a line of the chat. The client shows its name and, after a click, its hint.</summary>
+    public static string ItemLink(int tid) => $" [link type=\"item\" pid=\"0\" tid=\"{tid}\"] ";
+    public static byte[] AllRescues(long id) { var p = new Props(); p.Add(Rescues, MostRescues); return Update(id, p); }
     public static byte[] Preference(long id, int property, object value) { var p = new Props(); PlayerPreferences.Write(p, property, value); return Update(id, p); }
     /// <summary>What the player has learned, after a choice in the skill book. The client takes a choice as done when 494 has it, so that comes last.</summary>
-    public static byte[] Learned(long id, int vocation, LuaTable? preferences) { var p = new Props(); p.Add(490, Combat.Learned(vocation, false, preferences)); p.Add(493, Combat.Learned(vocation, true, preferences)); p.Add(Combat.Chosen, Combat.Choices(preferences?[(long)Combat.Chosen] as LuaTable)); return Update(id, p); }
+    public static byte[] Learned(long id, int vocation, LuaTable? preferences, Combat.Growth? growth = null) { var p = new Props(); p.Add(Combat.Variant, Combat.Variants(vocation, preferences, growth)); p.Add(490, Combat.Learned(vocation, false, preferences, growth)); p.Add(493, Combat.Learned(vocation, true, preferences, growth)); p.Add(Combat.Chosen, Combat.Choices(preferences?[(long)Combat.Chosen] as LuaTable)); return Update(id, p); }
+    /// <summary>How the companion of a player looks.</summary>
+    public static byte[] PetLook(long id, int[] looks) { var p = new Props(); p.Add(Pets.Shows, Pets.Table(looks)); return Update(id, p); }
+    /// <summary>The Astral Points in all, those in use, and the level of the Astral Essence, one for each point from a boss.</summary>
+    public static byte[] AstralPoints(long id, int vocation, int level, LuaTable? preferences) { var p = new Props(); AddAstral(p, vocation, level, preferences); return Update(id, p); }
+    static void AddAstral(Props p, int vocation, int level, LuaTable? preferences)
+    {
+        long bosses = Astral.BossPoints(preferences);
+        p.Add(Astral.Total, (long)Astral.PointsOf(preferences, level)); p.Add(Astral.Used, (long)Astral.SpentNow(vocation, preferences)); p.Add(Astral.Level, bosses);
+    }
     /// <summary>The glyphs, see <see cref="Combat.Pages"/>.</summary>
     public static byte[] Glyphs(long id, int vocation, LuaTable? preferences) { var p = new Props(); p.Add(Combat.GlyphPages, Combat.Pages(vocation, preferences)); return Update(id, p); }
+    /// <summary>The action bars and the mouse skills.</summary>
+    public static byte[] Bars(long id, int vocation, LuaTable? preferences) { var p = new Props(); p.Add(PlayerPreferences.Bars, PlayerPreferences.BarLayout(preferences, vocation)); p.Add(PlayerPreferences.MouseSkills, PlayerPreferences.MouseLayout(preferences, vocation)); return Update(id, p); }
     /// <summary>The way of fighting, 0 or 1.</summary>
     public static byte[] Fights(long id, long mastery) { var p = new Props(); p.Add(Combat.Mastery, mastery); return Update(id, p); }
     public static byte[] Purse(long id, long money) { var p = new Props(); p.Add(369, money); return Update(id, p); }
@@ -308,6 +382,8 @@ static class World
 
     /// <summary>Whom an actor has chosen (prop_sys_target_select), 0 for nobody. The client shows the target of the target with it, and players look at theirs.</summary>
     public static byte[] Aim(long id, long target) { var p = new Props(); p.Add(185, target); return Update(id, p); }
+    /// <summary>prop_sys_target_duel: with whom somebody duels, 0 for nobody.</summary>
+    public static byte[] Duels(long id, long with) { var p = new Props(); p.Add(188, with); return Update(id, p); }
 
     /// <summary>The group of a player, 0 for none.</summary>
     public static byte[] Team(long id, long team) { var p = new Props(); p.Add(102, team); return Update(id, p); }
@@ -317,7 +393,10 @@ static class World
 
     public static byte[] Resource(long id, Resources r) { var p = new Props(); r.Add(p); return Update(id, p); }
 
-    /// <summary>How fast a player runs, 1 is normal.</summary>
+    /// <summary>Which of several skills stands in a place, see <see cref="Combat.Variants"/>.</summary>
+    public static byte[] Variants(long id, LuaTable places) { var p = new Props(); p.Add(Combat.Variant, places); return Update(id, p); }
+
+    /// <summary>How fast somebody runs, 1 is normal. The client also takes the speed of the moves from it, an NPC without it slides. Below 0.6 it walks.</summary>
     public static byte[] Pace(long id, double speed) { var p = new Props(); p.Add(1325, (long)Math.Round(speed * 100)); return Update(id, p); } // prop_move_speed
 
     /// <summary>Whether the player may fly at all: prop_switch_fly.</summary>
@@ -339,6 +418,8 @@ static class World
     /// the space bar means rising or a jump, and takes the second one as it comes from the server.
     /// </summary>
     public static byte[] Wings(long id, bool on) { var p = new Props(); p.Add(234, on ? 1L : 0); p.Add(1330, on ? 0L : 20); return Update(id, p); }
+    /// <summary>Whether somebody flies at the moment (prop_move_fly_state). The client's moves for flying begin with it.</summary>
+    public static byte[] Soars(long id, bool on) { var p = new Props(); p.Add(232, on ? 1L : 0); return Update(id, p); }
     public static byte[] GlideGravity(long id, bool on) { var p = new Props(); p.Add(1330, on ? 1L : 20); return Update(id, p); }
     /// <summary>What a boost in the air uses up: prop_num_result_sp_max and prop_num_cur_sp.</summary>
     public static byte[] Breath(long id, double left) { var p = new Props(); p.Add(778, (long)Fight.MaxBreath); p.Add(772, (long)left); return Update(id, p); }
@@ -346,6 +427,82 @@ static class World
 
     /// <summary>Message 542 puts a player on a model, or down again. The last value (a model of its own) is not needed.</summary>
     public static object?[] Bind(long id, Mounts.Mount? m, bool starting) => [542, id, m?.Bind ?? 0, m?.Action ?? 0, starting, null];
+
+    /// <summary>
+    /// A boss with another body, such as the animal it rides: model, right weapon, and the set of moves for standing and running (monster_action), once for
+    /// peace and once for the fight. The original did the same (SetNewModel, SetActionStateTID and SetCombatActionStateTID in combat/buff/4210046).
+    /// </summary>
+    public static byte[] Body(long id, string model, string weapon, int moves) { var p = new Props(); p.Add(2, model); p.Add(72, weapon); p.Add(224, (long)moves); return Update(id, p); }
+
+    /// <summary>Another set of moves (prop_sys_action, a row of monster_action) for somebody who keeps his body, 0 for his own ones.</summary>
+    public static byte[] Stance(long id, int moves) { var p = new Props(); p.Add(224, (long)moves); return Update(id, p); }
+
+    /// <summary>The one on the back of a boss. It is only seen: it cannot be chosen and has no name.</summary>
+    public static byte[] EnterRider(Quests.Npc n, string model, int moves) => EnterThing(n, model, moves);
+
+    /// <summary>Something that only stands there, without a name and nothing to click.</summary>
+    public static byte[] EnterThing(Quests.Npc n, string model, int? moves = null)
+    {
+        var p = new Props();
+        p.Add(1098, 2); p.Add(2, model);
+        p.AddVector(16, n.X, n.Y, n.Z, n.Face);
+        p.Add(19, 0);                                      // prop_base_invisible
+        p.Add(42, NeutralFaction);
+        p.Add(51, false); p.Add(58, false); p.Add(59, false); p.Add(68, false);
+        p.Add(9, n.Level); p.Add(304, 10000); p.Add(300, 1.0); p.Add(1099, n.Tid);
+        if (moves is { } way) p.Add(224, (long)way);
+        p.Add(MayWalk, 1);
+        return Frame(n.Uid, 2, n.Tid, p, n.Mode);
+    }
+
+    /// <summary>
+    /// Something a skill has put on the ground, a "dummy" in the client's tables: actor type 4 with the number of its row (252) and its master (28). The client runs the
+    /// program of that row and draws it that way (module/dummy.lua, client_dummy), so there is nothing to see of one that has no program for the client.
+    /// </summary>
+    public static byte[] EnterDummy(long id, int tid, Place at, long master, long target, double radius, bool floats, string model)
+    {
+        var p = new Props();
+        p.Add(1098, 4);
+        if (model != "") p.Add(2, model);
+        p.AddVector(16, (float)at.X, (float)at.Y, (float)at.Z, (float)at.Face);
+        p.Add(19, 0);
+        p.Add(28, master);
+        p.Add(252, tid);
+        if (target != 0) p.Add(448, target);
+        p.Add(218, radius);
+        if (floats) p.Add(1334, true);                     // prop_move_gravity_ignore
+        p.Add(MayWalk, 1);
+        p.Add(1099, tid);
+        return Frame(id, 4, tid, p);
+    }
+
+    /// <summary>Somebody a skill has called, like the cauldron of the bards. Model and name are in the client's own table.</summary>
+    public static byte[] EnterHelper(long id, int tid, Place at, long master, int level)
+    {
+        var p = new Props();
+        p.Add(1098, 2);
+        p.AddVector(16, (float)at.X, (float)at.Y, (float)at.Z, (float)at.Face);
+        p.Add(19, 0);
+        p.Add(28, master);
+        p.Add(42, NeutralFaction);
+        p.Add(51, true); p.Add(58, true); p.Add(59, true); p.Add(68, true);
+        p.Add(MayWalk, 1);
+        p.Add(9, level); p.Add(304, 10000); p.Add(300, 1.0); p.Add(1099, tid);
+        return Frame(id, 2, tid, p, 0);
+    }
+
+    /// <summary>Message 484 sets an actor onto another one: bind is a row of model_binds. Without a master it gets off. (modules/bind, OnActorBindInfoChanged)</summary>
+    public static object?[] Seat(long rider, long master, int bind) => [484, rider, master, bind, null, true];
+
+    /// <summary>What a boss says, channel 67: the line in the middle of the screen.</summary>
+    public static object?[] Speech(long id, string name, string text) => [ChatMessage, 67, $" [link type=\"npc\" pid=\"{id}\" text=\"{name}\"] ", text, null]; // share/link_creater, GetNpcLink
+
+    /// <summary>A large line in the middle of the screen: 59 yellow, 60 red, 61 green (addons/GameAlert, which takes the time out of the text and the rest as HTML).</summary>
+    public static object?[] Warning(string color, string text) =>
+        [ChatMessage, color switch { "yellow" => 59L, "green" => 61L, _ => 60L }, "", $"[duration 5000]<font size='34'>{text.Replace("<", "&lt;")}</font>", null];
+
+    /// <summary>An actor makes a sound everybody near it hears. The pairs are number and value: 6 how far it reaches in metres, 3 how loud.</summary>
+    public static object?[] Voice(long id, string sound) => [630, id, sound, 6, 65, 3, 1.0]; // combat/client/combat_system, PlayNewBeeSound
 
     /// <summary>The health of an actor from 0 to 1. At 0 it is dead.</summary>
     public static byte[] Health(long id, double part, bool fighting)
@@ -372,20 +529,27 @@ static class World
     /// time and direction of a heavy hit, what shields took (buff, who gave it, how much, one after the other), three unknown, the effect, one unknown.
     /// The four must be real booleans: for the client a 0 means "yes", and it shows no damage. A negative damage is a heal.
     /// </summary>
-    public static object?[] HitMessage(long from, long to, double damage, int source, int effect, bool critical = false, bool buff = false, (int Tid, long From, double Amount)[]? absorbed = null) =>
+    public static object?[] HitMessage(long from, long to, double damage, int source, int effect, bool critical = false, bool buff = false, (int Tid, long From, double Amount)[]? absorbed = null, double dent = 0) =>
         [CombatResult, from, to, false, false, critical, false, -damage, buff ? 2 : 1, source, 0, 0, 0, 0,
-            absorbed is { Length: > 0 } ? new LuaTable([.. absorbed.SelectMany(a => new object?[] { a.Tid, a.From, a.Amount })]) : null, 0, 0, 0, effect, 0];
+            absorbed is { Length: > 0 } ? new LuaTable([.. absorbed.SelectMany(a => new object?[] { a.Tid, a.From, a.Amount })]) : null, dent > 0 ? -Math.Round(dent) : 0, 0, 0, effect, 0];
+
+    /// <summary>The golden shell of a boss: prop_combat_endure_max, _cur, and whether it is whole (_bar_state).</summary>
+    public static byte[] Shell(long id, double now, double most, bool whole) { var p = new Props(); p.Add(285, (long)Math.Round(most)); p.Add(284, Math.Round(now)); p.Add(282, whole); return Update(id, p); }
 
     /// <summary>What the shields of a player still take: prop_num_cur_shield.</summary>
     public static byte[] Shield(long id, double left) { var p = new Props(); p.Add(299, (long)Math.Ceiling(left)); return Update(id, p); }
 
-    static byte[] Frame(long id, byte type, int templateId, Props p)
+    /// <summary>
+    /// Difficulty: of the dungeon an NPC stands in, 0 in the open world, 255 for a player (prop_npc_difficulty, 88). From it the client takes how long a boss
+    /// announces a skill (see <see cref="Combat.SingAt"/>), whether it marks the ground, and the row of its table ai_data.
+    /// </summary>
+    static byte[] Frame(long id, byte type, int templateId, Props p, int difficulty = 255)
     {
         var blob = p.ToArray();
         var f = new byte[14 + blob.Length];
         BinaryPrimitives.WriteInt64LittleEndian(f, id);
         f[8] = type;
-        f[9] = 255;
+        f[9] = (byte)difficulty;
         BinaryPrimitives.WriteInt32LittleEndian(f.AsSpan(10), templateId);
         blob.CopyTo(f, 14);
         return f;
@@ -402,7 +566,8 @@ static class World
     /// Another actor walks to a position (STC_PROTOCOL_MOVE_POS, read from the client's decoder at 140173A50).
     /// `from` is where it is now, speed is in units per second.
     /// </summary>
-    public static byte[] MoveTo(long id, Place from, Place to, double speed)
+    /// <param name="ground">It walks on the ground and straight on, forward (switch 2, without it the client moves the actor but has no direction, 1322, to show a move for). Without it the client moves the actor through everything and takes it for one in the air, which has no moves for walking (140173155).</param>
+    public static byte[] MoveTo(long id, Place from, Place to, double speed, bool ground = false)
     {
         static short Yaw(double v) => (short)Math.Clamp(v, -360, 360);
         var f = new byte[75];
@@ -414,8 +579,9 @@ static class World
         BinaryPrimitives.WriteInt64LittleEndian(s[55..], Yaw(to.Face));
         BinaryPrimitives.WriteInt16LittleEndian(s[63..], (short)Math.Clamp(speed, 1, short.MaxValue));
         // i16 0, then u16 switches: 0x20 skips the "may move" check, no path finding
-        BinaryPrimitives.WriteUInt16LittleEndian(s[67..], 0x20);
-        // u8 0, path index -1 = none, u8 0
+        BinaryPrimitives.WriteUInt16LittleEndian(s[67..], (ushort)(!ground ? 0x20 : Math.Abs(to.X - from.X) + Math.Abs(to.Y - from.Y) < 1 ? 4 : 4 | 2));
+        // u8 way (1 always looks for a path, 2 never, 0 if something is in between), path index -1 = none, u8 0
+        s[69] = (byte)(ground ? 2 : 0);
         BinaryPrimitives.WriteInt32LittleEndian(s[70..], -1);
         return f;
     }

@@ -5,7 +5,29 @@ static class PlayerPreferences
 {
     public const int Game = 388, Chat = 389, ItemShortcuts = 422, MouseSkills = 426, Bars = 430, HudSelected = 460, HudFirst = 461, HudSecond = 462;
     public const int SaveGame = 274, SaveChat = 422, SaveHud = 462, SelectHud = 390, SaveItemShortcuts = 109, SetSlot = 334, SetSkill = 487, SlotChanged = 139;
+    /// <summary>The player's own keys: which of the two sets is in use, and the keys of both that differ from the usual ones.</summary>
+    public const int KeySet = 418, KeysFirst = 419, KeysSecond = 420, SaveKeys = 413, SelectKeys = 59;
+    /// <summary>By group of skills: whether holding the key goes on casting, and how the skill finds its target. By way of fighting and configuration: its name.</summary>
+    public const int Held = 431, Aimed = 432, ConfigurationNames = 496, HoldSkill = 535, AimSkill = 202, NameConfiguration = 498;
+    public const int LongestName = 40;
     public const int MaxBar = 23, MaxSlot = 12;
+
+    /// <summary>Settings the client gets back at every login just as it sent them.</summary>
+    public static bool IsKept(long property) => property is Game or Chat or ItemShortcuts or HudSelected or HudFirst or HudSecond or KeySet or KeysFirst or KeysSecond or Held or Aimed or Hints.Seen;
+
+    /// <summary>The name of one skill configuration.</summary>
+    public static LuaTable WithName(LuaTable? names, int mastery, int configuration, string name)
+    {
+        names ??= Combat.ConfigNames();
+        return AtSlot(names, mastery, AtSlot(names.Array.ElementAtOrDefault(mastery - 1) as LuaTable, configuration, name));
+    }
+
+    /// <summary>A choice for one group of skills. Groups that take each other's place share it, as in the client.</summary>
+    public static LuaTable WithGroup(LuaTable? choices, int group, long choice)
+    {
+        foreach (int one in Combat.Together(group)) choices = With(choices, (long)one, choice);
+        return choices!;
+    }
 
     public static LuaTable With(LuaTable? old, object key, object? value)
     {
@@ -19,7 +41,7 @@ static class PlayerPreferences
     }
 
     /// <summary>Game and chat settings vary by client version. Bound the structure and accept plain data only.</summary>
-    public static bool IsSettings(LuaTable table)
+    public static bool IsSettings(LuaTable table, int most = 16_384)
     {
         int left = 3000;
         bool Plain(object? value, int depth)
@@ -37,7 +59,7 @@ static class PlayerPreferences
             };
         }
         if (!Plain(table, 0)) return false;
-        try { Pickle.PackUpTo(16_384, table); return true; }
+        try { Pickle.PackUpTo(most, table); return true; }
         catch (InvalidDataException) { return false; }
     }
 

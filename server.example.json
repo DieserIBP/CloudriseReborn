@@ -110,12 +110,25 @@
         "finderPlayers": 0
     },
 
+    // Ordinary enemies. attack: they attack players who come near, except for those with a yellow name. sight: how far they notice them, 1 is as in the original, 0.1 to 5.
+    //   stroll: they walk about a little while nothing happens.
+    "enemies": {
+        "attack": true,
+        "sight": 1,
+        "stroll": true
+    },
+    // true: skills, buffs and passives follow the programs the game carries inside its exe, as on the original server. Still being tested, so it is off.
+    //   !scripts on does the same until the server stops.
+    "skillPrograms": false,
+    // Only if the game hangs when the map changes: true takes your own character away and builds it again, as before. Icons of skills may then stand still until the next login.
+    "rebuildFigure": false,
     // Bosses, rules of this server. health: a factor for all of them. world: bosses in the open world.
-    //   returnMinutes: how long those stay away after a defeat.
+    //   returnMinutes: how long those stay away after a defeat. music: for the fights whose file names none, such as "event:/bgm/2_2/bgm_temp_swhx_judabosszhandou". !music lists more.
     "bosses": {
         "health": 1,
         "world": true,
-        "returnMinutes": 30
+        "returnMinutes": 30,
+        "music": ""
     },
     // Homes. Silver for the first plot of an account, and for the next one after giving a plot back. The game shows these two prices
     // and refuses to buy with less, so lower ones only save silver.

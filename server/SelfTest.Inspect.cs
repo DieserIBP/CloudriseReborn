@@ -1,0 +1,48 @@
+namespace CloudriseReborn;
+
+static partial class SelfTest
+{
+    /// <summary>One player looks at another: the card, the equipment, the glyphs, the configuration, and an item in the chat.</summary>
+    static async Task Inspected(Peer a, long pidA, Peer b, Func<Peer, object?[], Task<(List<object?[]> Said, List<byte[]> Frames)>> send)
+    {
+        async Task<List<object?[]>> Do(Peer p, params object?[] m) => (await send(p, m)).Said;
+        static object?[]? The(List<object?[]> said, int id) => said.LastOrDefault(m => Equals(m[0], (long)id));
+        Expect(The(await Do(b, Game.AskCard, pidA), Game.TheirCard) is [_, LuaTable { Array: [LuaTable about, LuaTable, LuaTable, LuaTable { Array: [LuaTable layer] }] }]
+            && about["player_info"] is LuaTable person && person["name"] is "Sternig" && person["level"] is long and > 1 && layer["ID"] is 0L, "Ansehen: die Karte eines anderen Spielers (768)");
+        var worn = The(await Do(b, Game.AskGear, pidA), Game.TheirGear);
+        var gear = worn?.LastOrDefault() as LuaTable ?? new();
+        Expect(worn is [_, long whose, 1L, long and > 1, LuaTable { Hash.Count: > 0 }] && whose == pidA
+            && gear.Hash.All(g => g is { Key: long and >= 1 and <= 22, Value: LuaTable piece } && piece["tid"] is long tid && Items.IsEquip((int)tid) && piece["equip_prop"] is LuaTable), "Ansehen: seine Ausrüstung mit allen Werten (496)");
+        Expect(The(await Do(b, Game.AskGlyphs, pidA), Game.TheirGlyphs) is [_, long, LuaTable { Array.Count: 2 }] && The(await Do(b, Game.AskConfiguration, pidA), Game.TheirConfiguration) is [_, long, LuaTable { Array: [1L, 1L] }],
+            "Ansehen: seine Glyphen und seine Konfiguration (155, 534)");
+        foreach (int ask in new[] { Game.AskCard, Game.AskGear, Game.AskGlyphs, Game.AskConfiguration })
+            foreach (var bad in new object?[][] { [ask], [ask, "x"], [ask, 999_999], [ask, null] })
+                Expect((await Do(b, bad)).All(m => m[0] is not ((long)Game.TheirCard or (long)Game.TheirGear or (long)Game.TheirGlyphs or (long)Game.TheirConfiguration)), "Ansehen: wen es nicht gibt, den sieht man nicht");
+
+        // An item in the chat. The client sends what stands in the link, as text.
+        var mine = (LuaTable)gear.Hash[0].Value!;
+        string number = $"{mine["uid"]}";
+        Expect(The(await Do(b, Game.AskLinked, $"{pidA}", number), Game.Linked) is null, "Ansehen: was niemand gezeigt hat, bleibt verborgen");
+        await Do(b, 115, 0, $" [link type=\"item\" pid=\"{pidA}\" tid=\"{mine["tid"]}\" uid=\"{number}\"] "); // somebody else cannot show it
+        Expect(The(await Do(b, Game.AskLinked, $"{pidA}", number), Game.Linked) is null, "Ansehen: fremde Gegenstände kann man nicht zeigen");
+        await Do(a, 115, 0, $"Schau: [link type=\"item\" pid=\"{pidA}\" tid=\"{mine["tid"]}\" uid=\"{number}\" text=\"x\"] ");
+        Expect(The(await Do(b, Game.AskLinked, $"{pidA}", number), Game.Linked) is [_, LuaTable shown, long id] && $"{id}" == number && Equals(shown["tid"], mine["tid"]) && shown["equip_prop"] is LuaTable, "Ansehen: ein Gegenstand aus dem Chat (404)");
+        foreach (var bad in new object?[][] { [Game.AskLinked], [Game.AskLinked, pidA], [Game.AskLinked, pidA, "x"], [Game.AskLinked, pidA, 0], [Game.AskLinked, pidA, new LuaTable()] })
+            Expect(The(await Do(b, bad), Game.Linked) is null, "Ansehen: ungültige Frage nach einem Gegenstand");
+
+        // Looking for items by name
+        int tid = (int)(long)mine["tid"]!;
+        static string[] Lines(List<object?[]> said) => [.. said.Where(m => Equals(m[0], (long)World.ChatMessage)).Select(m => m[3] as string ?? "")];
+        string name = Goods.NameOf(tid);
+        Expect(Goods.Find(name, 500).Best.Contains(tid) && Goods.Find(name.ToUpperInvariant(), 500).All == Goods.Find(name, 1).All && Goods.Find(name, 1).Best.Length == 1 && Goods.Find("  ", 5) is ([], 0)
+            && Goods.Find(string.Join(' ', name.Split(' ').Reverse()), 500).Best.Contains(tid), "Suche: ein Gegenstand nach seinem Namen, die Reihenfolge der Wörter ist gleich");
+        var found = Lines(await Do(a, 115, 0, "!find " + name));
+        Expect(found.Length is > 0 and <= 16 && found[0].StartsWith("Server: ", StringComparison.Ordinal) && found[0].Contains("[link type=\"item\"", StringComparison.Ordinal), "Suche: der Befehl nennt Nummern und zeigt die Gegenstände");
+        Expect(Lines(await Do(a, 115, 0, "!find qzxqzx")) is [var none] && none.Contains("No item", StringComparison.Ordinal) && Lines(await Do(a, 115, 0, "!find")) is [var how] && how.Contains("!find TEXT", StringComparison.Ordinal), "Suche: nichts gefunden");
+
+        // A post to practise on
+        var put = await send(a, [115, 0, "!dummy 5"]);
+        Expect(Lines(put.Said).Any(l => l.Contains("level 5", StringComparison.Ordinal)) && put.Frames.Count > 0, "Übungspfosten: er steht da");
+        Expect(Lines(await Do(a, 115, 0, "!dummy off")).Any(l => l.Contains("1 taken away", StringComparison.Ordinal)) && Lines(await Do(a, 115, 0, "!dummy off")).Any(l => l.Contains("0 taken away", StringComparison.Ordinal)), "Übungspfosten: und ist wieder weg");
+    }
+}

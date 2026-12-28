@@ -17,11 +17,15 @@ static class Quests
 
     public sealed record Npc(int Tid, long Uid, float X, float Y, float Z, float Face, Dictionary<string, JsonElement> Template, int Level = Levels.First, string From = "")
     {
-        /// <summary>A boss has Size times the health and hits Power times as hard as others of its level. Mode is the difficulty of its dungeon.</summary>
+        /// <summary>A boss has Size times the health and hits Power times as hard as others of its level. Mode is the difficulty of the dungeon, 0 in the open world.</summary>
         public bool Boss { get; init; }
         public double Size { get; init; } = 1;
         public double Power { get; init; } = 1;
         public int Mode { get; init; }
+        /// <summary>An enemy that stands among people. It leaves players alone until they attack it.</summary>
+        public bool Meek { get; init; }
+        /// <summary>To practise on: it stands there, does nothing and never falls, see Fight.Practice.cs.</summary>
+        public bool Dummy { get; init; }
         public string Text(string key) => Template.TryGetValue(key, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()! : "";
         public int Int(string key) => Template.TryGetValue(key, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt32() : 0;
     }
@@ -38,6 +42,9 @@ static class Quests
     static readonly Dictionary<int, Npc[]> Npcs;
     public static readonly Dictionary<int, Npc[]> Enemies; // by map, for the quests that ask to defeat them
     public static Npc[] On(int map) => Npcs.GetValueOrDefault(map, []);
+    static readonly ILookup<(int Map, int Tid), int> Givers; // the quests somebody has to give
+    static readonly HashSet<(int Map, int Tid)> Speakers;    // everybody who gives a quest, takes it or is asked for in one
+    static readonly HashSet<int> Things;                     // what is only there to be used for a quest
 
     static Quests()
     {
@@ -53,12 +60,20 @@ static class Quests
             var here = Npcs.GetValueOrDefault(map, []);
             Npcs[map] = [.. here, .. stands.Where(s => here.All(n => n.Tid != s.Tid)).Select(s => new Npc(s.Tid, ++craft, s.Place[0], s.Place[1], s.Place[2], s.Place[3], s.Template, From: "guess"))];
         }
+        foreach (var (map, here) in Npcs.ToArray())
+            Npcs[map] = Crowd.Spread(here, Travel.Maps.TryGetValue(map, out var m) && Travel.Stations.TryGetValue(m.Station, out var s) && s.Place.Map == map ? s.Place : null,
+                n => Shops.Sells(map, n.Tid) ? 0 : n.Uid >= Crafting.FirstUid ? 1 : n.Text("prop_base_name") != "" ? 2 : 3, (x, y, z, far) => Floor.Around(map, x, y, z, far));
         foreach (var here in Dungeons.Portals.GroupBy(p => p.Map)) Npcs[here.Key] = [.. Npcs.GetValueOrDefault(here.Key, []), .. here.Select(p => p.Npc)];
         // Those of the homes come instead of what the quests put there, a click finds them by their own number.
         foreach (var here in HomeRules.Npcs.GroupBy(p => p.Map)) Npcs[here.Key] = [.. Npcs.GetValueOrDefault(here.Key, []).Where(n => here.All(h => h.Npc.Tid != n.Tid)), .. here.Select(p => p.Npc)];
+        Givers = All.Where(q => q.Value.AcceptNpc != 0).ToLookup(q => (q.Value.Map, q.Value.AcceptNpc), q => q.Key);
+        Speakers = [.. All.Values.SelectMany(q => q.Goals.Where(Spoken).SelectMany(g => g.Tids.Select(t => (g.Map, t))).Append((q.Map, q.AcceptNpc)).Append((q.SubmitMap, q.SubmitNpc)))];
+        var people = Speakers.Select(s => s.Tid).ToHashSet();
+        Things = [.. All.Values.SelectMany(q => q.Goals).Where(g => g.Kind == "TargetGear").SelectMany(g => g.Tids).Where(t => !people.Contains(t))];
         Enemies = Stand(c.Enemies, 0);
         long next = 2_000_000; // the same kind can stand on several maps, so each one gets a number of its own
         foreach (var here in Enemies.Values) for (int i = 0; i < here.Length; i++) here[i] = here[i] with { Uid = ++next };
+        foreach (var (map, here) in Enemies) for (int i = 0; i < here.Length; i++) here[i] = here[i] with { Meek = Crowd.IsNear(On(map), here[i]) };
     }
 
     /// <summary>A place next to an NPC, on the current map if it stands there. For testing.</summary>
@@ -123,12 +138,19 @@ static class Quests
             .Set("Type", 1).Set("IconType", 1).Set("Lv", Math.Max(q.Level, Levels.First)).Set("LimitLvMin", Math.Max(q.Level, 1)).Set("LimitCamp", 0)
             .Set("SubmitID", q.SubmitNpc).Set("SceneID", q.Map << 4).Set("SubmitSceneID", q.SubmitMap << 4)
             .Set("AutoAcceptID", All.FirstOrDefault(n => n.Value.AcceptNpc == 0 && n.Value.Pre.Contains(id)).Key)
-            .Set("AutoSubmit", q.SubmitNpc == 0 ? 1 : 0).Set("Repeat", 0).Set("NpcDifficulty", 0).Set("CanGiveup", 0)
+            .Set("AutoSubmit", q.SubmitNpc == 0 ? 1 : 0).Set("Repeat", 0).Set("NpcDifficulty", 0xFFFF).Set("CanGiveup", 0) // at any difficulty of a dungeon, one bit each: with 0 the client marks nobody for the quest
             .Set("LimitQuestIDs", new LuaTable()).Set("LimitPreMainIDs", new LuaTable());
         foreach (var (k, v) in Reward(id, s).Hash) t.Set(k, v);
         foreach (var kind in q.Goals.GroupBy(g => g.Kind))
             foreach (var (i, g) in kind.Index())
-                t.Set(g.Kind + (i + 1), new LuaTable().Set("Num", 1).Set("Max", 1).Set("Description", new LText(Wanted(q, g))).Set("Hint", "0").Set("TraceScene", g.Map << 4));
+            {
+                var goal = new LuaTable().Set("Num", 1).Set("Max", 1).Set("Description", new LText(Wanted(q, g))).Set("Hint", "0").Set("TraceScene", g.Map << 4);
+                // Whom the client marks for it: the name of an enemy, the shine of a thing. Without the list it fails at every NPC while such a quest is open.
+                LuaTable tids = new([.. g.Tids.Select(n => (object?)(long)n)]);
+                if (g.Kind is "TargetMonster" or "TargetGear") goal.Set("IDs", tids);
+                else if (g.Tids.Length > 0) goal.Set("Npc", g.Tids[0]).Set("TraceNpcs", new LuaTable(tids, new LuaTable()));
+                t.Set(g.Kind + (i + 1), goal);
+            }
         return new LuaTable().Set("ID", id).Set("status", status).Set("blacklist_npc", new LuaTable()).Set("templ", t).Set("progress", Progress(s, id));
     }
 
@@ -210,6 +232,39 @@ static class Quests
         // A character saved before these quests existed has finished the quest in front of them already.
         foreach (var (id, q) in All) if (q.AcceptNpc == 0 && q.Pre.Length > 0 && s.CanAccept(id)) await Accept(c, s, id, stop);
         await SendAcceptable(c, s, stop);
+        if (here.Where(n => Things.Contains(n.Tid)).Select(n => (object?)(long)n.Tid).Distinct().ToArray() is { Length: > 0 } things) await c.Send(stop, QuestThings, new LuaTable(things));
+    }
+
+    /// <summary>To the client: the sign above one NPC, the signs above several, and which NPCs are things for quests. Those shine while a quest needs them, and cannot be clicked otherwise.</summary>
+    public const int Sign = 42, Signs = 596, QuestThings = 73;
+
+    static bool Spoken(Goal g) => g.Kind is "TargetDialog" or "TargetCustom"; // see Goal: here the scripted ones are done by talking too
+
+    /// <summary>
+    /// The sign above an NPC (prop_sys_quest_status): 4 takes a finished quest, 5 is asked for in one, 3 has a new one, 2 waits for one to be finished, 0 has none.
+    /// The client also knows 1, a quest that cannot be accepted yet, and other colours: the kind of the quest times 16 on top.
+    /// </summary>
+    public static int SignOf(State s, int map, int tid)
+    {
+        int sign = 0;
+        foreach (var (id, status) in s.Active)
+        {
+            var q = All[id];
+            bool takes = q.SubmitMap == map && q.SubmitNpc == tid;
+            if (takes && status == Ready) return 4;
+            if (status == Accepted && q.Goals.Index().Any(g => Spoken(g.Item) && g.Item.Map == map && g.Item.Tids.Contains(tid) && !s.Has(id, g.Index))) sign = 5;
+            else if (takes && sign == 0) sign = 2;
+        }
+        return sign != 5 && Givers[(map, tid)].Any(s.CanAccept) ? 3 : sign;
+    }
+
+    /// <summary>The signs of these NPCs by their number, also none for those who had one before.</summary>
+    public static LuaTable SignsAbove(State s, int map, IEnumerable<long> uids)
+    {
+        var t = new LuaTable();
+        var here = On(map).Where(n => Speakers.Contains((map, n.Tid))).GroupBy(n => n.Uid).ToDictionary(g => g.Key, g => g.First().Tid);
+        foreach (long uid in uids.Distinct()) if (here.TryGetValue(uid, out int tid)) t.Set(uid, (long)SignOf(s, map, tid));
+        return t;
     }
 
     public static Task SendAcceptable(Connection c, State s, CancellationToken stop, long? map = null)

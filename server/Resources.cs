@@ -43,6 +43,9 @@ sealed class Resources(int vocation, bool second)
         if (points) Points = Math.Clamp(value, 0, MaxPoints); else Qi = Math.Clamp(value, 0, MaxQi);
     }
 
+    /// <summary>For the programs of the skills, which name the new value.</summary>
+    public void Put(bool points, double value) => Set(points, value);
+
     /// <summary>Time passes. True if something changed.</summary>
     public bool Rest(double ms, bool fighting)
     {

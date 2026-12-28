@@ -107,8 +107,11 @@ sealed class ClientTables
         Skim(ref p);
     }
 
+    /// <summary>Looks through the file as it is, for what may stand anywhere in it.</summary>
+    public void Find(Action<ReadOnlySpan<byte>> look) => look(_d);
+
     /// <summary>The named top level tables. A table nested deeper than its depth is left out.</summary>
-    public Dictionary<string, Dictionary<object, object?>> Load(Dictionary<string, int> depths)
+    public Dictionary<string, Dictionary<object, object?>> Load(Dictionary<string, int> depths, params string[] optional)
     {
         var r = new Dictionary<string, Dictionary<object, object?>>();
         int p = _root + 5;
@@ -118,8 +121,87 @@ sealed class ClientTables
             if (key is not null && depths.TryGetValue(key, out int depth)) r[key] = (Dictionary<object, object?>)Value(ref p, depth)!;
             else Value(ref p, 0);
         }
-        foreach (var k in depths.Keys) if (!r.ContainsKey(k)) throw new InvalidDataException($"Table {k} is missing in the client");
+        foreach (var k in depths.Keys) if (!r.ContainsKey(k) && !optional.Contains(k)) throw new InvalidDataException($"Table {k} is missing in the client");
         return r;
+    }
+
+    /// <summary>The rows of some top level tables by their number. Each row is read only when it is asked for, with everything in it. A table that is not there has none.</summary>
+    public Dictionary<string, (IReadOnlyCollection<long> Keys, Func<long, Dictionary<object, object?>?> Row)> Rows(params string[] tables)
+    {
+        const int Whole = 9;
+        var found = tables.ToDictionary(t => t, _ => ((IReadOnlyCollection<long>)[], (Func<long, Dictionary<object, object?>?>)(_ => null)));
+        int p = _root + 5;
+        while (_d[p] != 0)
+        {
+            var name = Value(ref p, 1) as string;
+            int value = p;
+            Skip(ref p);
+            if (name is null || !found.ContainsKey(name)) continue;
+            int at = At(value);
+            if (at < 0) continue;
+            var where = new Dictionary<long, int>();
+            int n = I32(at + 1);
+            at += 5;
+            for (long i = 1; i <= n; i++) { where[i] = at; Skip(ref at); }
+            while (_d[at] != 0)
+            {
+                var key = Value(ref at, 1);
+                if (key is long k) where[k] = at;
+                Skip(ref at);
+            }
+            found[name] = (where.Keys, id => where.TryGetValue(id, out int from) ? Value(ref from, Whole) as Dictionary<object, object?> : null);
+        }
+        return found;
+    }
+
+    /// <summary>The names of all top level tables and how many rows each has.</summary>
+    public SortedDictionary<string, int> Sizes()
+    {
+        var r = new SortedDictionary<string, int>(StringComparer.Ordinal);
+        int p = _root + 5;
+        while (_d[p] != 0)
+        {
+            var name = Value(ref p, 1)?.ToString();
+            int value = p;
+            Skip(ref p);
+            int at = At(value);
+            if (name is null || at < 0) continue;
+            int n = I32(at + 1);
+            at += 5;
+            for (int i = 0; i < n; i++) Skip(ref at);
+            for (; _d[at] != 0; n++) { Skip(ref at); Skip(ref at); }
+            r[name] = n;
+        }
+        return r;
+    }
+
+    /// <summary>Where a value that is a table begins. -1 for every other value.</summary>
+    int At(int value) => _d[value] switch { 14 => _tables[_d[value + 1]], 15 => _tables[U16(value + 1)], 16 => _tables[I32(value + 1)], 11 => value, _ => -1 };
+
+    /// <summary>Goes past a value without reading it. False at the end of a table.</summary>
+    bool Skip(ref int p)
+    {
+        byte t = _d[p++];
+        switch (t)
+        {
+            case 0: return false;
+            case 1: case 2: case 12: return true;
+            case 3: case 14: p += 1; return true;
+            case 4: case 15: p += 2; return true;
+            case 5: case 16: p += 4; return true;
+            case 6: case 7: p += 8; return true;
+            case 8: p += 1 + _d[p]; return true;
+            case 9: p += 2 + U16(p); return true;
+            case 10: p += 4 + I32(p); return true;
+            case 11:
+                int n = I32(p);
+                p += 4;
+                while (n-- > 0) Skip(ref p);
+                while (Skip(ref p)) Skip(ref p);
+                return true;
+            case 13: Skip(ref p); Skip(ref p); return true;
+            default: throw new InvalidDataException($"Unknown tag {t} in the tables");
+        }
     }
 
     int U16(int p) => BinaryPrimitives.ReadUInt16LittleEndian(_d.AsSpan(p));

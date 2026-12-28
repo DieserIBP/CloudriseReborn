@@ -46,6 +46,7 @@ sealed partial class Game
                     {
                         var (kind, level, share) = won;
                         if (await Quests.Defeated(c, mine, kind, stop)) await SaveQuests(c, stop);
+                        await AstralVictory(c, kind, stop);
                         c.Items?.Pay((long)Math.Ceiling(Items.EnemyMoney * share));
                         if (c.Mall?.Rules() is { Enabled: true } shop) c.Mall.Pay((long)Math.Ceiling(shop.EnemyCoins * share));
                         if (c.Items is { } own) own.Gain((long)Math.Ceiling(Levels.OfEnemy(level, own.Level) * share * _guilds.KillFactor(Pid(c.Selected!))));
@@ -79,8 +80,9 @@ sealed partial class Game
             case World.ClientTimeSync:
                 await c.SendFrame(World.TimeSync, World.TimeReply(p), stop);
                 break;
-            case World.ClientEnter when c.InWorld: // sent a second time when an old player was still there
-                c.Log("← Second entry ignored");
+            case World.ClientEnter when c.InWorld: // the player was only set down elsewhere (LiftTo), its actor is still there
+                c.Log("← Second entry");
+                await c.SendFrame(World.SyncEnterFinish, World.EnterFinish(Pid(c.Selected!)), stop); // the client holds back all its messages until it gets this
                 break;
             case World.ClientEnter when c.Selected is { } actor && Holds(c):
                 long pid = Pid(actor);
@@ -90,27 +92,34 @@ sealed partial class Game
                 c.Quests.Level = c.Items.Level;
                 OpenWallet(c, actor);
                 LearnToFly(c);
+                UseStars(c);
+                c.AstralTold = AstralNow(c);
                 c.Outfit = World.Outfit.From(c.Items, c.Mall);
                 c.Log($"← Map loaded, character {pid} enters the world");
                 c.Resources ??= new(actor["prop_base_vocation"] is long way ? (int)way : 0, Combat.MasteryOf(actor[IStorage.PreferenceKey] as LuaTable) == 1);
                 c.Team = _teams.IdOf(pid);
                 _guilds.Prepare(c);
                 c.Area = Areas.At(c.Place.Map, c.Place.X, c.Place.Y);
-                await c.SendFrame(World.SyncEnter, World.Enter(pid, actor, c.Place, c.Outfit, c.Items, c.Resources, c.Team, c.Mounts, c.Guild.Entered), stop);
+                await c.SendFrame(World.SyncEnter, World.Enter(pid, actor, c.Place, c.Outfit, c.Items, c.Resources, c.Team, c.Mounts, c.Guild.Entered, GrowthOf(c)), stop);
                 await c.SendFrame(World.SyncEnterFinish, World.EnterFinish(pid), stop);
                 c.Show(pid);
                 _friends.Open(c); // from here on others can reach the player
                 var met = Appear(c, pid);
                 foreach (var m in c.Items.All()) await c.Send(stop, (int)m[0]!, m[1..]);
                 foreach (var e in _fight.On(c.Place.Scene)) Present(c, e);
+                foreach (var flag in _fight.FlagsOn(c.Place.Scene)) PutUp(c, flag);
                 await Quests.Enter(c, c.Quests, stop);
                 await SaveQuests(c, stop); // some begin and end on arrival
                 await c.Send(stop, ExteriorAll, c.Mall!.Wardrobe());
                 await SendCoins(c, stop);
                 await SendMounts(c, stop);
                 await c.Send(stop, Talents.All, pid, Talents.List(Learn(c)));
+                await c.Send(stop, Astral.All, Astral.Whole(c.Items.Vocation, actor[IStorage.PreferenceKey] as LuaTable));
+                c.Skills = SkillLevels(c);
+                c.Log($"Skills: {c.Skills}");
                 if (_cooldowns.Of(Pid(c.Selected!)) is { Hash.Count: > 0 } resting) await c.Send(stop, Cooldowns.All, resting);
                 if (_cooldowns.ChargesOf(pid) is { Hash.Count: > 0 } used) await c.Send(stop, Cooldowns.AllCharges, used);
+                await c.Send(stop, World.Reputations, World.Factions()); // the client goes through all NPCs again when it gets this
                 _fight.Arrived(pid);
                 ShareEffects(pid, met);
                 _teams.Entered(c);
@@ -165,9 +174,16 @@ sealed partial class Game
         c.StrangerSince = null;
         c.Place = at;
         c.Watch.Steps.Fill();
-        // Without this the client keeps the old player at the old coordinates and lets it fall.
-        if (c.HideAll() is { Length: > 0 } known) await c.SendFrame(World.SyncLeave, World.Leave(known), stop);
-        await c.Send(stop, World.LoadSceneMessage, World.LoadScene((long)c.Selected!["pid"]!, at));
+        // The client keeps the player's own actor from map to map, moves it and takes all others away itself. Taking it away too would leave its
+        // windows with an actor that is gone: icons and hints of skills stand still until the next login.
+        long pid = Pid(c.Selected!);
+        var known = c.HideAll();
+        if (known.Contains(pid))
+        {
+            if (Config.Now.RebuildFigure) await c.SendFrame(World.SyncLeave, World.Leave(known), stop);
+            else await c.Send(stop, World.SwitchScene, World.NextScene(at));
+        }
+        await c.Send(stop, World.LoadSceneMessage, World.LoadScene(pid, at));
     }
 
     /// <summary>
@@ -180,7 +196,7 @@ sealed partial class Game
         _fight.StopSprint(Pid(c.Selected!));
         c.Place = at;
         c.Watch.Steps.Fill();
-        await c.Send(stop, World.LoadSceneMessage, World.LoadScene((long)c.Selected!["pid"]!, at)); // the "entry" that follows is ignored
+        await c.Send(stop, World.LoadSceneMessage, World.LoadScene((long)c.Selected!["pid"]!, at)); // an "entry" follows
         Moved(c);
     }
 
@@ -212,6 +228,7 @@ sealed partial class Game
             _online.Remove(pid);
             foreach (long id in Nearby(cell)) if (_online[id].Hide(pid)) _online[id].Post(World.SyncLeave, World.Leave([pid]));
         }
+        _fight.Abandon(Pid(c.Selected!));
     }
 
     const int LongestCutscene = 90_000; // milliseconds

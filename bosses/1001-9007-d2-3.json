@@ -1,0 +1,24 @@
+{
+  "boss": 9007,
+  "name": "Huang Chenshui",
+  "basic": 4101027,
+  "distance": 1300,
+  "modes": [2, 3],
+  "note": "Times guessed, no recording exists. Skills and targets from the dungeon journal.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 6, "every": 40, "skill": 4101032, "target": "random", "note": "stun, 6 s" },
+        { "at": 13, "every": 40, "skill": 4101030, "target": "random", "note": "volley at somebody random" },
+        { "at": 22, "every": 40, "skill": 4101028, "target": "random", "rush": [ 0.1, 0.9 ], "damage": 0, "note": "leaps to somebody random" },
+        { "at": 23.2, "every": 40, "skill": 4101031, "target": "near", "note": "strikes" },
+        { "at": 26.7, "every": 40, "skill": 4101029, "target": "near", "rush": [ 0.2, 1.1 ], "away": true, "note": "and leaps away again" },
+        { "at": 30, "every": 40, "skill": 4101046, "target": "random", "note": "hail of arrows" },
+        { "at": 38, "every": 60, "skill": 4101033, "note": "calls two bodyguards" },
+        { "at": 40, "every": 60, "spawn": 9014, "count": 2, "distance": 600, "ifAtMost": 2 },
+        { "at": 47, "every": 40, "skill": 4101047, "target": "random", "note": "arrows on random places" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+namespace CloudriseReborn;
+
+/// <summary>
+/// A guided test for whoever has the game at hand: it prepares one thing after the other, says what to do and asks one question. The list is docs/GUIDED-TEST.txt,
+/// or data/tests.txt if somebody wants another one. The answers stand in data/test-results.txt, and server.log says when a test begins, so that everything up to the answer belongs to it.
+/// </summary>
+static class Trials
+{
+    public sealed record Trial(string Title, string[] Commands, string[] Words, string Question, bool Together);
+    public sealed record Result(string Answer, string Note);
+
+    const string OwnList = "tests.txt", Usual = "GUIDED-TEST.txt", ResultFile = "test-results.txt";
+    static readonly Lock Gate = new();
+    static string _dir = "";
+
+    public static void Open(string dataDir) => _dir = Path.GetFullPath(dataDir);
+
+    /// <summary>
+    /// "# title" begins a test, "!…" is a command the server gives for the player, "? …" the question, "+" means that two players are needed, "//" is a remark, everything else is said.
+    /// </summary>
+    public static Trial[] Read(string text)
+    {
+        var all = new List<Trial>();
+        foreach (var line in text.Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith("//", StringComparison.Ordinal)))
+        {
+            if (line[0] == '#') { all.Add(new(line[1..].Trim().Replace('|', '/'), [], [], "", false)); continue; }
+            if (all.Count == 0) continue;
+            var t = all[^1];
+            all[^1] = line[0] switch
+            {
+                '!' => IsOwn(line) ? t : t with { Commands = [.. t.Commands, line] },
+                '?' => t with { Question = line[1..].Trim() },
+                '+' => t with { Together = true },
+                _ => t with { Words = [.. t.Words, line] },
+            };
+        }
+        return [.. all.Where(t => t.Title != "" && t.Question != "").DistinctBy(t => t.Title)];
+    }
+
+    /// <summary>The words of the test itself, which must not start another one.</summary>
+    public static bool IsOwn(string line) => line.TrimStart('!').Split(' ')[0].ToLowerInvariant() is "test" or "yes" or "ja" or "no" or "nein" or "skip" or "weiter";
+
+    public static Trial[] All()
+    {
+        if (_dir == "") return [];
+        string own = Path.Combine(_dir, OwnList), usual = Path.Combine(Path.GetDirectoryName(_dir) ?? "", "docs", Usual);
+        try { return File.Exists(own) ? Read(File.ReadAllText(own)) : File.Exists(usual) ? Read(File.ReadAllText(usual)) : []; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return []; }
+    }
+
+    /// <summary>The last answer to each test.</summary>
+    public static Dictionary<string, Result> Results()
+    {
+        var r = new Dictionary<string, Result>();
+        lock (Gate)
+            try
+            {
+                if (_dir != "" && File.Exists(Path.Combine(_dir, ResultFile)))
+                    foreach (var line in File.ReadLines(Path.Combine(_dir, ResultFile)))
+                        if (line.Split(" | ") is [_, var answer, var title, .. var rest]) r[title] = new(answer, string.Join(" | ", rest));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        return r;
+    }
+
+    public static void Note(string title, string answer, string note)
+    {
+        lock (Gate)
+            try { File.AppendAllText(Path.Combine(_dir, ResultFile), $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} | {answer} | {title} | {string.Concat(note.Where(c => !char.IsControl(c)))}{Environment.NewLine}"); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Program.Log("The answer to a test cannot be saved: " + e.Message); }
+    }
+}

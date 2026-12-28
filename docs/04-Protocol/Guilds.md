@@ -21,7 +21,7 @@
 | 148 | Client | Move, split, merge or swap with both expected states |
 | 33 / 12 | Client | Page rights bits 1 deposit, 2 withdraw or close |
 | 675 | Server | Open guild office with NPC UID after interaction 11 |
-| 683 | Server | Own guild |
+| 683 | Server | Own guild. The client later only changes fields that were there from the beginning, so send all of them |
 | 161 | Server | Members |
 | 193 | Server | Clear state |
 | 180 / 568 / 511 | Server | Membership events |

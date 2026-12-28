@@ -1,0 +1,20 @@
+{
+  "boss": 7791,
+  "name": "Mona",
+  "basic": 4210223,
+  "modes": [2, 3, 7],
+  "note": "Times from a recorded fight (difficulty 2). Fights together with Yi Siwen and Yi Jiatuo. Her shield of servants and their explosion are missing, those skills are only visible.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 2, "every": 16.3, "skill": 4210216, "target": "random", "note": "recorded. Dodge the lines" },
+        { "at": 4.5, "every": 21.3, "skill": 4210217, "target": "random", "note": "recorded. Dodge the lines" },
+        { "at": 9, "every": 45, "spawn": 7822, "count": 2, "distance": 600, "ifAtMost": 2, "note": "servants. Time guessed" },
+        { "at": 11.2, "every": 42.8, "skill": 4210207, "note": "recorded. Damage over time on everybody" },
+        { "at": 14.6, "every": 18.2, "skill": 4210218, "target": "random", "note": "recorded. Dodge the circles" },
+        { "at": 61.3, "every": 90, "skill": 4210208, "warn": "The servants explode!", "color": "yellow", "note": "recorded, the distance is guessed" }
+      ]
+    }
+  ]
+}

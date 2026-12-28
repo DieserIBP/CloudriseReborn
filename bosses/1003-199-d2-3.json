@@ -1,0 +1,57 @@
+{
+  "boss": 199,
+  "name": "Li Xiaotang",
+  "basic": 4101001,
+  "modes": [2, 3],
+  "note": "Times from a recorded fight (difficulty 3). The formation came after 25 s there, the health is guessed. Her doubles at the edge are missing.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilHealth": 70,
+      "steps": [
+        { "at": 7.1, "every": 19, "skill": 4101008, "target": "tank", "note": "recorded. Freezes: tank reduces, cleanse afterwards" },
+        { "at": 21, "every": 31.1, "skill": 4101004, "target": "near", "warn": "Do not stand in front of her!", "color": "yellow", "note": "recorded" },
+        { "at": 23.6, "every": 31.1, "skill": 4101003, "target": "near", "rush": [ 0.3, 1.1 ], "note": "recorded. Follows up" },
+        { "at": 35.8, "every": 34.7, "skill": 4101005, "target": "random", "warn": "Dodge the waves!", "color": "yellow", "note": "recorded. Cold waves, 30 m far" },
+        { "at": 39.1, "every": 34.7, "skill": 4101011, "target": "far", "rush": [ 1.2, 2.0 ], "note": "recorded. Leaps at somebody far away, dodge with Shift" }
+      ]
+    },
+    {
+      "name": "Sword formation",
+      "untilSeconds": 18,
+      "steps": [
+        { "at": 0.5, "skill": 4101010, "warn": "Jump to shake off the ice!", "color": "yellow", "note": "recorded. Sword formation in the middle" },
+        { "at": 8.9, "skill": 4101009, "breakable": true, "warn": "Interrupt!", "note": "recorded: 8.4 s later. Charges for 5 s, otherwise it hits everybody hard" }
+      ]
+    },
+    {
+      "name": "Fight 2",
+      "untilHealth": 35,
+      "steps": [
+        { "at": 7.1, "every": 19, "skill": 4101008, "target": "tank", "note": "recorded. Freezes: tank reduces, cleanse afterwards" },
+        { "at": 21, "every": 31.1, "skill": 4101004, "target": "near", "warn": "Do not stand in front of her!", "color": "yellow", "note": "recorded" },
+        { "at": 23.6, "every": 31.1, "skill": 4101003, "target": "near", "rush": [ 0.3, 1.1 ], "note": "recorded. Follows up" },
+        { "at": 35.8, "every": 34.7, "skill": 4101005, "target": "random", "warn": "Dodge the waves!", "color": "yellow", "note": "recorded. Cold waves, 30 m far" },
+        { "at": 39.1, "every": 34.7, "skill": 4101011, "target": "far", "rush": [ 1.2, 2.0 ], "note": "recorded. Leaps at somebody far away, dodge with Shift" }
+      ]
+    },
+    {
+      "name": "Sword formation 2",
+      "untilSeconds": 18,
+      "steps": [
+        { "at": 0.5, "skill": 4101010, "warn": "Jump to shake off the ice!", "color": "yellow", "note": "recorded. Sword formation in the middle" },
+        { "at": 8.9, "skill": 4101009, "breakable": true, "warn": "Interrupt!", "note": "recorded: 8.4 s later. Charges for 5 s, otherwise it hits everybody hard" }
+      ]
+    },
+    {
+      "name": "End",
+      "steps": [
+        { "at": 7.1, "every": 19, "skill": 4101008, "target": "tank", "note": "recorded. Freezes: tank reduces, cleanse afterwards" },
+        { "at": 21, "every": 31.1, "skill": 4101004, "target": "near", "warn": "Do not stand in front of her!", "color": "yellow", "note": "recorded" },
+        { "at": 23.6, "every": 31.1, "skill": 4101003, "target": "near", "rush": [ 0.3, 1.1 ], "note": "recorded. Follows up" },
+        { "at": 35.8, "every": 34.7, "skill": 4101005, "target": "random", "warn": "Dodge the waves!", "color": "yellow", "note": "recorded. Cold waves, 30 m far" },
+        { "at": 39.1, "every": 34.7, "skill": 4101011, "target": "far", "rush": [ 1.2, 2.0 ], "note": "recorded. Leaps at somebody far away, dodge with Shift" }
+      ]
+    }
+  ]
+}

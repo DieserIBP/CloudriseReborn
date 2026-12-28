@@ -25,5 +25,6 @@
 | 747 | Server | Position |
 | 93, 189 | Server | Ready check |
 | 25 | Server | Marker |
+| 473 → 601 | Client | An extra window sends something to the party (name, table), so far the warnings of `CombatEventMonitor` |
 
-24 answer 0 accepts, 1 declines. Settings in order are disp 1–3, roll 0–6, drop_type 1–2, is_locked and ban_ob booleans. 356 wraps 300, own ID and member. Scene tuple contains instance UID, template and difficulty.
+24 answer 0 accepts, 1 declines. For the ready check the client sends nil for ready, "No" or, from the leader, "StartBattle". 189 with nil means ready, the client waits 15 seconds. Settings in order are disp 1–3, roll 0–6, drop_type 1–2, is_locked and ban_ob booleans. 356 wraps 300, own ID and member. Scene tuple contains instance UID, template and difficulty.

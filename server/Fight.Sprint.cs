@@ -47,6 +47,7 @@ sealed partial class Fight
         lock (_lock)
         {
             long now = Environment.TickCount64;
+            if (skill == 1000011 && where(pid) is { } leaps) _leapt[pid] = (leaps.Z, now);
             if (_descending.ContainsKey(pid))
             {
                 EndGlide(pid);
@@ -68,6 +69,7 @@ sealed partial class Fight
         lock (_lock)
         {
             WalkedWhileActing(pid, at);
+            Hover(pid, at);
             if (!_sprinting.TryGetValue(pid, out var last)) return;
             long now = Environment.TickCount64;
             if (Math.Abs(at.X - last.X) + Math.Abs(at.Y - last.Y) + Math.Abs(at.Z - last.Z) > 30) _sprinting[pid] = (at.X, at.Y, at.Z, now);

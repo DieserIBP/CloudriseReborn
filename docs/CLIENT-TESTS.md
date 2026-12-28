@@ -13,33 +13,44 @@ Read [test strategy](06-Testing/Strategy.md) first. Each ID owns its latest scop
 | H07 | open | Visit from a separate non-admin account B. Local administrators can bypass rule checks. Check live updates, deny editing, grant, revoke, block visitors and confirm account isolation. |  |
 | H08 | open | Disposable house last. Move, release, compare both charges with the configured prices. Check furniture and ownership. |  |
 | H09 | partial | Complete 4875–4877. Ctrl+J should list three tasks. For export 67 plant twice, harvest twice, produce three units, check a full bag and claim once each. Check relog and 06:00 reset. | Introduction through Lou confirmed 2026-12-27. Daily UI open. |
-| K01 | partial | Map 2 sprint, jump, Shift, glide, land and jump again. Map 5 wall cutscene, sound and controls. | Glide confirmed 2026-12-27. Double jump and dodge seen. Music after revised teleport open. |
-| K02 | partial | Map 2 fish 2528, !fly on, Space, double forward or Shift. Check 1000115, stamina, braking, cooldown and B joining late. | Ground riding and flight in housing and map 2 seen. Boost absent in prior run. Retest. |
-| K03 | partial | Map 2 or 5 !enemy. Evade an area before impact. Check chase, reset, health, skill variety, telegraphs and damage. | Basic combat with 615 on map 5 seen. New enemy patterns open. |
+| K01 | partial | Map 2 sprint, jump, Shift, glide, land and jump again. Map 5 wall cutscene, sound and controls. | Glide confirmed 2026-12-27. Double jump and dodge seen. 2026-12-28 sprinting in the air was sometimes refused with a message about landing. Music after revised teleport open. |
+| K02 | partial | Map 2 fish 2528, !fly on, Space, double forward or Shift. Check 1000115, stamina, braking, cooldown and B joining late. | Ground riding and flight in housing and map 2 seen. 2026-12-27 boost and moves of flying confirmed with a Bard after 232 was sent. Stamina, cooldown and B open. |
+| K03 | partial | Map 2 or 5 !enemy. Evade an area before impact. Check chase, reset, health, skill variety, telegraphs and damage. | Basic combat with 615 on map 5 seen. 2026-12-27 enemies walked well on even ground, but leapt and clipped on slopes. Revised since, retest with K12. |
 | K04 | open | Compare shield 1013069, 1022007 or 1043055 by class, absorb, damage and healing ticks, resource rejection and cooldowns. | Earlier buff 1034052 and charge refill seen separately. |
-| K05 | partial | Swap mastery, change choices and glyphs, compare costs and cooldowns across five configurations and relog. | Contributor saw Bard choices and glyphs on 2026-12-26. Other classes limited. |
-| K06 | partial | Drag, replace and clear shortcuts, item slots and mouse bindings. Switch mastery and restart. | Chat tabs, timestamps, HUD and populated bars persisted on map 3006. Manual drag open. |
-| K07 | partial | Die or use Unstuck. Check revive here, cooldown, travel point, timeout and controls after both paths. | Earlier automatic revive seen. Green Open World Respawn Point visible while alive. Confirm intended behavior. |
+| K05 | partial | Swap mastery, change choices and glyphs, compare costs and cooldowns across five configurations and relog. | Contributor saw Bard choices and glyphs on 2026-12-26 and working skills after several map changes on 2026-12-27. Other classes limited. |
+| K06 | partial | Drag, replace and clear shortcuts, item slots and mouse bindings. Switch mastery and restart. | Chat tabs, timestamps, HUD and populated bars persisted on map 3006. 2026-12-27 own keys, stars and bars were still there after a relog. Manual drag open. |
+| K07 | partial | Die or use Unstuck. Check revive here, cooldown, travel point, timeout and controls after both paths. | Earlier automatic revive seen. 2026-12-28 window and standing up after a defeat in a dungeon confirmed. Green Open World Respawn Point visible while alive. Confirm intended behavior. |
+| K09 | partial | !level 73, !unlock, !scripts on. Compare stacks, instant skills, cooldowns and costs of each class with the description, then !scripts off. | 2026-12-27 fire and ice stacks of a Bard confirmed. An instant skill was sometimes slow, revised since. Damage looks high. Other classes open. |
+| K10 | partial | !scripts on, !dummy. Use skills that leave something on the ground (formation, notes) or call a helper (cauldron) and click it. Compare damage per second with the display. | 2026-12-27 post and damage per second confirmed. Things and helpers were missing, built since. |
+| K11 | open | Map 2. Red names attack on their own, yellow ones only fight back, people in towns are left alone. |  |
+| K12 | open | Lead enemies over slopes and around rocks and fences. They walk with moving legs, keep on the ground and find a way around. |  |
+| K13 | open | Two clients in a dungeon, one a tank. The boss stays with the tank, a taunt brings it back, names and the threat meter agree. |  |
+| K14 | partial | !level 73, N. Light a star, compare points and character values, change the configuration, relog. !astral reset. | 2026-12-27 window opens, the way lights up and stays after a relog. Whether the values count was not checked. Switching saved sets is not built. |
 | K08 | open | Two clients. Check green healing numbers, target of target, turns, landing, charge end, sight boundaries and late joins. |  |
 | D01 | open | !level 40 then !dungeon 1028. Use portal, pick difficulty and check isolated copies with ungrouped B. |  |
 | D02 | open | Walk to each boss. Check pack count, strength, placement, terrain and walls. |  |
-| D03 | open | Check boss animations, target shifts, area attacks and phases. Compare difficulty loot. !boss 23 on map 6 for world rewards. |  |
+| D03 | partial | Check boss animations, target shifts, area attacks and phases. Compare difficulty loot. !boss 23 on map 6 for world rewards. | 2026-12-28 world boss 23 stood on the ground and used different skills. Difficulties and loot open. |
 | D04 | open | Check !leave, third death button, reentry, reset, disconnect and return position. |  |
 | D05 | open | In isolated settings set dungeons.finderPlayers to 2. Two level 40 clients choose second difficulty 1028, solo then grouped. Check roles, reject, timeout and accept into same instance. |  |
 | D06 | open | Temporarily set common loot chance to 100 in test data. Kill level 5+ enemies. Compare need, greed, pass, assignment, timers, chat and full bag. |  |
 | D07 | open | Restore both test configurations and verify defaults after restart. |  |
+| D08 | partial | !level 73, then !dungeon 1028 1, 1001 1 and 1003 2. Fight the bosses with an encounter file. Compare order, moves, helpers, phases (!phase 2) and times with server.log. | 2026-12-27 Wu Yeyu went through all phases with voice and helpers. 2026-12-28 Frostbitten Path seen: bubbles of Gua Dazhuang missing, bosses too slow or too far, revised since. |
+| D09 | open | !dummy, then a boss. Empty the golden bar. It breaks, the boss falls, does nothing for eight seconds and gets up with a full one. Skills for a broken shell only work then. |  |
+| D10 | partial | Compare large warnings (!announce), voice and music of a boss fight with its file, also with two clients. | 2026-12-27 voice and music confirmed. The line was too small and too short, enlarged since. |
 | B01 | open | Map 3006 gather, interrupt, convert to material, inspect teacher and table. |  |
-| B02 | partial | !learn 6012, !material 4011 10, !material 2021 10, !money 5000. Check table costs and repeat cooking. | Stew and two learned vegetable portions confirmed 2026-12-26 with supplied ingredients. Table open. |
+| B02 | partial | !learn 6012, !material 4011 10, !material 2021 10, !money 5000. Check table costs and repeat cooking. | 2026-12-28 the workbench on map 3006 could not be opened because somebody stood inside it, spread since. Stew and two learned vegetable portions confirmed 2026-12-26 with supplied ingredients. Table open. |
 | B03 | open | Use !life 11 and craft. Compare XP, material capacity and vendor scroll learning. |  |
-| B04 | open | !level 73 and !kit. Enhance and enchant. Check progress, value, binding and persistence through transfers. |  |
+| B04 | partial | !level 73, !kit and !npc 2044. Enhance and enchant. Check progress, value, binding and persistence through transfers. | 2026-12-27 the smith opens the window and a charm went onto the weapon. !kit gave too little material to strengthen, more since. |
 | B05 | open | !wear 50. Compare repair one/all, icon, quoted cost, actual debit and broken equipment. |  |
 | B06 | partial | Stack, split, move, sort, discard, expand, change sets and relog. Check invalid moves. | Bank deposit, withdrawal and sort on map 2, bag 24 to 32 and set switching seen. |
 | S01 | open | Search, reject, accept, relog, level up, remove, ignore and retest chat, invites, trade and requests. |  |
-| S02 | open | Use courier, send offline with money or COD, pay, collect twice, full bag, return and delete. |  |
-| S03 | open | Search, sort and filter at auctioneer. List, bid, buy, withdraw, expire and reconcile deposit, mail and fees. |  |
+| S02 | partial | Use courier, send offline with money or COD, pay, collect twice, full bag, return and delete. | 2026-12-28 the window opened at the courier on map 3006, but not on map 3, where he stood inside another NPC. Spread since, retest. |
+| S03 | failed | Search, sort and filter at auctioneer. List, bid, buy, withdraw, expire and reconcile deposit, mail and fees. | 2026-12-28 the auctioneer on map 3 could not be used for the same reason as S02. Retest. |
 | S04 | open | Create disposable guild, invite, apply, inspect ranks, notes, overhead name and chat. Transfer, leave and disband last. |  |
 | S05 | open | !guild exp 100000, !guild tokens 1000 and !npc 7753. Check growth, tasks, skill 113 repair discount, page rights and simultaneous stack withdrawal. Restart. |  |
 | S06 | partial | Join requests, readiness, slots, markers, map and loot. Cancel trades by rejection, distance, logout and map change. Test bound goods and full bags. | Two clients saw invite, leadership, party chat, disband and completed trade after unlock/relock. |
+| S08 | open | Two clients. Ask for a duel from the menu, decline once, accept once. Check banner, circle, countdown, damage both ways, leaving the circle and the result. |  |
+| S09 | open | Two clients in a dungeon. One falls, a healer raises him with the second mastery. Check the button, the light and the health afterwards. |  |
 | S07 | partial | Map, world and whisper chat, duplicate names, delete only a disposable character and relog. | Local bubbles and moving peers seen. |
 | W01 | partial | Check different class starts, wall scene, dialogue, counters, script substitutes, auto-start, submission and omitted goals. | See quest examples in system notes. |
 | W02 | partial | Before accepting first map 5 quest compare both maps and filters. Check 379/546, travel points, submap borders, talk/camera/area placements and NPC 5597 on foot. | Minimap seen on map 5. Offers missing before position fix. Retest. |
@@ -47,6 +58,10 @@ Read [test strategy](06-Testing/Strategy.md) first. Each ID owns its latest scop
 | W04 | partial | Enable disposable banners in Settings. Upload, restart, click preview, disable, change price and restore settings. | Live price change confirmed. Raw PNG failed. Recheck Base64. |
 | W05 | partial | Launcher This PC and Manage shop. Restart and compare character, money, position, gear, bars, shop and house. | Launcher, saved position, level and silver observed. Combined restart pending. |
 | W06 | partial | Check !help, !who, !where, !tp, !summon, !announce and !kick. Ban only a disposable password account. | Some commands observed without individual coverage. |
+| W07 | partial | !pet all, open the window, choose a look. It follows, stays after a map change and a relog and B sees it. | 2026-12-27 window, look and following confirmed. B open. |
+| W08 | partial | !test through all cases. !hints on, then meet a boss. Each hint appears, closes and does not return after a relog. | 2026-12-27 guided test used for 22 cases, questions and answers work. Hints open. |
+| W09 | open | Two clients. Open the details of the other player, check equipment, stars and an item linked in the chat. |  |
+| W10 | partial | Map 5. Compare signs above givers and takers before, during and after a quest, and the glow of quest objects. | 2026-12-27 several givers showed their sign. NPC 8465 showed none for quest 3215 although the server sends it. |
 | N01 | partial | Local -Accounts -Account TestAdmin. Register ordinary user. Verify movement, NPCs, trading, bank, combat and denied commands. Inspect Rule lines. | Valid ticket and invalid login tested. Ordinary player coverage open. |
 | N02 | open | Authorized LAN session on two PCs with passwords. Check names, movement, chat and return to local default. |  |
 | N03 | open | Authorized separate networks only. Check TLS tunnel, fingerprint, relog, Linux long packets and real multiplayer. | Loopback bot to WSL tested separately. |

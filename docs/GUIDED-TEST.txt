@@ -1,0 +1,123 @@
+// Guided test in the game: type !test as an administrator. The server prepares everything, says what to do and asks one question.
+// Answer with !yes, with !no and a few words about what happened, or with !skip. The answers are kept in data/test-results.txt.
+// Form: "# title", "!command", instructions, "? question". A "+" means that two players are needed. A list of your own can be data/tests.txt.
+
+# Things on the ground
+!level 73
+!scripts on
+!dummy
+With the Bard: put down the Five Spirits Formation and the Cauldron of Life, click the cauldron and hit the post with Note Melody.
+? Do you see the formation, the cauldron and the notes at the target, and do the formation and the cauldron give you a buff?
+
+# Skill without a wait
+!dummy
+With the Bard: Autumn Water twice, then Black River Dragon Song at once. Do that ten times in a row.
+? Does Black River come without its long cast every time?
+
+# Golden shell
+!dummy
+Hit the post until the golden bar below its health is empty, then wait a little.
+? Does the bar shrink, does it break, and is it full again after about eight seconds? Does Yin-Yang Star only work while it is broken?
+
+# Red and yellow names
+!map 2
+Walk slowly towards enemies with a red and with a yellow name.
+? Do the red ones attack on their own, and do the yellow ones leave you alone until you hit them?
+
+# Enemies in rough country
+!map 2
+Look for enemies on a slope or between rocks, attack one and run away over uneven ground.
+? Do they follow with moving legs, around rocks and without sinking into the ground?
+
+# Mail and auction house
+!map 3
+Go to the merchants at the travel point. Open the mail at the courier and the auction house at the auctioneer.
+? Does everybody stand alone instead of inside each other, and do both windows open?
+
+# Crafting
+!learn 6012
+!material 4011 10
+!material 2021 10
+!money 5000
+!map 3006
+Look for the workbench near the travel point and make something.
+? Does the window open, and is something in your bag afterwards?
+
+# Smith
+!money 100000
+!kit
+!npc 2044
+Talk to the smith and strengthen a piece of your equipment.
+? Is there enough material, and does the level of the piece go up?
+
+# Large warning
+!announce This is only a test
+? Is the line large enough, and does it stay long enough?
+
+# Wu Yeyu
+!level 73
+!dungeon 1028 1
+Go to the first boss and fight for a while. Also hit until her golden bar is empty.
+? Does she stay close to you, and does she fall when the bar is empty? Does she get up again after about eight seconds?
+
+# Bosses of Frostbitten Path
+!dungeon 1001 1
+Fight Huang Chenshui, Gui Langjun and Gua Dazhuang.
+? Does Huang Chenshui keep his distance, does Gui Langjun attack often, and does Gua Dazhuang glide evenly? Add what looks wrong.
+
+# Bosses of Chou Prison
+!dungeon 1003 2
+Fight Zi Sanqian and then Li Xiaotang. If it takes too long, !phase 2 jumps to the second phase.
+? Do both use different skills that fit their moves, and do the large warnings come in time? Add what looks wrong.
+
+# Own house
+!home
+Walk and jump on the grass of your plot for at least half a minute.
+? Do you stay on the ground?
+
+# In the air
+!unlock
+Jump three times, try to sprint while you do, then get on a flying mount.
+? Does all of it work? If there is a message, please copy it exactly.
+
+# Ready check
++
+Form a group. The leader starts the ready check.
+? Does it appear for both, and does the group show who is ready?
+
+# Look at others
++
+Right-click the picture of the other player and open his details.
+? Do you see his equipment with all hints and his stars?
+
+# Item in the chat
++
+The other player shows an item from his bag in the chat, you click it.
+? Does the click show the hint with the right values?
+
+# Damage meter
++
+Hit enemies together and open the damage meter.
+? Are both in it, and do the numbers roughly fit?
+
+# A tank holds the boss
++
+!dungeon 1028 1
+One plays a class that protects, with its second way of fighting. He attacks the boss first, the other one does damage. The tank also uses his taunt.
+? Does the boss stay with the tank, and does the taunt bring it back?
+
+# A healer raises somebody
++
+One of you is defeated in the dungeon and waits. The other one plays a class that heals (the Bard, for example), with its second way of fighting, and uses the skill for it on him.
+? Can the skill be used on the fallen, does the button appear for him, and does he stand up afterwards?
+
+# Trade
++
+Trade an item for some silver.
+? Does the window open for both, and does everybody have the right things afterwards?
+
+# Duel
++
+!level 73
+Right-click the other player, then the entry for the duel. The other one accepts. Fight to the end.
+? Do the question, the banner and the countdown appear, do you hit each other, and does it show who has won? Add how long it took.

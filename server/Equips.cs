@@ -124,21 +124,24 @@ sealed class Stats
     /// <summary>Without equipment.</summary>
     public static readonly Stats Bare = new(0, Levels.First, []);
 
-    public Stats(int vocation, int ownLevel, IEnumerable<(int Slot, int Tid, IEnumerable<Equips.Value> Values)> worn)
+    /// <summary>Stars: what the Astral Essence adds, by the same names, see <see cref="Astral.Gains"/>.</summary>
+    public Stats(int vocation, int ownLevel, IEnumerable<(int Slot, int Tid, IEnumerable<Equips.Value> Values)> worn, IReadOnlyDictionary<string, double>? stars = null)
     {
         var sum = new Dictionary<string, double>();
         double gear = 0;
         var own = Combat.Fighter(ownLevel);
         string main = Combat.MainOf(vocation);
+        void Count(string prop, double amount)
+        {
+            if (prop.StartsWith("prop_num_add_main", StringComparison.Ordinal)) prop = main; // "main" stands for the main attribute of the class
+            sum[prop] = sum.GetValueOrDefault(prop) + amount;
+        }
         foreach (var (slot, tid, values) in worn)
         {
             gear += (Equips.Of(tid)?.Level ?? 0) * SlotShare.GetValueOrDefault(slot);
-            foreach (var v in values)
-            {
-                string prop = v.Prop.StartsWith("prop_num_add_main") ? main : v.Prop; // "main" stands for the main attribute of the class
-                sum[prop] = sum.GetValueOrDefault(prop) + v.Amount;
-            }
+            foreach (var v in values) Count(v.Prop, v.Amount);
         }
+        foreach (var (prop, amount) in stars ?? new Dictionary<string, double>()) Count(prop, amount);
         double Of(string name) => sum.GetValueOrDefault("prop_num_add_" + name);
         double attack = Math.Max(Of("pd"), Of("md")), critical = Math.Max(Of("pcri_lv"), Of("mcri_lv")), defence = (Of("pdef_lv") + Of("mdef_lv")) / 2;
         double through = Math.Max(Of("pdef_minus_lv"), Of("mdef_minus_lv"));
@@ -157,11 +160,15 @@ sealed class Stats
         Show(835, Of("cd_accelerate_lv") / 5000, false);
     }
 
-    /// <summary>For the owner everything the character window shows, for the others the health.</summary>
+    /// <summary>What the character window shows under this number, null if it does not.</summary>
+    public double? Shown(int id) => _shown.FindIndex(s => s.Id == id) is >= 0 and var at ? _shown[at].Value : null;
+
+    /// <summary>For the owner everything the character window shows, for the others the health and the gear level.</summary>
     public void Add(Props p, bool self)
     {
         if (self)
             foreach (var (id, v, whole) in _shown) if (whole) p.Add(id, (long)Math.Round(v)); else p.Add(id, v);
+        else if (Shown(296) is { } gear) p.Add(296, (long)gear);
         p.Add(304, (long)Health); // prop_num_result_hp_max
     }
 }

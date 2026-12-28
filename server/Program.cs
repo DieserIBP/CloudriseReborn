@@ -68,6 +68,8 @@ static class Program
         try
         {
             config = Config.Load(data);
+            Choreography.Open(data);
+            Trials.Open(data);
             if (int.TryParse(Opt("--port", ""), out int wanted)) config = config with { Port = wanted };
             if (int.TryParse(Opt("--login-port", ""), out int wantedLogin)) config = config with { LoginPort = wantedLogin };
             if (config.Lan && !args.Contains("--lan") && !args.Contains("--internet") && !args.Any(a => a is "--check-config" or "--start-info" or "--find-client" or "--selftest" or "--bot"))
@@ -99,6 +101,7 @@ static class Program
 
             try { Content.Prepare(client, data); }
             catch (Exception e) when (e is InvalidDataException or IOException) { Console.Error.WriteLine(e.Message); return 1; }
+            Content.Answer(client, data);
         }
 
         if (args.Contains("--bot")) { await Bot.Run(config.Port, Opt("--account", "bot"), Opt("--ticket", "ticket"), CancellationToken.None); return 0; }

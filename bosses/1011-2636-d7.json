@@ -1,0 +1,20 @@
+{
+  "boss": 2636,
+  "name": "Ruin Guardian Suan Ni",
+  "basic": 4201058,
+  "modes": [7],
+  "note": "Times guessed, no recording exists. Skills and targets from the dungeon journal.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 5, "every": 40, "skill": 4201059, "target": "far", "rush": [ 1.6, 3.2 ], "warn": "Out of his way!", "color": "yellow", "note": "runs at somebody far away" },
+        { "at": 13, "every": 40, "skill": 4201061, "target": "far", "rush": [ 1.2, 2.0 ], "note": "leaps at somebody far away" },
+        { "at": 20, "every": 40, "skill": 4201069, "target": "random", "warn": "Step out of the line!", "note": "beam across the room" },
+        { "at": 28, "every": 52, "skill": 4201070, "note": "balls circle him, 5 s warning" },
+        { "at": 37, "every": 52, "skill": 4201063, "target": "random", "warn": "Run, the beam follows you!", "note": "beam follows somebody random, 8 s" },
+        { "at": 52, "every": 52, "skill": 4201065, "target": "random", "note": "three balls circle somebody random" }
+      ]
+    }
+  ]
+}

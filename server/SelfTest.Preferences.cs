@@ -49,7 +49,30 @@ static partial class SelfTest
         await Slot(1, 12, skill, false, PlayerPreferences.SetSlot, 0, 1, 12, skill, false);
         var mouse = PlayerPreferences.WithMouseSkill(Combat.MouseSkills(1), 0, 2, (int)skill["id"]!);
         await Prop(PlayerPreferences.SetSkill, PlayerPreferences.MouseSkills, mouse, 0, 2, skill["id"]);
+        // The player's own keys. The version belongs to them, the client starts anew without it.
+        var keys = new LuaTable().Set("ui.bag", new LuaTable(66L)).Set("move.dash", new LuaTable(null, 70L));
+        var keptKeys = new LuaTable().Set("ui.bag", new LuaTable(66L)).Set("move.dash", new LuaTable(null, 70L)).Set("Version", 3.8);
+        await Prop(PlayerPreferences.SaveKeys, PlayerPreferences.KeysFirst, keptKeys, true, keys, 3.8);
+        await Prop(PlayerPreferences.SelectKeys, PlayerPreferences.KeySet, true, true);
+        int group = (int)skill["id"]!;
+        var held = PlayerPreferences.WithGroup(null, group, 2);
+        var aimed = PlayerPreferences.WithGroup(null, group, 1);
+        await Prop(PlayerPreferences.HoldSkill, PlayerPreferences.Held, held, group, 2);
+        await Prop(PlayerPreferences.AimSkill, PlayerPreferences.Aimed, aimed, group, 1);
+        var names = new LuaTable(new LuaTable(""), new LuaTable("", null, "Boss"));
+        await Prop(PlayerPreferences.NameConfiguration, PlayerPreferences.ConfigurationNames, names, "Boss", 2, 3);
+        var hints = await HintsForBeginners(c, pid);
         // All of these are ignored, and the old values are still there after the next login.
+        await Send(PlayerPreferences.SaveKeys, true, new LuaTable());
+        await Send(PlayerPreferences.SaveKeys, true, "keys", 3.8);
+        await Send(PlayerPreferences.HoldSkill, 0, 1);
+        await Send(PlayerPreferences.HoldSkill, group, 3);
+        await Send(PlayerPreferences.NameConfiguration, "two\nlines", 1, 1);
+        await Send(PlayerPreferences.NameConfiguration, "Boss", 3, 1);
+        await Send(PlayerPreferences.NameConfiguration, new string('x', PlayerPreferences.LongestName + 1), 1, 1);
+        await Send(Hints.Start, 0, null);
+        await Send(Hints.Start, "131");
+        await Send(Hints.End, 29, true);
         await Send(PlayerPreferences.SetSlot, 0, 24, 1, skill, false);
         await Send(PlayerPreferences.SetSlot, 0, 1, 13, skill, false);
         await Send(PlayerPreferences.SetSlot, 2, 1, 1, skill, false);
@@ -77,7 +100,9 @@ static partial class SelfTest
         await c.Send(World.ClientEnter, new byte[21]);
         var entered = await Next(World.SyncEnter);
         foreach (var (prop, value) in new (int, object)[] { (PlayerPreferences.Game, game), (PlayerPreferences.Chat, chat), (PlayerPreferences.HudSecond, hud),
-            (PlayerPreferences.HudSelected, true), (PlayerPreferences.ItemShortcuts, items), (PlayerPreferences.Bars, bars), (PlayerPreferences.MouseSkills, mouse) })
+            (PlayerPreferences.HudSelected, true), (PlayerPreferences.ItemShortcuts, items), (PlayerPreferences.Bars, bars), (PlayerPreferences.MouseSkills, mouse),
+            (PlayerPreferences.KeysFirst, keptKeys), (PlayerPreferences.KeySet, true), (PlayerPreferences.Held, held), (PlayerPreferences.Aimed, aimed),
+            (PlayerPreferences.ConfigurationNames, names), (Hints.Seen, hints) })
         {
             var expected = new Props();
             PlayerPreferences.Write(expected, prop, value);
@@ -85,6 +110,43 @@ static partial class SelfTest
         }
         await Next(World.ScriptFrame, 546);
         await SkillBook(c, pid);
+    }
+
+    /// <summary>The hints for beginners: the client asks for one, the server counts how often it was there. Returns what is counted at the end.</summary>
+    static async Task<LuaTable> HintsForBeginners(Peer c, long pid)
+    {
+        // The answers that belong to the hints until the server has worked off everything before
+        async Task<List<object?[]>> Ask(params object?[] values)
+        {
+            await c.Send(World.ClientScript, Pickle.Pack(values));
+            await c.Send(World.ClientTimeSync, new byte[13]);
+            var answers = new List<object?[]>();
+            while (true)
+            {
+                var frame = await c.Next();
+                if (c.LastType == World.TimeSync) return answers;
+                if (c.LastType == World.SyncUpdate) answers.Add([frame]);
+                else if (c.LastType == World.ScriptFrame && Id(frame) is Hints.Started or Hints.Ended) answers.Add(Pickle.Unpack(frame));
+            }
+        }
+        static LuaTable Seen(params (long Hint, long Count)[] all) => all.Aggregate(new LuaTable(), (t, h) => t.Set(h.Hint, h.Count));
+        bool Counts(object?[] answer, LuaTable seen) => answer is [byte[] frame] && frame.AsSpan().SequenceEqual(World.Preference(pid, Hints.Seen, seen));
+
+        Expect(await Ask(Hints.Start, 131, 5000) is [[278L, 131L, 0L, 5000L]], "Hinweise: der Server startet, worum der Client bittet, mit dessen Wert");
+        var answers = await Ask(Hints.End, 131, true);
+        Expect(answers.Count == 2 && Counts(answers[0], Seen((131, 1))) && answers[1] is [690L, 131L, 1L], "Hinweise: ein gezeigter zählt, auch wenn man ihn wegklickt");
+        Expect((await Ask(Hints.End, 29, true)).Count == 0, "Hinweise: ein nie gezeigter zählt nicht, wenn nur das Fenster zugeht");
+        answers = await Ask(Hints.End, 22);
+        Expect(answers.Count == 1 && Counts(answers[0], Seen((131, 1), (22, 1))), "Hinweise: was man schon von selbst getan hat, braucht keinen mehr");
+        Expect(await Ask(Hints.Start, 131, 5000) is [[278L, 131L, 1L, 5000L]], "Hinweise: der Client erfährt, wie oft er schon da war");
+        answers = await Ask(115, 0, "!hints off");
+        Expect(answers is [[690L, 131L, 1L]], "Hinweise: abschalten räumt den gezeigten weg");
+        Expect((await Ask(Hints.Start, 6)).Count == 0, "Hinweise: abgeschaltet kommt keiner mehr");
+        answers = await Ask(115, 0, "!hints on");
+        Expect(answers.Count == 1 && Counts(answers[0], new LuaTable()) && await Ask(Hints.Start, 6) is [[278L, 6L, 0L, null]], "Hinweise: angeschaltet beginnen alle von vorn");
+        answers = await Ask(Hints.End, 6, false);
+        Expect(answers.Count == 2 && Counts(answers[0], Seen((6, 1))), "Hinweise: danach zählen sie neu");
+        return Seen((6, 1));
     }
 
     /// <summary>Way of fighting, glyphs, configurations and choices of the skill book. Ends with the first way and configuration again.</summary>
@@ -116,12 +178,30 @@ static partial class SelfTest
             Expect(quiet, what);
         }
 
-        await Send(Combat.ChangeMastery, 2);
-        await Update(World.Fights(pid, 1), "andere Kampfart gewählt");
-        await Send(Combat.ChangeMastery, 1);
-        await Update(World.Resource(pid, new(Class, true)), "Klassenpunkte der anderen Kampfart");
-        await Update(World.Fights(pid, 0), "zurück zur ersten Kampfart");
-        await Update(World.Resource(pid, new(Class, false)), "Klassenpunkte der ersten Kampfart");
+        // The client builds the bars when it hears of the other way. The passives of the old one have to be gone by then, and the bars come once more at the end.
+        async Task Switch(int way, string what)
+        {
+            await Send(Combat.ChangeMastery, way);
+            int late = 0;
+            byte[] frame;
+            bool changed = false;
+            do
+            {
+                frame = await c.Next();
+                if (c.LastType == World.ScriptFrame && Id(frame) == Talents.Remove) late += changed ? 1 : 0;
+                changed |= c.LastType == World.SyncUpdate && frame.AsSpan().SequenceEqual(World.Fights(pid, way - 1));
+            } while (!changed);
+            await Update(World.Resource(pid, new(Class, way == 2)), "Klassenpunkte dazu");
+            while (true)
+            {
+                frame = await c.Next();
+                if (c.LastType == World.ScriptFrame && Id(frame) == Talents.Remove) late++;
+                if (c.LastType == World.SyncUpdate && (System.Buffers.Binary.BinaryPrimitives.ReadUInt16LittleEndian(frame.AsSpan(8)) & 0xFFF) == PlayerPreferences.Bars) break;
+            }
+            Expect(late == 0, what);
+        }
+        await Switch(2, "andere Kampfart gewählt, die Leisten kommen zuletzt");
+        await Switch(1, "zurück zur ersten Kampfart, genauso");
 
         long glyph = Combat.GlyphsOf(Class).First(g => g.Mastery == 0 && g.Cost > 0).Id, foreign = Combat.GlyphsOf(3).First(g => !g.Classes.Contains(Class)).Id;
         var saved = new LuaTable().Set((long)Combat.GlyphPages, Combat.WithGlyph(null, Class, glyph, true, 1, 1));
@@ -145,7 +225,9 @@ static partial class SelfTest
         Expect(await Script(Combat.ConfigurationChanged) is [_, 1L, 2L], "zweite Konfiguration gewählt");
         await Send(Combat.ChangeConfiguration, 1, 1);
         Expect(await Script(Combat.ConfigurationChanged) is [_, 1L, 1L], "erste Konfiguration gewählt");
-        await Update(World.Learned(pid, Class, null), "gelernte Fähigkeiten der Konfiguration");
+        await Update(World.Learned(pid, Class, null, new(Levels.First, false, new HashSet<int>())), "gelernte Fähigkeiten der Konfiguration");
+        do await c.Next(); while (c.LastType == World.ScriptFrame);
+        Expect(c.LastType == World.SyncUpdate, "danach kommen die Leisten noch einmal, sonst zeigen sie die alten Fähigkeiten");
         await Send(Combat.ChangeConfiguration, 1, Combat.Configurations + 1);
         await Nothing("unbekannte Konfiguration abgelehnt", Combat.ConfigurationChanged);
 

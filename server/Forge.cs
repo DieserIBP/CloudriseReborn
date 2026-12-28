@@ -23,7 +23,7 @@ static class Forge
     public const int Whole = 100_000;
 
     public const int Strengthen = 256, Enchanting = 369, Repair = 52;           // from the client
-    public const int Update = 618, Durability = 38, Strengthened = 146, NotStrengthened = 401; // to the client
+    public const int Open = 515, Update = 618, Durability = 38, Strengthened = 146, NotStrengthened = 401; // to the client
 
     /// <summary>What one more level costs.</summary>
     public sealed record Price(long Money, int Material, int Count);

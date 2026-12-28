@@ -14,7 +14,7 @@ static class Items
     }
 
     /// <summary>What using an item does. Consume is how many are used up.</summary>
-    public sealed record Use(int Consume, long Money, int Heal, int[][] Gives, int Mount = 0);
+    public sealed record Use(int Consume, long Money, int Heal, int[][] Gives, int Mount = 0, int Pet = 0);
 
     sealed record File(Dictionary<int, int[]> Items, Dictionary<int, Use> Uses, Dictionary<int, int[]> Rewards, Dictionary<int, Dictionary<int, SortedDictionary<int, int[]>>> Drops, int[] Common);
 
@@ -173,7 +173,9 @@ sealed class Bag
     static LuaTable Saved(Equips.Value[] values) => new([.. values.Select(v => (object?)v.Save())]);
 
     /// <summary>The attributes the worn equipment gives. What is completely worn out gives nothing.</summary>
-    public Stats Stats() => new(_vocation, Level, _items.Where(i => i.Key.Place == Worn && !i.Value.Up.Broken).Select(i => (i.Key.Slot, i.Value.Tid, Worth(i.Value))));
+    public Stats Stats() => new(_vocation, Level, _items.Where(i => i.Key.Place == Worn && !i.Value.Up.Broken).Select(i => (i.Key.Slot, i.Value.Tid, Worth(i.Value))), Stars);
+    /// <summary>What the stars of the character add to its values, by the name of the property. Nothing of the bag itself, but it counts at the same place.</summary>
+    public IReadOnlyDictionary<string, double> Stars { get; set; } = new Dictionary<string, double>();
 
     static IEnumerable<Equips.Value> Worth(Item i)
     {
@@ -188,6 +190,17 @@ sealed class Bag
         foreach (var ((place, slot), i) in _items) if (place == Worn) t.Set(slot, i.Tid);
         return t;
     }
+
+    /// <summary>The same with everything about each piece, for whoever looks at the player: {[slot]=item}.</summary>
+    public LuaTable Gear()
+    {
+        var t = new LuaTable();
+        foreach (var ((place, slot), i) in _items) if (place == Worn) t.Set(slot, Record(i));
+        return t;
+    }
+
+    /// <summary>A thing of the player by its own number, wherever it lies.</summary>
+    public LuaTable? RecordOf(long uid) => _items.Values.FirstOrDefault(i => i.Uid == uid) is { } i ? Record(i) : null;
 
     /// <summary>For prop_sys_equip_solutions, the names of the sets.</summary>
     public LuaTable SetNames() => new([.. _sets.Select((s, i) => (object?)new LuaTable().Set("loc", FirstSet + i).Set("name", s.Name).Set("simpleName", s.Short))]);
@@ -220,7 +233,9 @@ sealed class Bag
     {
         // The client adds the third number of a value to it: what strengthening gives
         LuaTable Values(Equips.Value[] all) => new([.. all.Select(v => (object?)v.ToLua(v.Amount * Forge.BonusOf(v.Prop, i.Up.Strength)))]);
-        var t = new LuaTable().Set("durability", Forge.Whole - i.Up.Wear).Set("strengthen_level", i.Up.Strength).Set("basic_prop", Values(i.Basic)).Set("hyper_prop", Values(i.Random));
+        var t = new LuaTable().Set("strengthen_level", i.Up.Strength).Set("basic_prop", Values(i.Basic)).Set("hyper_prop", Values(i.Random));
+        // Jewelry and the like never wears. With a number here the client divides it by a maximum it does not have, and the hints of everything worn stay empty.
+        if (Forge.Wears(i.Tid)) t.Set("durability", Forge.Whole - i.Up.Wear);
         if (Forge.EnchantOf(i.Up.Enchant) is { } e)
             t.Set("enchant_prop", new LuaTable(new LuaTable(e.Prop, e.Amount)).Set("enchant_id", e.Id).Set("enchant_level", e.Level).Set("material_id", i.Up.Enchant));
         return t;
@@ -315,6 +330,11 @@ sealed class Bag
         var needs = new Dictionary<int, int>();
         long money = 0;
         for (; Forge.NextOf(tid, strength) is { } price; strength++) { money += price.Money; needs[price.Material] = needs.GetValueOrDefault(price.Material) + price.Count; }
+        // And for everything else it wears a few steps, so the smith can be tried with any of it.
+        const int Steps = 3;
+        foreach (var ((place, slot), i) in _items.ToArray())
+            if (place == Worn && slot != Hand)
+                for (int s = i.Up.Strength; s < i.Up.Strength + Steps && Forge.NextOf(i.Tid, s) is { } price; s++) { money += price.Money; needs[price.Material] = needs.GetValueOrDefault(price.Material) + price.Count; }
         Pay(money);
         foreach (var (material, count) in needs) Give(material, count);
         int charm = Forge.Charms.Where(e => Forge.Fits(e.Key, tid, _vocation, Level)).OrderByDescending(e => e.Value.Level).ThenBy(e => e.Key).FirstOrDefault().Key;

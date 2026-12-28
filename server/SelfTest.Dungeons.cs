@@ -16,6 +16,9 @@ static partial class SelfTest
             Directory.CreateDirectory(dir);
             Copies();
             BossRules();
+            var threat = ThreatRules();
+            await ChoreographyRules();
+            await threat;
             var accounts = new Accounts(dir);
             await Exploring(dir, accounts, stop.Token);
             Console.WriteLine("Teil Dungeons bestanden");
@@ -46,6 +49,8 @@ static partial class SelfTest
             int stops = d.Value.Stops.Where(s => s.Bosses.Any(b => b.Difficulties.Contains(m.Key))).Sum(s => s.Packs.Take(2).Sum(p => Math.Min(3, p.Length)));
             return some.Length == alone + stops && some.TakeLast(stops).All(e => e.Level == m.Value.Level) && some.Select(e => e.Uid).Distinct().Count() == some.Length;
         })), $"Dungeons: gewöhnliche Gegner in {crowded.Length}, so viele wie eingestellt und auf der Stufe der Schwierigkeit");
+        var hard = Dungeons.Enemies(crowded[0].Key, crowded[0].Value.Modes.Keys.Last(), 1, 1).ToArray();
+        Expect(hard.Any(n => n.Boss) && hard.Any(n => !n.Boss) && hard.All(n => World.EnterNpc(n, 1)[9] == crowded[0].Value.Modes.Keys.Last()) && World.EnterNpc(Quests.On(5)[0])[9] == 0, "Dungeons: der Client erfährt die Schwierigkeit jedes Gegners, in der Welt ist sie 0");
         Expect(Dungeons.All.Values.All(d => d.Stops.All(s => s.Packs.All(p => p.Length is >= 3 and <= 5 && p.All(spot => d.Stops.All(o => Way(spot, o.Arrive) > 700 && o.Bosses.All(b => Way(spot, b.Place) > 1000)))))),
             "Dungeons: kein gewöhnlicher Gegner steht am Ankunftsort oder beim Boss");
         static double Way(float[] a, float[] b) => Math.Sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]));
@@ -320,6 +325,7 @@ static partial class SelfTest
             foreach (var p in new[] { c, d }) await Say(p, 528, Search, true, false, false, true, false);
             await Offered();
             foreach (var p in new[] { d, c, b, a }) await Reply(p, 3);
+            foreach (var p in new[] { a, b, c, d }) Expect((await Get(p, 781)) is [_, (long)Search, _, false, ..], "Gruppensuche: haben alle angenommen, verschwindet das Zeichen an der kleinen Karte");
             var group = (LuaTable)(await Get(d, 572))[1]!;
             var found = new[] { await Arrive(a), await Arrive(b), await Arrive(c), await Arrive(d) };
             Expect(group["leader_id"] is long first && first == pidA && ((LuaTable)group["members"]!).Hash.Count == 4 && found.All(f => f is { Map: Cave, Difficulty: 2 } && f.Copy == found[0].Copy), "Gruppensuche: alle nehmen an, eine Gruppe und eine Kopie für alle");

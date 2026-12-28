@@ -142,7 +142,7 @@ if ($Konten) {
 
 if (-not $running) {
     $process = Start-Process $exe -ArgumentList "--data `"$data`" --port $Port --login-port $LoginPort$(if ($Lan) { ' --lan' })$(if ($Internet) { ' --internet' })$(if ($Konten) { ' --accounts' })" -WorkingDirectory $PSScriptRoot -PassThru
-    $until = (Get-Date).AddSeconds(60)      # der erste Start liest die Spieldaten
+    $until = (Get-Date).AddSeconds(300)     # der erste Start liest die Spieldaten, das dauert auf manchen Rechnern Minuten
     while (-not ($ready = Get-ServerStatus)) {
         if ($process.HasExited -or (Get-Date) -gt $until) { Stop-WithMessage "The server did not start. See $data\server.log for details" }
         Start-Sleep -Milliseconds 300

@@ -13,7 +13,12 @@
 | 172 → 480, 231 | Client | Submit and rewards |
 | 382 → 528 | Client | Waypoints |
 | 345 | Client | Close dialog |
+| 323 → 42 | Client | Sign above one NPC that appears |
+| 305 → 596 | Client | The same for a list, after every change of a quest. Answer `{[uid]=sign}` |
+| 73, 625 | Server | Templates that are only there for quests (property 1253). They glow while needed |
 
 NPC uid normally equals 100000 + template. Decode scene as map shifted left four bits plus part. Vocation is a bitmask. Targets use KindN with Num, Description, Hint and TraceScene. Progress maps kind to numbered counts. TargetCustom uses Max, up to four scripted steps. TargetCustomProgressesTraceNpcs key 1 holds templates. Triggers may give x,y or just a name. Region boundaries are missing. Infer arrival from 97.
 
 MapQuest and MapRaderQuestTarget skip entries without position [1]. For 546 include npc, name, icon_type, acceptable and the 528-style position with fX, fY, fZ, uid, tid and area. Icon 1 is inferred.
+
+Signs (property 1254) are 1 not yet available, 2 waits for the end (both grey), 3 has a quest, 4 takes a finished one, 5 is to be spoken to. The kind of the quest × 16 on top changes the color. Goals mark their targets through `IDs`, `Npc` and `TraceNpcs`, and `NpcDifficulty` has to contain the bit of the NPC's difficulty.

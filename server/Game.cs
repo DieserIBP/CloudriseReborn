@@ -72,6 +72,26 @@ sealed partial class Game
         foreach (var (map, here) in Quests.Enemies) foreach (var npc in here) _fight.Add(npc, map);
         foreach (var (map, boss) in WorldBosses.Standing) _fight.Add(boss, map);
         _fight.Returned += e => { foreach (var o in OnScene(e.Scene)) Present(o, e); };
+        _fight.Raised += (pid, by, death) => _ = Offer(pid, by, death);
+        _fight.Practised += (pid, done) =>
+        {
+            Connection? c;
+            lock (_world) c = _online.GetValueOrDefault(pid);
+            if (c?.Selected is { } actor) c.Post(World.ScriptFrame, Pickle.Pack(World.ChatMessage, 0L, World.PlayerLink(actor), "Server: " + done, null));
+        };
+        _fight.Dressed += e => { foreach (var o in OnScene(e.Scene)) Dress(o, e); };
+        _fight.Flagged += Flag;
+        _fight.Strays += (pid, seconds) =>
+        {
+            Connection? c;
+            lock (_world) c = _online.GetValueOrDefault(pid);
+            c?.Post(World.ScriptFrame, Pickle.Pack(World.ChatMessage, 60L, "", $"Come back to the flag within {seconds} seconds, or the duel is lost", null));
+        };
+        _fight.Cooling = _cooldowns;
+        _fight.PlacesChanged = pid => _ = Task.Run(() => RenewBars(pid));
+        _fight.AimOf = pid => { lock (_world) return _online.GetValueOrDefault(pid)?.Target ?? 0; };
+        _fight.TeamOf = pid => { lock (_world) return _online.GetValueOrDefault(pid) is { Team: not 0 } c ? [.. _online.Where(o => o.Value.Team == c.Team).Select(o => o.Key)] : [pid]; };
+        if (Config.Now.SkillPrograms) Program.Log(_fight.UsePrograms(true) ? "The skills follow the programs of the client" : "skillPrograms: the programs of the client are not there, the skills go by its tables");
         _homes = new(_store);
         OldSaves.Import(dataDir, _store);
         _lastPid = Math.Max(1000, _store.LastId());
@@ -113,7 +133,7 @@ sealed partial class Game
     /// <summary>Script messages. The topics are asked in turn, the first one that knows the message handles it.</summary>
     public async Task Handle(Connection c, int msg, object?[] a, CancellationToken stop)
     {
-        if (await TradeMessage(c, msg, a, stop)) return;
+        if (await TradeMessage(c, msg, a, stop) || DuelMessage(c, msg, a)) return;
         // Commands may change another player. They take the gates themselves and never two at once.
         if (msg == 115 && a.ElementAtOrDefault(1) is string line && line.StartsWith('!')) { await Command(c, line, stop); return; }
         if (HasPasswords && !c.Admin && IsHeavy(msg)) await c.Watch.Work.Wait(stop);
@@ -132,6 +152,7 @@ sealed partial class Game
         or 177 or 34 or 429 or 322 // shop window, wardrobe
         or PlayerPreferences.SaveGame or PlayerPreferences.SaveChat or PlayerPreferences.SaveHud or PlayerPreferences.SelectHud
         or PlayerPreferences.SaveItemShortcuts or PlayerPreferences.SetSlot or PlayerPreferences.SetSkill or Combat.Choose or Combat.ChangeMastery or Combat.ChangeConfiguration or Combat.SwitchGlyph
+        or PlayerPreferences.SaveKeys or PlayerPreferences.SelectKeys or PlayerPreferences.HoldSkill or PlayerPreferences.AimSkill or PlayerPreferences.NameConfiguration or Hints.End
         or 351 or 383 or 107 or 33 or 12 or 148 or 398 or 176 // guild abilities, tasks and bank
         or 503 or 401 or 396 or 375 or 7 or 104 // friends, ignored players, search
         or 363 or 165 or 296 or 218 or 190 or 98 or 50 or 44 // mail
@@ -140,6 +161,7 @@ sealed partial class Game
         or MakeRecipe or CookRecipe or StudyRecipe or RefineMaterial or ExtractFromSlot or ExtractByItem or CookIngredients
         or BuyHome or BuyFreeHome or MoveHome or ReturnHome or HomesOfPlanet or SavePlan or LoadPlan or KeepPrefab
         or Combat.Choose or Combat.ChangeMastery or Combat.ChangeConfiguration or Combat.SwitchGlyph
+        or Pets.Change or Astral.Light
         or 167; // mounts
 
     async Task Dispatch(Connection c, int msg, object?[] a, CancellationToken stop)
@@ -155,8 +177,12 @@ sealed partial class Game
             await ForgeMessage(c, msg, a, stop) ||
             await MallMessage(c, msg, a, stop) ||
             await WindowMessage(c, msg, a, stop) ||
+            await HintMessage(c, msg, a, stop) ||
             await GestureMessage(c, msg, a, stop) || // before the mounts, both use 85
             await MountMessage(c, msg, a, stop) ||
+            await PetMessage(c, msg, a, stop) ||
+            await AstralMessage(c, msg, a, stop) ||
+            await InspectMessage(c, msg, a, stop) ||
             await TeamMessage(c, msg, a, stop) ||
             c.InWorld && DropMessage(c, msg, a) ||
             c.InWorld && FinderMessage(c, msg, a) ||

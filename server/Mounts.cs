@@ -28,7 +28,7 @@ static class Mounts
     /// <summary>Buffs every rider has: it cannot dodge or jump twice, and with one that flies it can take off. Their scripts run in the client.</summary>
     public const int Riding = 10105, Flying = 1090064;
     /// <summary>The boost in the air. Its script in the client makes the flight three times as fast. The skills that begin it and end it (1000124 near the ground).</summary>
-    public const int Boost = 1090056, BoostSkill = 1000115, BrakeSkill = 1000116, LandSkill = 1000124;
+    public const int Boost = 1090056, BoostSkill = 1000115, BrakeSkill = 1000116, LandSkill = 1000124, TouchSkill = 1000040;
     /// <summary>Skills that belong to riding: mounting, taking off, moves in the air. All others end it.</summary>
     public static bool IsRidersSkill(int skill) => skill is 2004 or 10101 || skill / 10000 == 100;
 

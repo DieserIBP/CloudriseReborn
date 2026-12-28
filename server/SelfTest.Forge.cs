@@ -87,6 +87,10 @@ static partial class SelfTest
 
         // Worn: the values rise, wear counts, a broken piece gives nothing
         Expect(bag.Move(2, 1, 9, 11), "Schmiede: neue Waffe angelegt");
+        var chest = Bag.From(null, 1);
+        int jewel = Equips.All.First(t => !Forge.Wears(t) && Items.Of(t) is not null);
+        chest.Give(jewel, 1);
+        Expect(bag.RecordAt(9, 11)!["equip_prop"] is LuaTable sword && Convert.ToInt64(sword["durability"]) == Forge.Whole && chest.RecordAt(2, SlotOf(chest, jewel))!["equip_prop"] is LuaTable ring && ring["durability"] is null, "Schmiede: was nicht abnutzt, hat keine Haltbarkeit");
         var plain = bag.Stats();
         bag.Strengthen(9, 11);
         var strong = bag.Stats();
@@ -196,6 +200,10 @@ static partial class SelfTest
         int tid = (int)(long)((LuaTable)weapon["crt"]!)["tid"]!;
         var price = Forge.NextOf(tid, 0)!;
         string Money = $"SELECT money FROM characters WHERE id = {pid}", Strength = $"SELECT strength_level FROM character_items WHERE character_id = {pid} AND item_id = {tid}";
+        var smith = Shops.On(3).First(m => m.Shop == Shops.Smith).Npc;
+        await Go($"!npc {smith.Tid}");
+        Expect((await Do(11, smith.Uid)).Any(m => m is [(long)Forge.Open, long who] && who == smith.Uid), "Schmiede: der Schmied öffnet das Fenster zum Verstärken (515)");
+        Expect(Shops.AtSmith(Travel.Command($"!npc {smith.Tid}", 3)!) && !Shops.AtSmith(new(3, smith.X + 5000, smith.Y, smith.Z, 0)), "Schmiede: verstärkt wird nur bei ihm");
         var done = await Do(Forge.Strengthen, 2, weapon["slot"]);
         Expect(Has(done, Forge.Strengthened) && !Has(done, Forge.NotStrengthened) && Prop(done) is { } one && one["strengthen_level"] is 1L
             && ((LuaTable)((LuaTable)one["basic_prop"]!).Array[0]!).Array is [string, double amount, double bonus, ..] && Math.Abs(bonus - amount * 0.015) < 1e-6, "Schmiede: Verstärken kommt an (618, 146), mit dem Zuwachs");

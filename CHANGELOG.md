@@ -4,6 +4,88 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- New: **Boss fights of the first dungeons.** The bosses of Frostbitten Path, Nightmare Temple of Mercy, Chou Prison, Raging River Ruins and Yemo City use their own skills in order, call helpers, change phases and warn before dangerous moves.
+  Encounter files in `bosses`, own ones in `data/bosses`. Times from recorded fights or guessed, each file says which. Bosses have a usual attack of their own, shooters keep their distance and a rush is one even glide. `!phase`, `!voice` and `!music` help while building.
+  Wu Yeyu was seen in the client in all phases, the revised versions are open.
+
+- New: **Golden shell.** Hits wear down the golden bar of a boss, and when it breaks he falls and lies there for eight seconds.
+  3000 per player, a rule of our own. Practice posts have one too. Self-test and client scripts without a picture.
+
+- New: **Skills work like in the original.** Stacks, instant skills, passives and special stars follow the programs that your own game carries.
+  Turn it on with `!scripts on` or `skillPrograms` in `server.json`. Read from the installed executable at the first start, none of it is part of the project. Fire and ice stacks of a Bard were seen in the client.
+
+- New: **Things on the ground.** Formations, bursting notes and the cauldron of the Bard appear and do what they should.
+  Part of the skill programs, for all classes. Not yet seen in the client.
+
+- New: **Duels.** Challenge another player from his menu and fight until one of you would fall.
+  Strength 15%, at most 12% of the health per hit, five minutes. Rules of our own. Not yet seen in the client.
+
+- New: **Tanks hold enemies.** Enemies follow whoever has the most threat, and a taunt brings them back.
+  Healing counts half, hits of a tank five times. The client shows its threat list. Not yet seen in the client.
+
+- New: **Astral Essence.** Open the star map and light stars that make your character stronger.
+  24 points from levels, 74 more from first victories over dungeon bosses. `!astral reset` frees them. Seen in the client, switching saved sets is missing.
+
+- New: **Companions.** Choose a look for your companion, and it follows you.
+  Looks come from items, `!pet all` unlocks them for testing. Seen in the client. Feeding and skills are missing.
+
+- New: **Healers raise the fallen.** A fallen player gets a button with the name of the healer and stands up on the spot.
+  30 seconds to accept, 35% health. With a party in a dungeon the window waits five minutes. Not yet seen in the client.
+
+- New: **Practice post.** Hit a post that never falls and read your damage per second.
+  `!dummy`, seen in the client.
+
+- New: **Guided test.** Administrators can type `!test` and are led through everything that is new.
+  Cases in `docs/GUIDED-TEST.txt`, answers in `data/test-results.txt`. Used in the client.
+
+- New: **Look at other players.** See their equipment, skills, glyphs and stars, and click items they show in the chat.
+  Not yet seen in the client.
+
+- New: **Signs above quest givers.** An exclamation mark shows who has a quest, a question mark who takes a finished one.
+  Seen in the client. One giver on map 5 still shows none.
+
+- New: **Hints for beginners.** The hints of the original appear again, each as often as before.
+  `!hints off` and `!hints on`. Not yet seen in the client.
+
+- New: **A smith for your equipment.** He stands with the merchants and strengthens what you wear.
+  `!npc 2044`, `!kit` for testing. The window was seen in the client.
+
+- New: **Music and voices in boss fights.** Bosses speak, and a fight can have its own music.
+  Named in the encounter files, words and sounds come from the installed client. Heard in the client.
+
+- New: **Search for items.** `!find` looks for items by name in English, German or Chinese.
+  Seen in the client.
+
+- Improved: **Enemies walk.** They run on their feet, go around rocks and fences and walk home again.
+  Exact heights and ways around every enemy (`ground.bin`, `walk.bin`). The game data is read once more on the next start.
+
+- Improved: **Enemies notice players.** Those with a red name attack on their own, those with a yellow one only fight back.
+  Sight from the client's table or by faction. `enemies` in `server.json` changes it.
+
+- Improved: **Room in towns.** Merchants and other people stand next to each other instead of inside each other.
+  Only those whose place is guessed. Enemies with a guessed place stand outside of towns.
+
+- Improved: **Skills grow with you.** Skills and passives rise with your level or with a quest.
+  Rules of `combat_skill_upgrade`, without a price. `!unlock` helps characters raised by command.
+
+- Fixed: **Flying and boost.** Flying uses its own moves, and the boost really is faster.
+  The client needs property 232 together with 1321. Seen in the client.
+
+- Fixed: **Skills with a target.** Enemies count as hostile, so skills no longer ask for a target first.
+  Reputation list 658 on every map. Seen in the client.
+
+- Fixed: **Skill icons after a map change.** Icons and hints no longer stand still until the next login.
+  The client keeps its own character (92). Seen in the client. `rebuildFigure` restores the old way.
+
+- Fixed: **Own keys stay.** Changed keys, held keys and names of configurations are saved for each character.
+  Seen in the client.
+
+- Fixed: **Locked windows.** Crafting, materials, dungeon search, star map and companions open now.
+  The client waits for switches that the server never sent.
+
+- Fixed: **Ready check and other windows.** The answer "ready" counts, and the windows for guild, hints and dungeon search no longer stop with an error.
+  Checked with the scripts of the client.
+
 - Improved: **Housing and party guides.** Learn how blueprints handle missing furniture, how to check daily rewards and how parties share loot.
   Checked commands, configuration, packet references and client test criteria against the server implementation.
 

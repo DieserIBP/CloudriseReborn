@@ -8,6 +8,12 @@ sealed partial class Game
         if (msg is not (AuctionHouse.Search or AuctionHouse.MySales or AuctionHouse.MyBids or AuctionHouse.PlaceBid or AuctionHouse.Buyout
             or AuctionHouse.Put or AuctionHouse.Cancel or AuctionHouse.Market)) return false;
         if (!c.InWorld || c.Items is null) return true;
+        if (msg == AuctionHouse.Market)
+        {
+            // Every tooltip of an item asks for the price, wherever the player stands. A refusal would be an error on the screen each time.
+            if (Config.Now.Auction.Enabled && Num(a.ElementAtOrDefault(0)) is { } wanted and > 0 and <= int.MaxValue) _auction.Price(c, (long)wanted);
+            return true;
+        }
         if (!Config.Now.Auction.Enabled) { await c.Send(stop, Mail.Error, AuctionHouse.Refused); return true; }
         if (!Allowed(c, Shops.AtAuction(c.Place), "auction house without an auctioneer")) { await c.Send(stop, Mail.Error, AuctionHouse.Away); return true; }
         if (_fight.LifeOf(Pid(c.Selected!)) <= 0) { await c.Send(stop, Mail.Error, AuctionHouse.Dead); return true; }
@@ -23,7 +29,6 @@ sealed partial class Game
                 return true;
             }
             case AuctionHouse.MySales or AuctionHouse.MyBids: _auction.Own(c, msg == AuctionHouse.MyBids); return true;
-            case AuctionHouse.Market: if (Arg(0) is { } tid and > 0 and <= int.MaxValue) _auction.Price(c, tid); return true;
             case AuctionHouse.PlaceBid: if (Arg(0) is { } id && Arg(1) is { } amount) _auction.Bid(c, id, amount); break;
             case AuctionHouse.Buyout: if (Arg(0) is { } lot && Arg(1) is { } price) _auction.BuyNow(c, lot, price); break;
             case AuctionHouse.Cancel: if (Arg(0) is { } gone) _auction.Withdraw(c, gone); break;

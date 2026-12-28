@@ -130,7 +130,8 @@ static partial class SelfTest
     static void Configuring()
     {
         static bool Bad(string text) => Throws<InvalidDataException>(() => Config.Parse(text));
-        Expect(Config.Parse("{}") == new Config() && (Config.Now with { Gear = new Config().Gear, Bosses = new Config().Bosses }) == new Config() && Config.Parse("// nur ein Name\r\n{\r\n  // Kommentar\r\n  \"realmName\": \"Jadewald // Süd\"\r\n}").RealmName == "Jadewald // Süd", "Einstellungen: was fehlt, bleibt die Vorgabe");
+        Expect(Config.Parse("{}") == new Config() && (Config.Now with { Gear = new Config().Gear, Bosses = new Config().Bosses, Enemies = new Config().Enemies }) == new Config() && Config.Parse("// nur ein Name\r\n{\r\n  // Kommentar\r\n  \"realmName\": \"Jadewald // Süd\"\r\n}").RealmName == "Jadewald // Süd", "Einstellungen: was fehlt, bleibt die Vorgabe");
+        Expect(Config.Parse("{\"enemies\": {\"attack\": false, \"sight\": 2}}").Enemies is { Attack: false, Sight: 2, Stroll: true } && Bad("{\"enemies\": {\"sight\": 0}}"), "Einstellungen: Gegner");
         Expect(Config.Parse("{\"bosses\": {\"health\": 2, \"world\": false}}").Bosses is { Health: 2, World: false, ReturnMinutes: 30 } && Bad("{\"bosses\": {\"health\": 0}}") && Bad("{\"bosses\": null}"), "Einstellungen: Bosse");
         Expect(Bad("") && Bad("{ \"prot\": 1 }") && Bad("{ \"port\": 80 }") && Bad("{ \"serverName\": \"a:b\" }") && Bad("{ \"serverName\": null }") && Bad("{ \"rates\": { \"money\": -1 } }") && Bad("{ \"rates\": null }")
             && Bad("{ \"address\": \"192.168.1.2\" }") && Bad("{ \"lan\": true, \"address\": \"8.8.8.8\" }") && Bad("{ \"port\": 65500 }"), "Tippfehler und unsinnige Werte werden gemeldet");
@@ -434,7 +435,8 @@ static partial class SelfTest
         long[] known = [351, 383, 107, 33, 12, 148, 398, 176, 363, 165, 296, 218, 190, 98, 50, 44, 130, 402, 292, 304, 166, 10, 97, 262, 379, 11, 307, 172, 382, 258, 198, 434, 395, 127, 298, 222, 140, 502, 29, 158, 287, 219, 361, 115,
             195, 24, 508, 131, 9, 420, 125, 455, 263, 111, 181, 187, 403, 506, 186, 393, 331, 283, 356,
             7, 503, 401, 396, 375, 435, 104,
-            554, 37, 450, 534, 56, 433, 470, 20, 539, 55, 340, 119, 36, 60, 133, 288, 75, 155];
+            554, 37, 450, 534, 56, 433, 470, 20, 539, 55, 340, 119, 36, 60, 133, 288, 75, 155,
+            274, 422, 390, 462, 109, 334, 487, 413, 59, 535, 202, 498, 78, 284, 473];
         var (maker, tcpM, _) = await Enter(game, accounts.Issue(accounts.Find("Chef")!, IPAddress.Loopback), "Chef", stop);
         await maker.Next();
         var pids = new List<long>();

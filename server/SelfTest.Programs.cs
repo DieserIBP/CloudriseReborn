@@ -1,0 +1,245 @@
+using System.Text;
+
+namespace CloudriseReborn;
+
+/// <summary>
+/// The machine for the programs of the skills and how skills, effects, buffs and passives take their course with them. The programs here are our own: written for this test,
+/// compiled with Lua 5.3 and with the byte behind the head left out that the client does without. The source stands above each.
+/// </summary>
+static partial class SelfTest
+{
+    //   local B = { hi = function(s) return "hi " .. s.n end } B.__index = B
+    //   function all(...)
+    //     local o, t = setmetatable({ n = "x" }, B), {}
+    //     for i = 1, 3 do local j = i * 10 t[i] = function() j = j + 1 return j end end
+    //     t[1]()
+    //     local ok, why = pcall(function() error("bad", 0) end)
+    //     local s = 0 for k, v in pairs({ 5, 6, a = 7 }) do s = s + v end
+    //     return o:hi(), t[1](), t[2](), -7 // 2, -7 % 3, 7 / 2, 5 & 3 | 8, ok, why, s, select("#", ...), "10" + 5, math.floor(3.7)
+    //   end
+    //   function endless() while true do end end
+    //   function broken() return nothing.at.all end
+    const string Machine = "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";
+
+    //   function OnPassiveSkillStart(process, passive, owner, lv)
+    //     process:AddPropScope(owner, nil, 1, 1391, 900101, "ratio1", passive:GetPassiveSkillData("custom_params").more)
+    //     process:AddPropScope(owner, "cd", 0, 1387, 900301, "cd", -400)
+    //     process:RegEvent(owner, 18, "OnHit", 2)
+    //   end
+    //   function OnHit(process, stacks, nr, owner, result)
+    //     if result.effect:GetTID() == 900101 and result.hp < 0 then process:AddBuff(1090002, owner, nil, nil, stacks) end
+    //   end
+    //   function BeforeEffectBeforeCount(process, effect, owner, target, result) result.hp = result.hp * 2 end
+    const string APassive = "G0x1YVMAGZMNChoKBAgECAh4VgAAAAAAAAAAAAAAKHdAF0Bjb21iYXQvcGFzc2l2ZS85MDAwMDEAAAAAAAAAAAABAgcAAAAsAAAACAAAgCxAAAAIAICALIAAAAgAAIEmAIAAAwAAAAQUT25QYXNzaXZlU2tpbGxTdGFydAQGT25IaXQEGEJl" +
+        "Zm9yZUVmZmVjdEJlZm9yZUNvdW50AQAAAAEAAwAAAAABAAAABQAAAAQADxwAAAAMAUAAgAEAAcQBAAABQgAAQYIAAIHCAADBAgEADEPBAIGDAQAkg4ABB8NBBiRBgAQMAUAAgAEAAcEBAgABQgIAQYICAIHCAgDBAgIAAQMDACRBgAQMQUMA" +
+        "gAEAAcGBAwABwgMAQQIEACRBAAMmAIAAEQAAAAQNQWRkUHJvcFNjb3BlEwEAAAAAAAAAE28FAAAAAAAAEwW8DQAAAAAABAdyYXRpbzEEFEdldFBhc3NpdmVTa2lsbERhdGEEDmN1c3RvbV9wYXJhbXMEBW1vcmUEA2NkEwAAAAAAAAAAE2sF" +
+        "AAAAAAAAE828DQAAAAAAE3D+////////BAlSZWdFdmVudBMSAAAAAAAAAAQGT25IaXQTAgAAAAAAAAAAAAAAAAAAABwAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAADAAAAAwAAAAMAAAADAAAA" +
+        "AwAAAAMAAAADAAAAAwAAAAMAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAFAAAABAAAAAhwcm9jZXNzAAAAABwAAAAIcGFzc2l2ZQAAAAAcAAAABm93bmVyAAAAABwAAAADbHYAAAAAHAAAAAAAAAAABgAAAAgAAAAFAAwPAAAARwFAAkxB" +
+        "wAJkgQABH4DAAh4AAoBHwUACIADBAh5AAYBMQUEAwYEBAAACgAFEAoAAwAKAAGRBgAMmAIAABwAAAAQHZWZmZWN0BAdHZXRUSUQTBbwNAAAAAAAEA2hwEwAAAAAAAAAABAhBZGRCdWZmE9KhEAAAAAAAAAAAAAAAAAAPAAAABwAAAAcAAAAH" +
+        "AAAABwAAAAcAAAAHAAAABwAAAAcAAAAHAAAABwAAAAcAAAAHAAAABwAAAAcAAAAIAAAABQAAAAhwcm9jZXNzAAAAAA8AAAAHc3RhY2tzAAAAAA8AAAADbnIAAAAADwAAAAZvd25lcgAAAAAPAAAAB3Jlc3VsdAAAAAAPAAAAAAAAAAAJAAAA" +
+        "CQAAAAUABgQAAABHAUACT0HAAgpBAYAmAIAAAgAAAAQDaHATAgAAAAAAAAAAAAAAAAAAAAQAAAAJAAAACQAAAAkAAAAJAAAABQAAAAhwcm9jZXNzAAAAAAQAAAAHZWZmZWN0AAAAAAQAAAAGb3duZXIAAAAABAAAAAd0YXJnZXQAAAAABAAA" +
+        "AAdyZXN1bHQAAAAABAAAAAAAAAAHAAAABQAAAAEAAAAIAAAABgAAAAkAAAAJAAAACQAAAAAAAAABAAAABV9FTlY=";
+
+    //   local function listen(process, owner) process:RegEvent(owner, 12, "OnHit", owner:GetPropertyValue(695), nil, "more") end
+    //   function OnHit(process, more, nr, owner, result) if result.hp < 0 then result.hp = result.hp * (1 + more) end end
+    //   function OnChanged(process, params, nr, owner, was, now) listen(process, owner) end
+    //   function OnPassiveSkillStart(process, passive, owner, lv)
+    //     listen(process, owner)
+    //     process:RegActorPropertyChanged(owner, 695, "OnChanged")
+    //   end
+    const string AStar = "G0x1YVMAGZMNChoKBAgECAh4VgAAAAAAAAAAAAAAKHdAGEBjb21iYXQvcGFzc2l2ZS8yMTAxOTk5AAAAAAAAAAAAAQIIAAAALAAAAGxAAAAIQACAbIAAAAhAgIBswAAACEAAgSYAgAADAAAABAZPbkhpdAQKT25DaGFuZ2VkBBRPblBhc3Np" +
+        "dmVTa2lsbFN0YXJ0AQAAAAEABAAAAAABAAAAAQAAAAIACgsAAACMAEAAAAGAAEFBAACBgQAAzMHAAEECAQDkgYABBAIAAEFCAQCkQAAEJgCAAAYAAAAECVJlZ0V2ZW50EwwAAAAAAAAABAZPbkhpdAQRR2V0UHJvcGVydHlWYWx1ZRO3AgAA" +
+        "AAAAAAQFbW9yZQAAAAAAAAAACwAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAQAAAAEAAAABAAAAAgAAAAhwcm9jZXNzAAAAAAsAAAAGb3duZXIAAAAACwAAAAAAAAAAAgAAAAIAAAAFAAcIAAAARwFAAiBAwAIewACARwFA" +
+        "Ao1BAIFPgYECCkEBgCYAgAADAAAABANocBMAAAAAAAAAABMBAAAAAAAAAAAAAAAAAAAACAAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAABQAAAAhwcm9jZXNzAAAAAAgAAAAFbW9yZQAAAAAIAAAAA25yAAAAAAgAAAAGb3du" +
+        "ZXIAAAAACAAAAAdyZXN1bHQAAAAACAAAAAAAAAAAAwAAAAMAAAAGAAkFAAAAhQEAAMABAAAAAoABpEGAASYAgAAAAAAAAQAAAAEAAAAAAAUAAAADAAAAAwAAAAMAAAADAAAAAwAAAAYAAAAIcHJvY2VzcwAAAAAFAAAAB3BhcmFtcwAAAAAF" +
+        "AAAAA25yAAAAAAUAAAAGb3duZXIAAAAABQAAAAR3YXMAAAAABQAAAARub3cAAAAABQAAAAEAAAAHbGlzdGVuAAQAAAAHAAAABAAJCgAAAAUBAABAAQAAgAEAASRBgAEMAUAAgAEAAcFBAAABggAAJEGAAiYAgAADAAAABBhSZWdBY3RvclBy" +
+        "b3BlcnR5Q2hhbmdlZBO3AgAAAAAAAAQKT25DaGFuZ2VkAQAAAAEAAAAAAAoAAAAFAAAABQAAAAUAAAAFAAAABgAAAAYAAAAGAAAABgAAAAYAAAAHAAAABAAAAAhwcm9jZXNzAAAAAAoAAAAIcGFzc2l2ZQAAAAAKAAAABm93bmVyAAAAAAoA" +
+        "AAADbHYAAAAACgAAAAEAAAAHbGlzdGVuCAAAAAEAAAACAAAAAgAAAAMAAAADAAAABwAAAAQAAAAHAAAAAQAAAAdsaXN0ZW4BAAAACAAAAAEAAAAFX0VOVg==";
+
+    //   function OnSkillStart(process, skill, owner)
+    //     if owner:HasBuff(1090002, 2) then skill:SetSkillData("cast_time", 0) end
+    //   end
+    //   function OnLaunchStart(process, skill, owner)
+    //     process:LaunchEffect(900101, skill:GetSkillTarget())
+    //     return false
+    //   end
+    const string ASkill = "G0x1YVMAGZMNChoKBAgECAh4VgAAAAAAAAAAAAAAKHdAFUBjb21iYXQvc2tpbGwvOTAwMzAxAAAAAAAAAAAAAQIFAAAALAAAAAgAAIAsQAAACACAgCYAgAACAAAABA1PblNraWxsU3RhcnQEDk9uTGF1bmNoU3RhcnQBAAAAAQACAAAAAAEA" +
+        "AAADAAAAAwAHCwAAAMwAQAFBQQAAgYEAAOSAAALiAAAAHsAAgMzAwABBAQEAgUEBAORAAAImAIAABgAAAAQISGFzQnVmZhPSoRAAAAAAABMCAAAAAAAAAAQNU2V0U2tpbGxEYXRhBApjYXN0X3RpbWUTAAAAAAAAAAAAAAAAAAAAAAsAAAAC" +
+        "AAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAACAAAAAwAAAAMAAAAIcHJvY2VzcwAAAAALAAAABnNraWxsAAAAAAsAAAAGb3duZXIAAAAACwAAAAAAAAAABAAAAAcAAAADAAgIAAAAzABAAEFBAACMgcAApAEAAeRAAADDAAAA" +
+        "5gAAASYAgAADAAAABA1MYXVuY2hFZmZlY3QTBbwNAAAAAAAED0dldFNraWxsVGFyZ2V0AAAAAAAAAAAIAAAABQAAAAUAAAAFAAAABQAAAAUAAAAGAAAABgAAAAcAAAADAAAACHByb2Nlc3MAAAAACAAAAAZza2lsbAAAAAAIAAAABm93bmVy" +
+        "AAAAAAgAAAAAAAAABQAAAAMAAAABAAAABwAAAAQAAAAHAAAAAAAAAAEAAAAFX0VOVg==";
+
+    //   function OnBuffStart(process, buff, owner, master)
+    //     owner:SetCombatCustomValue("probe", "stacks", buff:GetStackNumber())
+    //     process:SetTimer(30, "Away", "gone")
+    //   end
+    //   function Away(process, what)
+    //     process:GetOwner():SetCombatCustomValue("probe", "end", what)
+    //     process:GetOwner():RemoveBuffByTID(1090002)
+    //   end
+    //   function OnBuffEnd(process, buff, owner, master, why) owner:SetPropertyValue(768, 2) end
+    const string ABuff = "G0x1YVMAGZMNChoKBAgECAh4VgAAAAAAAAAAAAAAKHdAFUBjb21iYXQvYnVmZi8xMDkwMDAyAAAAAAAAAAAAAQIHAAAALAAAAAgAAIAsQAAACACAgCyAAAAIAACBJgCAAAMAAAAEDE9uQnVmZlN0YXJ0BAVBd2F5BApPbkJ1ZmZFbmQBAAAA" +
+        "AQADAAAAAAEAAAAEAAAABAAKDAAAAAwBQAGBQQAAwYEAAAzCwAAkAgABJEEAAAwBQQCBQQEAwYEBAAHCAQAkQYACJgCAAAgAAAAEFVNldENvbWJhdEN1c3RvbVZhbHVlBAZwcm9iZQQHc3RhY2tzBA9HZXRTdGFja051bWJlcgQJU2V0VGlt" +
+        "ZXITHgAAAAAAAAAEBUF3YXkEBWdvbmUAAAAAAAAAAAwAAAACAAAAAgAAAAIAAAACAAAAAgAAAAIAAAADAAAAAwAAAAMAAAADAAAAAwAAAAQAAAAEAAAACHByb2Nlc3MAAAAADAAAAAVidWZmAAAAAAwAAAAGb3duZXIAAAAADAAAAAdtYXN0" +
+        "ZXIAAAAADAAAAAAAAAAABQAAAAgAAAACAAcNAAAAjABAAKSAAAGMQEABAYEAAEHBAACAAYAApECAAowAQACkgAABjABBAQFBAQCkQIABJgCAAAYAAAAECUdldE93bmVyBBVTZXRDb21iYXRDdXN0b21WYWx1ZQQGcHJvYmUEBGVuZAQQUmVt" +
+        "b3ZlQnVmZkJ5VElEE9KhEAAAAAAAAAAAAAAAAAANAAAABgAAAAYAAAAGAAAABgAAAAYAAAAGAAAABgAAAAcAAAAHAAAABwAAAAcAAAAHAAAACAAAAAIAAAAIcHJvY2VzcwAAAAANAAAABXdoYXQAAAAADQAAAAAAAAAACQAAAAkAAAAFAAkF" +
+        "AAAATAFAAcFBAAABggAAZEEAAiYAgAADAAAABBFTZXRQcm9wZXJ0eVZhbHVlEwADAAAAAAAAEwIAAAAAAAAAAAAAAAAAAAAFAAAACQAAAAkAAAAJAAAACQAAAAkAAAAFAAAACHByb2Nlc3MAAAAABQAAAAVidWZmAAAAAAUAAAAGb3duZXIA" +
+        "AAAABQAAAAdtYXN0ZXIAAAAABQAAAAR3aHkAAAAABQAAAAAAAAAHAAAABAAAAAEAAAAIAAAABQAAAAkAAAAJAAAACQAAAAAAAAABAAAABV9FTlY=";
+
+    static async Task Programs(CancellationToken stop)
+    {
+        static object?[] Values(object?[] v) => v;
+        static byte[] Code(string text) => Convert.FromBase64String(text);
+
+        // The machine
+        var world = new Lua.Table { Meta = new Lua.Table().With("__index", Lua.Basics(new Random(1))) };
+        Lua.Left = 1_000_000;
+        Lua.Call(Lua.Function.Whole(Lua.Load(Code(Machine)), world));
+        var got = Lua.Call(world["all"], 1L, 2L);
+        Expect(got.SequenceEqual(Values(["hi x", 12L, 21L, -4L, 2L, 3.5, 9L, false, "bad", 18L, 2L, 15.0, 3L])), $"Programme: Rechnen, Tabellen, Funktionen, Fehler fangen: {string.Join(' ', got.Select(Lua.Show))}");
+        string Fails(string name) { Lua.Left = 100_000; try { Lua.Call(world[name]); return ""; } catch (Lua.Error e) { return e.Message; } }
+        Expect(Fails("endless") == "it takes too long" && Fails("broken").Contains("'at'"), "Programme: eine Schleife ohne Ende wird angehalten, ein Fehler sagt wo");
+        bool refused = false;
+        try { Lua.Load(Code(Machine)[..200]); } catch (Exception e) when (e is InvalidDataException or ArgumentOutOfRangeException or IndexOutOfRangeException) { refused = true; }
+        Expect(refused, "Programme: ein abgeschnittenes wird abgelehnt");
+        var list = Lua.Table.Of(1L, 2L, 3L, 4L);
+        list[2L] = null;
+        Expect(list.Length == 1 && list[3L] is 3L && list.Pairs().Count() == 3 && (list[2L] = 9L) is 9L && list.Length == 4, "Programme: eine Lücke in einer Liste und wieder zu");
+
+        // The files
+        Expect(ClientScripts.Unpack([0x35, (byte)'a', (byte)'b', (byte)'c', 3, 0, 0x10, (byte)'!'], 13) is { } text && Encoding.ASCII.GetString(text) == "abcabcabcabc!", "Programme: gepackte aus dem Client lesen");
+        var row = new Dictionary<object, object?> { ["ID"] = 7L, ["share"] = 0.25, ["name"] = "x", ["on"] = true, ["ie_id"] = new Dictionary<object, object?> { [1L] = 900101L, [2L] = 5L } };
+        var (texts, packed) = Content.UnpackRows(Content.PackRows(new() { ["skill"] = new() { [7] = row } }));
+        var back = Content.UnpackRow(texts, packed["skill"][7]);
+        Expect(back["ID"] is 7L && back["share"] is 0.25 && back["name"] is "x" && back["on"] is true && (back["ie_id"] as Lua.Table)?[1L] is 900101L, "Programme: Zeilen der Tabellen hin und zurück");
+        // The client's table file: "skill" stands in it, "buff" only says that it is the same table (number 1)
+        var inner = new LuaTable(new LuaTable(new LuaTable(8L)));
+        var file = Pickle.Pack(new LuaTable().Set("skill", new LuaTable("one").Set(5L, new LuaTable().Set("ID", 5L).Set("deep", inner))));
+        var tables = new ClientTables([.. file[..^1], 8, 4, .. "buff"u8, 14, 1, 0]);
+        static object? First(object? t) => (t as Dictionary<object, object?>)?.GetValueOrDefault(1L);
+        var rows = tables.Rows("skill", "nothing", "buff");
+        foreach (var name in new[] { "skill", "buff" })
+        {
+            var (keys, rowOf) = rows[name];
+            Expect(keys.Contains(5) && rowOf(5) is { } five && five["ID"] is 5L && First(First(First(five["deep"]))) is 8L && rowOf(6) is null, $"Programme: einzelne Zeilen aus der Tabellendatei ({name})");
+        }
+        Expect(rows["nothing"].Keys.Count == 0, "Programme: eine Tabelle, die fehlt, hält nichts auf");
+        var answers = System.Text.Json.Nodes.JsonNode.Parse(Content.Answers(tables, ["skill 5 6", "skill", "nothing", "nothing 1", "buff x", "*", "files Bgm .txt"], ["a/bgm_1.txt", "a/bgm_1.bin", "b.txt"]))!;
+        Expect((long)answers["skill 5 6"]!["5"]!["ID"]! == 5 && answers["skill 5 6"]!["6"] is null && (string)answers["skill"]!["1"]! == "one" && (string)answers["nothing"]! == "no such table" && ((string)answers["nothing 1"]!).StartsWith("no such")
+            && (string)answers["buff x"]!["x"]! == "only numbers" && answers["*"]!.ToJsonString() == "{\"buff\":2,\"skill\":2}", $"Programme: Fragen an die Tabellen des Clients: {answers["*"]!.ToJsonString()}");
+
+        Expect(answers["files Bgm .txt"]!.ToJsonString() == "{\"all\":1,\"first\":[\"a/bgm_1.txt\"]}", "Programme: Fragen nach Dateien des Clients");
+        Expect(Content.Answered(["# a remark", "", "skill 5 6"]).SequenceEqual(["# a remark", "", "# answered: skill 5 6"]), "Programme: beantwortete Fragen werden nicht noch einmal gestellt");
+        var mine = new SortedDictionary<string, byte[]>(StringComparer.Ordinal) { ["combat/passive/900001.luac"] = Code(APassive), ["combat/skill/900301.luac"] = Code(ASkill), ["combat/buff/1090002.luac"] = Code(ABuff), ["combat/passive/2101999.luac"] = Code(AStar) };
+        Expect(Content.UnpackScripts(Content.PackScripts(mine)).All(p => p.Value.AsSpan().SequenceEqual(mine[p.Key])), "Programme: gepackt und wieder da");
+        (IReadOnlyCollection<long>, Func<long, Dictionary<object, object?>?>) Has(params long[] ids) => (ids, id => ids.Contains(id) ? new() { ["ID"] = id } : null);
+        var reached = Content.ScriptRows(mine, new() { ["skill"] = Has(900301, 900302), ["effect"] = Has(900101, 900102), ["buff"] = Has(1090002, 1090003), ["passive"] = Has(900001), ["dummy"] = Has(), ["projectile"] = Has(), ["charge"] = Has(5) },
+            [(900301, 5), (900302, 5)], [900301], new HashSet<int>(), [900001]);
+        Expect(reached["skill"].Count == 1 && reached["effect"].Keys.SequenceEqual([900101]) && reached["buff"].Keys.SequenceEqual([1090002]), "Programme: nur die Zeilen, die die Klassen erreichen");
+        // An effect that only its row knows of puts a thing on the ground, and the thing uses a skill
+        static Dictionary<object, object?> Entry(params (object, object?)[] all) => all.ToDictionary(x => x.Item1, x => x.Item2);
+        (IReadOnlyCollection<long>, Func<long, Dictionary<object, object?>?>) One(long id, Dictionary<object, object?> entry) => ([id], i => i == id ? entry : null);
+        var chain = Content.ScriptRows(new SortedDictionary<string, byte[]>(StringComparer.Ordinal), new()
+        {
+            ["skill"] = One(900311, Entry(("ID", 900311L), ("ie_id", Entry((1L, 900111L))))), ["effect"] = One(900111, Entry(("ID", 900111L), ("addition_result2", 6L), ("addition_params2", Entry((1L, 900502L), (2L, 50L))))),
+            ["dummy"] = One(900502, Entry(("ID", 900502L))), ["buff"] = Has(), ["passive"] = Has(), ["projectile"] = Has(), ["charge"] = Has(),
+        }, [(900311, 5)], [900311], new HashSet<int>(), []);
+        Expect(chain["dummy"].Keys.SequenceEqual([900502]), "Programme: auch die Dinge, die eine Wirkung am Boden lässt");
+
+        // A fight with them. The skill starts slowly until the passive has given its buff, the passive makes the effect stronger.
+        const long pid = 77;
+        var at = new Place(5, 0, 0, 0, 0);
+        var sent = new List<object?[]>();
+        var purse = new Resources(3, false);
+        var fight = new Fight((_, _, _, _) => { }, (_, _, m) => { lock (sent) sent.Add(m); }, (_, _) => { }, id => id == pid ? at : null, (_, _, _) => { }, _ => Stats.Bare, _ => purse, (_, _, _) => { }, (_, _, _) => { }, _ => [pid]);
+        var enemy = fight.Add(new Quests.Npc(615, 900077, 100, 0, 0, 0, [], Levels.Last), 5);
+        enemy.Hp = 1e9;
+        static Lua.Table Row(params (string Name, object? Value)[] all) { var t = new Lua.Table(); foreach (var (name, value) in all) t[name] = value; return t; }
+        Lua.Table? RowOf(string kind, int id) => (kind, id) switch
+        {
+            ("skill", 900301) => Row(("cast_time", 60L), ("launch_time", 20L), ("cd", 1000L), ("cast_distance", 500L), ("ie_id", Lua.Table.Of(900102L)), ("cost_property", Lua.Table.Of("KP")), ("cost_point_type", Lua.Table.Of(1L)), ("cost_point_value", Lua.Table.Of(1L))),
+            ("effect", 900101 or 900102) => Row(("effect_type", 4L), ("IFF", 1L), ("range_type", 1L), ("ratio1", 1.0), ("resource", 1L)),
+            ("level", 900101) => new Lua.Table { ["ref_type"] = 1L, ["ref_value"] = 900301L, [2L] = Row(("basic_value", 50000L)) },
+            ("buff", 1090002) => Row(("duration", 5000L), ("max_stack", 3L)),
+            ("passive", 900001) => Row(("custom_params", Row(("more", 0.5))), ("interested_skills", Lua.Table.Of(900301L))),
+            _ => null,
+        };
+        var perks = new Perks([900001]);
+        Expect(!fight.HasPrograms && fight.UsePrograms(true, new Library(name => mine.GetValueOrDefault(name + ".luac"), RowOf)) && fight.HasPrograms, "Programme: lassen sich einschalten");
+        fight.Learn(pid, perks);
+        Expect(perks.Cooldown(900301) == 600, "Programme: eine Passive verkürzt die Abklingzeit");
+        purse.Put(true, 3);
+        var body = new byte[45];
+        System.Buffers.Binary.BinaryPrimitives.WriteInt32LittleEndian(body, 900301);
+        async Task Until(Func<bool> done) { for (int i = 0; i < 200 && !done(); i++) await Task.Delay(10, stop); }
+        int Hits() { lock (sent) return sent.Count(m => m[0] is World.CombatResult && m[18] is 900101); }
+        bool Buffed(int what) { lock (sent) return sent.Any(m => m[0] is int n && n == what); }
+        fight.Cast(pid, at, new World.Cast(900301, enemy.Npc.Uid, body));
+        Expect(Hits() == 0, "Programme: die Fähigkeit wirkt erst nach ihrer Zeit");
+        await Until(() => Buffed(Buffs.End));
+        double blow = Stats.Bare.Attack * Stats.Bare.Power * 1.5 * 2;
+        double lost = 1e9 - enemy.Hp;
+        Expect(Hits() == 1 && lost > blow * 0.85 && lost < blow * 1.75, $"Programme: Wirkung, um die Hälfte stärker und dann doppelt: {lost:0} bei {blow:0}");
+        bool usual;
+        lock (sent) usual = sent.Any(m => m[0] is World.CombatResult && m[18] is 900102);
+        Expect(!usual, "Programme: was das Programm selbst macht, kommt nicht noch einmal aus der Tabelle");
+        Expect(Buffed(Buffs.Begin) && purse.Points == 2, $"Programme: Treffer gibt den Buff, sein Programm beendet ihn und setzt die Punkte: {purse.Points}");
+        fight.Know(pid, new("T", 3, 0, 100, 0, new Dictionary<long, int>(), new LuaTable(), new Dictionary<(int, bool), int> { [(900301, false)] = 2 }));
+        double health = 0;
+        bool atOnce = false;
+        for (int i = 0; i < 5 && !atOnce; i++) // the buff only lasts 30 ms, a busy computer may miss that
+        {
+            int before = Hits();
+            health = enemy.Hp;
+            fight.Give(pid, 1090002);
+            fight.Give(pid, 1090002);
+            fight.Cast(pid, at, new World.Cast(900301, enemy.Npc.Uid, body));
+            atOnce = Hits() == before + 1;
+            if (!atOnce) await Until(() => Hits() == before + 1);
+        }
+        Expect(atOnce, "Programme: mit dem Buff wirkt die Fähigkeit sofort");
+        Expect(health - enemy.Hp > 50000 * 2 * 0.9, $"Programme: auf Stufe 2 kommt dazu, was die Stufe bringt: {health - enemy.Hp:0}");
+
+        // Used while the one before is about to hit: that one hits first, so the buff it gives already counts for the next. Otherwise it is slow again, only sometimes
+        await Task.Delay(100, stop); // the buff is gone
+        int hit = Hits();
+        fight.Cast(pid, at, new World.Cast(900301, enemy.Npc.Uid, body));
+        bool slow = Hits() == hit;
+        fight.Cast(pid, at, new World.Cast(900301, enemy.Npc.Uid, body));
+        Expect(slow && Hits() == hit + 2, $"Programme: kurz vor dem Treffer kommt schon die nächste, und dessen Buff zählt für sie ({Hits() - hit} Treffer)");
+        await Task.Delay(100, stop);
+
+        // A star of the Astral Essence: its passive makes every hit stronger by what its property says, also when that changes
+        Expect(Content.StarPassivesOf(mine) is { Count: 1 } stars && stars["prop_num_galaxy_1"] is [2101999], "Programme: zu welcher Eigenschaft eines Sterns sie gehören");
+        async Task<double> Blow(double star)
+        {
+            fight.Know(pid, new("T", 3, 0, 100, 0, new Dictionary<long, int>(), new LuaTable(), new Dictionary<(int, bool), int>(), new Dictionary<int, double> { [695] = star }));
+            if (perks.Passives.Length == 1) fight.Learn(pid, perks = new Perks([900001, 2101999]));
+            double sum = 0;
+            for (int i = 0; i < 8; i++)
+            {
+                fight.Give(pid, 1090002);
+                fight.Give(pid, 1090002);
+                double had = enemy.Hp;
+                fight.Cast(pid, at, new World.Cast(900301, enemy.Npc.Uid, body));
+                sum += had - enemy.Hp;
+                await Task.Delay(100, stop); // the skill is over and its buffs are gone
+            }
+            return sum;
+        }
+        double without = await Blow(0), with = await Blow(9);
+        Expect(with > without * 5 && with < without * 20, $"Programme: ein Stern macht jeden Treffer stärker: {without:0} und {with:0}");
+        Expect(fight.UsePrograms(false) && !fight.HasPrograms && perks.Cooldown(900301) == 0, "Programme: lassen sich abschalten");
+    }
+}

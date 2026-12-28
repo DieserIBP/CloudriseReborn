@@ -183,15 +183,27 @@ static partial class SelfTest
         await Ask(85, fish);
         here = await Stride();
         Expect(await Leap(here) == 20000, "Mounts: im Flug schon");
+        // Up, down again and still: it flies in between
+        var (_, baseX, baseY, baseZ) = (0, await Stride(), Travel.Stations[(int)there].Y, Travel.Stations[(int)there].Z);
+        async Task<List<byte[]>> Heights(params double[] all)
+        {
+            foreach (double z in all) { await rider.Send(0xFF, Pickle.Pack(97, new LuaTable().Set("x", baseX).Set("y", baseY).Set("z", baseZ + z))); await Task.Delay(60, stop); }
+            return (await Until(rider)).Updates;
+        }
+        Expect(!Has(await Heights(0, 10, 20, 0), World.Soars(pid, true)), "Mounts: ein kleiner Absatz ist kein Flug");
+        Expect(Has(await Heights(0, 40, 80, 120, 200), World.Soars(pid, true)), "Mounts: wer steil steigt, fliegt (232)");
+        Expect(!Has(await Heights(200, 200, 200, 200, 200, 200, 200, 200), World.Soars(pid, false)), "Mounts: und bleibt in der Luft stehen");
+        Expect(Has(await Heights(120, 60, 0, 0, 0, 0, 0, 0, 0, 0, 0), World.Soars(pid, false)), "Mounts: unten angekommen ist er gelandet");
         var cast = new byte[233];
         async Task<(List<object?[]>, List<byte[]>)> Cast(int skill) { BinaryPrimitives.WriteInt32LittleEndian(cast.AsSpan(165), skill); await rider.Send(9, cast); return await Until(rider); }
         Expect(Of((await Cast(1000036)).Item1, 542) is null && Of((await Cast(1000129)).Item1, 542) is null && Of((await Cast(2004)).Item1, 542) is null, "Mounts: Abheben und eigene Bewegungen bleiben im Sattel");
         // The boost: a buff, it costs breath, ends by hand or by its skill and needs a rest then
         static object? Begun(List<object?[]> all) => all.LastOrDefault(m => Equals(m[0], 567L) && Equals(m[10], (long)Mounts.Boost))?[11];
         var soar = await Cast(Mounts.BoostSkill);
-        Expect(fishes.Dash && Begun(soar.Item1) is long, "Mounts: Boost im Flug");
+        Expect(fishes.Dash && Begun(soar.Item1) is long && Has(soar.Item2, World.Pace(pid, 1 + fishes.Ground + 2)), "Mounts: Boost im Flug, wirklich schneller");
         await Task.Delay(1200, stop);
         var brake = await Ask(96, Begun(soar.Item1));
+        Expect(Has(brake.Updates, World.Pace(pid, 1 + fishes.Ground)), "Mounts: nach dem Boost wieder das übliche Tempo");
         static bool Less(List<byte[]> all, long pid) => Enumerable.Range(80, 19).Any(left => all.Any(f => f.AsSpan().SequenceEqual(World.Breath(pid, left))));
         Expect(Of(brake.Said, 612) is not null && Of(brake.Said, 548) is [_, _, long rests, long, ..] && rests == Mounts.BoostSkill && Of(brake.Said, 542) is null && Less(brake.Updates, pid), "Mounts: der Boost kostet Ausdauer, endet von Hand und braucht eine Pause");
         soar = await Cast(Mounts.BoostSkill);

@@ -131,6 +131,8 @@ static partial class SelfTest
         var (far, tcpFar, _) = await Join("Fernab");
         using var closingFar = tcpFar;
         await Fails(far, AuctionHouse.Away, "Auktion: nur beim Auktionator", Search());
+        var tip = await Do(far, AuctionHouse.Market, Stacking);
+        Expect(Of(tip, AuctionHouse.MarketPrice) is [_, long shown, 0L] && shown == Stacking && Of(tip, Mail.Error) is null, "Auktion: den Preis im Hinweisfenster gibt es überall, ohne Fehlermeldung");
         tcpFar.Dispose();
         foreach (var p in new[] { a, b, c }) await ToAuctioneer(p);
         Expect(Equals(Of(await Do(a, 11, npc.Uid), AuctionHouse.Open)?[1], npc.Uid), "Auktion: der Auktionator öffnet das Fenster (590)");

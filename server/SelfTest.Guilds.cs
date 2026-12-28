@@ -158,8 +158,9 @@ static partial class SelfTest
         Expect(Of(said, Guilds.Welcome) is [_, "Wolken"] && Why(said) == -784338509190221403 && await Saved($"SELECT money FROM characters WHERE id = {pidA}", 15000) && await Saved("SELECT count(*) FROM guilds", 1), "Gilden: gegründet, ein Doppelklick zahlt nur einmal");
         long id = Ask(dir, "SELECT id FROM guilds");
         var all = Of(said, Guilds.Enter)!;
-        Expect(T(all[1]) is var info && info["name"] is "Wolken" && Equals(info["leader_id"], pidA) && info["leader_name"] is "Leiter" && info["hobby"] is 4L && info["member_capacity"] is 50L && T(T(info["title_info"])[1L])["name"] is "Leader"
-            && T(all[2]) is var me && Equals(me["id"], pidA) && me["title"] is 1L && T(all[3])[1L] is 2046L && T(all[3])[4L] is 16L && all.Length == 6, "Gilden: Angaben zur eigenen Gilde (683)");
+        Expect(T(all[1]) is var info && info["name"] is "Wolken" && Equals(info["leader_id"], pidA) && info["leader_name"] is "Leiter" && info["hobby"] is 4L && info["member_capacity"] is 50L && info["resource"] is LuaTable && T(T(info["title_info"])[1L])["name"] is "Leader"
+            && T(all[2]) is var me && Equals(me["id"], pidA) && me["title"] is 1L && T(all[3])[1L] is 2046L && T(all[3])[4L] is 16L && all.Length == 6 && T(all[5]).Array is { Count: Guilds.Ranks } limits && limits.All(l => l is 0L)
+            && T(info["resource"]).Array is { Count: 7 } stocks && stocks.All(l => l is 0L), "Gilden: Angaben zur eigenen Gilde (683)");
         Expect(T(T(Of(said, Guilds.MemberList)![1])[pidA]) is var leader && leader["online"] is true && leader["offline_time"] is 0L && leader["title"] is 1L, "Gilden: Mitgliederliste (161)");
         Expect(Wears(a, pidA, id, "Wolken"), "Gilden: Name über dem Kopf (106, 107)");
         await Fails(b, -6298873926711528359, "ohne Gilde keine Ankündigung", 60, "Hallo");

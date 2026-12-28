@@ -5,7 +5,8 @@ sealed partial class Game
     async Task<bool> PreferenceMessage(Connection c, int msg, object?[] args, CancellationToken stop)
     {
         if (msg is not (PlayerPreferences.SaveGame or PlayerPreferences.SaveChat or PlayerPreferences.SaveHud or PlayerPreferences.SelectHud
-            or PlayerPreferences.SaveItemShortcuts or PlayerPreferences.SetSlot or PlayerPreferences.SetSkill or Combat.Choose or Combat.ChangeMastery or Combat.ChangeConfiguration or Combat.SwitchGlyph)) return false;
+            or PlayerPreferences.SaveItemShortcuts or PlayerPreferences.SetSlot or PlayerPreferences.SetSkill or Combat.Choose or Combat.ChangeMastery or Combat.ChangeConfiguration or Combat.SwitchGlyph
+            or PlayerPreferences.SaveKeys or PlayerPreferences.SelectKeys or PlayerPreferences.HoldSkill or PlayerPreferences.AimSkill or PlayerPreferences.NameConfiguration)) return false;
         if (!c.InWorld || c.Selected is not { } actor || c.Items is not { } bag || !Holds(c)) return true;
 
         var saved = actor[IStorage.PreferenceKey] as LuaTable;
@@ -47,6 +48,25 @@ sealed partial class Game
             case PlayerPreferences.SaveItemShortcuts when args is [var packed] && ItemShortcuts(packed):
                 await Save(PlayerPreferences.ItemShortcuts, packed!, true);
                 break;
+            // The client throws its keys away when the version in them is not its own
+            case PlayerPreferences.SaveKeys when args is [bool first, LuaTable keys, var version] && version is long or double && PlayerPreferences.IsSettings(keys):
+                await Save(first ? PlayerPreferences.KeysFirst : PlayerPreferences.KeysSecond, PlayerPreferences.With(keys, "Version", version), true);
+                break;
+            case PlayerPreferences.SelectKeys when args is [bool first]:
+                await Save(PlayerPreferences.KeySet, first, true);
+                break;
+            case PlayerPreferences.HoldSkill or PlayerPreferences.AimSkill when args is [long which and > 0 and <= int.MaxValue, long wish and >= 0 and <= 2]
+                    && Allowed(c, Combat.KnowsGroup(bag.Vocation, (int)which), "setting for a skill of another class"):
+            {
+                int property = msg == PlayerPreferences.HoldSkill ? PlayerPreferences.Held : PlayerPreferences.Aimed;
+                await Save(property, PlayerPreferences.WithGroup(saved?[(long)property] as LuaTable, (int)which, wish), true);
+                break;
+            }
+            case PlayerPreferences.NameConfiguration when args is [string { Length: <= PlayerPreferences.LongestName } name, long way and (1 or 2), long configuration and >= 1 and <= Combat.Configurations]
+                    && !name.Any(char.IsControl):
+                await Save(PlayerPreferences.ConfigurationNames,
+                    PlayerPreferences.WithName(saved?[(long)PlayerPreferences.ConfigurationNames] as LuaTable, (int)way, (int)configuration, name), true);
+                break;
             case PlayerPreferences.SetSlot when args is [long mastery and (0 or 1), long bar and >= 1 and <= PlayerPreferences.MaxBar,
                     long slot and >= 1 and <= PlayerPreferences.MaxSlot, var value, bool single]:
                 if (value is null) await Slot(mastery, bar, slot, null, single);
@@ -65,18 +85,25 @@ sealed partial class Game
                 var chosen = Combat.Choices(saved?[(long)Combat.Chosen] as LuaTable, way, configuration, choice, pick);
                 await Save(Combat.Chosen, chosen);
                 await c.Send(stop, Combat.ChoiceMade, choice, pick, way, configuration);
-                await c.SendFrame(World.SyncUpdate, World.Learned(Pid(actor), bag.Vocation, saved), stop);
+                await c.SendFrame(World.SyncUpdate, World.Learned(Pid(actor), bag.Vocation, saved, GrowthOf(c)), stop);
                 await Relearn(c, stop);
-                c.Log($"Skill choice {choice}: {pick}, learned {option.Skill.Id}");
+                // The bars look up which skill stands in a place when they are built, so they come after everything else (as with the way of fighting).
+                await c.SendFrame(World.SyncUpdate, World.Bars(Pid(actor), bag.Vocation, saved), stop);
+                c.Log($"Skill choice {choice}: {pick}, learned {option.Skill.Id}, places {string.Join(", ", Combat.Variants(bag.Vocation, saved, GrowthOf(c)).Hash.Select(p => $"{p.Key}={p.Value}"))}");
                 break;
             case Combat.ChangeMastery when args is [long way and (1 or 2), ..] && Combat.HasMastery(bag.Vocation, (int)way):
                 if (_fight.IsFighting(Pid(actor))) { await Tell(c, "Not possible during a fight", stop); break; }
                 if (Combat.MasteryOf(saved) == way - 1) break;
                 await Save(Combat.Mastery, way - 1);
+                // The client builds the bars anew as soon as it hears of the change. The passives of the old way have to be gone by then, they change which skill stands for a group.
+                var gained = await Unlearn(c, stop);
                 c.Resources = new(bag.Vocation, way == 2);
                 await c.SendFrame(World.SyncUpdate, World.Fights(Pid(actor), way - 1), stop);
                 await c.SendFrame(World.SyncUpdate, World.Resource(Pid(actor), c.Resources), stop);
-                await Relearn(c, stop);
+                foreach (int id in gained) await c.Send(stop, Talents.Add, Pid(actor), id, 1);
+                await c.SendFrame(World.SyncUpdate, World.Learned(Pid(actor), bag.Vocation, saved, GrowthOf(c)), stop);
+                await c.SendFrame(World.SyncUpdate, World.Bars(Pid(actor), bag.Vocation, saved), stop); // once more, now that everything has changed
+                await StarNews(c, stop);
                 c.Log($"Way of fighting {way}");
                 break;
             case Combat.ChangeConfiguration when args is [long way and (1 or 2), long configuration and >= 1 and <= Combat.Configurations, ..]:
@@ -91,8 +118,10 @@ sealed partial class Game
                 used.Array[(int)way - 1] = configuration;
                 await Save(Combat.Configuration, used);
                 await c.Send(stop, Combat.ConfigurationChanged, way, configuration);
-                await c.SendFrame(World.SyncUpdate, World.Learned(Pid(actor), bag.Vocation, saved), stop);
+                await c.SendFrame(World.SyncUpdate, World.Learned(Pid(actor), bag.Vocation, saved, GrowthOf(c)), stop);
                 await Relearn(c, stop);
+                await c.SendFrame(World.SyncUpdate, World.Bars(Pid(actor), bag.Vocation, saved), stop);
+                await StarNews(c, stop);
                 c.Log($"Way of fighting {way} uses configuration {configuration}");
                 break;
             }

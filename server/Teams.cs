@@ -56,7 +56,7 @@ sealed class Team(int id)
 sealed class Teams(Func<long, Connection?> online, Func<long, double> lifeOf, Action<long, long> moved)
 {
     const int Created = 572, Refused = 559, Dissolved = 759, Kicked = 288, Exited = 739, Sync = 241, Detail = 580, Joined = 183, Asked = 557,
-        LeaderChanged = 702, AskerGone = 424, ReadyAsk = 93, ReadyAnswer = 189, Marked = 25, Position = 747, Box = 656, BoxGone = 569;
+        LeaderChanged = 702, AskerGone = 424, ReadyAsk = 93, ReadyAnswer = 189, Marked = 25, Position = 747, Box = 656, BoxGone = 569, AddonNews = 601;
     const int Patience = 60_000, KeepEmpty = 600_000, MostBoxes = 5;
     const double ShareRange = 8000, ShareBonus = 0.1; // 80 meters, and 10 % more for every companion: our own rule
 
@@ -285,11 +285,17 @@ sealed class Teams(Func<long, Connection?> online, Func<long, double> lifeOf, Ac
     /// <summary>The leader asks whether all are ready.</summary>
     public void AskReady(Connection c) { lock (_lock) if (Led(c) is { } t) TellAll(t, ReadyAsk, t.Id, NameOf(c.Selected)); }
 
-    /// <summary>"Yes" or "No" from a member, or the leader's "StartBattle", which starts a countdown.</summary>
-    public void SayReady(Connection c, string answer)
+    /// <summary>A member is ready (the client sends nothing then, and takes the question mark away) or "No", or the leader's "StartBattle", which starts a countdown.</summary>
+    public void SayReady(Connection c, string? answer)
     {
         lock (_lock)
-            if (_of.GetValueOrDefault(PidOf(c)) is { } t && (answer is "Yes" or "No" || answer == "StartBattle" && t.Leader == PidOf(c))) TellAll(t, ReadyAnswer, t.Id, PidOf(c), answer);
+            if (_of.GetValueOrDefault(PidOf(c)) is { } t && (answer is null or "No" || answer == "StartBattle" && t.Leader == PidOf(c))) TellAll(t, ReadyAnswer, t.Id, PidOf(c), answer);
+    }
+
+    /// <summary>What an addon tells those of the others, for example the warnings of the fight monitor. Who sent it ignores it.</summary>
+    public void Relay(Connection c, string addon, LuaTable what)
+    {
+        lock (_lock) if (_of.GetValueOrDefault(PidOf(c)) is { } t) TellAll(t, AddonNews, t.Id, PidOf(c), addon, what);
     }
 
     /// <summary>A sign over an actor or on the ground, null takes it away.</summary>

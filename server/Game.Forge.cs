@@ -13,7 +13,8 @@ sealed partial class Game
         {
             case Forge.Strengthen: // place, slot
             {
-                var result = Where(0) is { } at ? bag.Strengthen(at.Place, at.Slot) : null;
+                bool there = Allowed(c, Shops.AtSmith(c.Place), "strengthening without a smith");
+                var result = there && Where(0) is { } at ? bag.Strengthen(at.Place, at.Slot) : null;
                 if (result is null) c.Log("Strengthening refused");
                 await ItemNews(c, stop); // money, material and the piece are saved together, before the client hears of it
                 await c.Send(stop, result == true ? Forge.Strengthened : Forge.NotStrengthened);

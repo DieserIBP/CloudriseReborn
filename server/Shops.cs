@@ -24,6 +24,8 @@ static class Shops
     public const int Guild = -3;
     /// <summary>The same for the chest of the guild bank.</summary>
     public const int GuildBank = -4;
+    /// <summary>The same for the smith. Only he can open the window for strengthening equipment, the client has no other way there.</summary>
+    public const int Smith = -5;
     const int BankType = 7, PostType = 8, GuildType = 22, OpenBank = 1;
     const int Open = 606, MerchantList = 53, OtherPlaces = 82;
     const double Reach = 1500; // how far away the merchant may be
@@ -33,6 +35,8 @@ static class Shops
     static (Quests.Npc Npc, int Id, Shop Shop)? Of(Place at, long uid) =>
         Quests.On(at.Map).FirstOrDefault(n => n.Uid == uid) is { } npc && Data.Merchants.GetValueOrDefault(at.Map)?.TryGetValue(npc.Tid, out int id) == true
             ? (npc, id, Find(id)) : null;
+
+    public static bool Sells(int map, int tid) => Data.Merchants.GetValueOrDefault(map)?.ContainsKey(tid) == true;
 
     /// <summary>The merchants of a map: NPC, shop.</summary>
     public static IEnumerable<(Quests.Npc Npc, int Shop)> On(int map) =>
@@ -45,6 +49,7 @@ static class Shops
         if (m.Id == Bank) { await c.Send(stop, OpenBank, uid); return true; }
         if (m.Id == Post) { await c.Send(stop, Mail.Open, uid); return true; }
         if (m.Id == Guild) { await c.Send(stop, Guilds.Open, uid); return true; }
+        if (m.Id == Smith) { await c.Send(stop, Forge.Open, uid); return true; }
         if (m.Id == GuildBank) return false; // Game opens it, it needs to know the guild
         if (m.Id == Auction) { if (Config.Now.Auction.Enabled) await c.Send(stop, AuctionHouse.Open, uid); return true; }
         var goods = new LuaTable([.. m.Shop.Goods.Select((tid, i) => (object?)new LuaTable().Set("id", i + 1).Set("tid", tid).Set("price", Items.PriceOf(tid)).Set("shop_id", m.Id).Set("bundle", 1))]);
@@ -55,6 +60,8 @@ static class Shops
 
     /// <summary>Whether the player stands at a warehouse keeper.</summary>
     public static bool AtBank(Place at) => On(at.Map).Any(m => m.Shop == Bank && Near(at, m.Npc));
+
+    public static bool AtSmith(Place at) => On(at.Map).Any(m => m.Shop == Smith && Near(at, m.Npc));
 
     public static bool AtPost(Place at) => On(at.Map).Any(m => m.Shop == Post && Near(at, m.Npc));
 

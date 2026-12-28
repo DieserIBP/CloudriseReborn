@@ -36,6 +36,40 @@ sealed class Cooldowns
         return null;
     }
 
+    /// <summary>How long a skill still rests, in milliseconds.</summary>
+    public long Left(long player, int skill) { lock (_ends) return _ends.TryGetValue((player, skill), out long end) ? Math.Max(0, end - Now) : 0; }
+
+    /// <summary>A skill rests longer or, below 0, shorter. One that is ready only starts to rest if start is set. Returns the message for the client, null if nothing changes.</summary>
+    public object?[]? Shift(long player, int skill, long by, bool start = false)
+    {
+        long now = Now;
+        lock (_ends)
+        {
+            long end = _ends.GetValueOrDefault((player, skill));
+            if (end <= now && !(start && by > 0)) return null;
+            _ends[(player, skill)] = end = Math.Max(now, Math.Max(end, now) + by);
+            return [One, player, skill, end];
+        }
+    }
+
+    /// <summary>Gives charges back, or takes some, and lets the next one come sooner (below 0) or later. Returns the message for the client.</summary>
+    public object?[] Recharge(long player, Combat.Charge rule, int more, long by = 0)
+    {
+        long now = Now;
+        lock (_ends)
+        {
+            var (left, end) = Refill(player, rule, now);
+            if (left < rule.Most) end += by; else end = now + rule.Time;
+            left = Math.Clamp(left + more, 0, rule.Most);
+            _charges[(player, rule.Group)] = (left, end, rule);
+            (left, end) = Refill(player, rule, now);
+            return [SomeCharges, new LuaTable().Set(rule.Group, left >= rule.Most ? new LuaTable().Set("curr_layer", left).Set("start_time", 0).Set("end_time", 0) : Charges(left, end, rule))];
+        }
+    }
+
+    /// <summary>How many charges are left and when the next one comes, 0 if none is missing.</summary>
+    public (int Left, long End) Charged(long player, Combat.Charge rule) { lock (_ends) return Refill(player, rule, Now); }
+
     (int Left, long End) Refill(long player, Combat.Charge rule, long now)
     {
         if (!_charges.TryGetValue((player, rule.Group), out var c)) return (rule.Most, 0);

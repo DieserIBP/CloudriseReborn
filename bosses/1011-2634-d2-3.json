@@ -1,0 +1,20 @@
+{
+  "boss": 2634,
+  "name": "Yin Beast Hellhound",
+  "basic": 4201002,
+  "modes": [2, 3],
+  "note": "Times guessed, no recording exists. Skills and targets from the dungeon journal.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 5, "every": 28, "skill": 4201003, "target": "tank", "note": "bites ahead several times" },
+        { "at": 12, "every": 34, "skill": 4201034, "target": "far", "rush": [ 1.2, 2.0 ], "note": "leaps at somebody far away" },
+        { "at": 20, "every": 34, "skill": 4201038, "target": "random", "note": "poison on somebody random" },
+        { "at": 27, "every": 40, "skill": 4201066, "target": "far", "warn": "Leave the ring of poison!", "color": "yellow" },
+        { "at": 35, "every": 40, "skill": 4201039, "target": "far", "note": "ball of poison, somebody has to catch it" },
+        { "at": 44, "every": 46, "skill": 4201037, "target": "random", "rush": [ 1.3, 2.6 ], "warn": "Out of his way!", "note": "runs down the weakest, here somebody random" }
+      ]
+    }
+  ]
+}

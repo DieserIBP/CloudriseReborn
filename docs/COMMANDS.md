@@ -26,6 +26,10 @@ Players who register themselves are never administrators.
 
 `!relocate` opens the relocation map near Lou on the housing planet if you already have a home.
 
+`!astral` tells how many Astral Points you have. `!astral reset` puts out all stars of the map in use, and the points are free again. In the original an Astral Essence Master in the towns did that.
+
+`!hints off` ends the hints for beginners, `!hints on` shows all of them again.
+
 ## Commands
 
 `player` is the name of a character that is online. Spaces in names work. Without a player the command applies to you.
@@ -38,13 +42,15 @@ Parts in parentheses are optional.
 | `!where (player)` | Map and position |
 | `!level N (player)` | Set the level, 1 to 73 |
 | `!item ID (count) (player)` | Give items, up to 1000 at once. What finds no room arrives when there is some |
+| `!find TEXT` | Look for items by name (English, German or Chinese). Shows their IDs for `!item` |
 | `!gift ID COUNT player` | Send items by letter, up to 100 at once. Also works for a player who is offline |
 | `!money AMOUNT (player)` | Give silver (up to 1,000,000,000 at once), a negative amount takes it away |
 | `!coins AMOUNT (player)` | Give shop coins, a negative amount takes them away. The coins belong to the account, so all its characters share them |
 | `!heal (player)` | Full health, qi and class points |
-| `!kit (player)` | Silver, material and an enchantment for the weapon that is worn. If it cannot be strengthened, a better one for the class comes along: put it on. Best tried at level 73 |
+| `!kit (player)` | Silver, material to strengthen everything that is worn by three steps, and an enchantment for the weapon. If it cannot be strengthened, a better one for the class comes along: put it on. Best tried at level 73 |
 | `!wear PERCENT (player)` | Adds 1–100 percent wear to equipped gear for repair tests |
 | `!fly (on or off) (player)` | Allow flying without the quest for it, for good. `off` takes that back, whoever has done the quest still flies |
+| `!unlock (player)` | Everything a quest unlocks counts as unlocked: flying and levels of skills. `!fly off` takes flying back |
 | `!tp player` or `!tp city` | Travel to an online player or a map by name. An online player with the same name takes priority. |
 | `!summon player` | Bring a player to you |
 | `!map N` or `!map name` | Travel to a map with a travel point, even if a player shares the name. `!map Cloudrise` and `!map 14` go to the same place. |
@@ -52,14 +58,22 @@ Parts in parentheses are optional.
 | `!start` | Travel to the starting point |
 | `!npc ID` | Travel to an NPC |
 | `!boss (NUMBER)` | Without anything the list of bosses in the open world, with a number to one of them |
-| `!dungeon (ID) (difficulty)` | Without anything the list of dungeons, with an ID to its entrance, with a difficulty straight into it |
+| `!dungeon (ID) (difficulty)` | Without anything the list of dungeons, with an ID to its entrance, with a difficulty straight into it, also from inside another one |
 | `!home` | Travel to your own home, without one to the planet where plots are sold |
 | `!home resources (N)` | Replaces all 12 resource balances with their limits or the requested amount clamped to 0–100000. Use only on test homes |
 | `!home furniture (ID)` | Tops up a sample selection and pond water. An optional object ID includes that object in the selection |
 | `!home recipes` | Learn all housing recipes |
 | `!home level N`, `!home facilities N` | Set home level (1–10 in export 67) or all seven facility levels (1–5) |
 | `!home grow` | Backdate all plantings by 23 hours and reset their last watering timestamps |
-| `!announce text` | Message to everybody, in the world chat |
+| `!announce text` | Message to everybody, in the world chat and as a large line in the middle of the screen |
+| `!test`, `!test list`, `!test NUMBER` | A guided test of what is new. It prepares everything, says what to do and asks one question. Answer with `!yes`, `!no WHAT HAPPENED` or `!skip`. The answers are kept in `data/test-results.txt` |
+| `!dummy (LEVEL)`, `!dummy off` | Put up a post to practise on. It never falls and tells your damage per second 8 seconds after the last hit. `off` takes away every enemy put on this map by command |
+| `!phase NUMBER` or `!phase NAME` | Let the boss you fight jump to a phase of its file, for testing |
+| `!voice TEXT` or `!voice event:/…` | Play a spoken line of an enemy and list the others that fit, for testing |
+| `!music TEXT` or `!music event:/…`, `!music off` | Play music of your client, only for you, and list the others with this text in their name |
+| `!scripts on`, `!scripts quiet`, `!scripts off` | Let skills, buffs and passives follow the programs of the game, for everybody and until the server stops. `on` also writes to `server.log` what they do. See [skill programs](03-Systems/Programs.md) |
+| `!pet all (player)`, `!pet NUMBER (player)`, `!pet off (player)` | Unlock every look for the companion, unlock and show one, or hide it. Without a word it lists the bodies |
+| `!astral points N (player)` | Set the Astral Points that otherwise come from bosses, for testing |
 | `!kick player` | Disconnect a player |
 | `!ban player-or-account` | Lock the account and disconnect it. A player who is offline has to be named by the account. Needs accounts with passwords |
 | `!unban account` | Unlock the account |
@@ -76,7 +90,7 @@ If several maps share a name, choose one of the numbers shown with `!map`.
 
 ## Good to know
 
-- Item, NPC and enemy IDs are the numbers of the client's own tables. There is no search by name yet.
-- There is no revive command: a fallen character chooses in a window where to stand up, and returns to the travel point by itself after one minute.
+- Item, NPC and enemy IDs are the numbers of the client's own tables. Items can be found with `!find`, the others have no search by name yet.
+- There is no revive command: a fallen character chooses in a window where to stand up, and returns to the travel point by itself after one minute, or after five with a party in a dungeon. A healer can raise it there with a skill.
 - Administrators cannot be banned. Take the role away first.
 - A ban locks the account, not the person: with open registration they can create a new account.

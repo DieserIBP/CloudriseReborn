@@ -50,8 +50,10 @@ static partial class SelfTest
         Expect((await Get(b, 25))[3] is LuaTable mark && Equals(mark["qwTargetUID"], pidB) && mark["qwMapUID"] is long && mark["junk"] is null, "Zeichen über einem Ziel");
         await Say(a, 186);
         await Get(b, 93);
-        await Say(b, 393, "Yes");
-        Expect((await Get(a, 189)) is [_, _, var who, "Yes"] && Equals(who, pidB), "Bereitschaft");
+        await Say(b, 393, (object?)null); // "ready" in the client's window
+        Expect((await Get(a, 189)) is [_, _, var who, null] && Equals(who, pidB), "Bereit: die leere Antwort des Clients kommt bei allen an");
+        await Say(b, 393, "No");
+        Expect((await Get(a, 189)) is [_, _, var whoNot, "No"] && Equals(whoNot, pidB), "Nicht bereit");
 
         // one defeats an enemy, both are paid: 20 and 10 % more, shared by two
         await Say(a, 115, 0, "!stufe 60");
@@ -117,6 +119,11 @@ static partial class SelfTest
             Expect(found.IsCompletedSuccessfully, $"der Gegner lässt etwas liegen, über das entschieden wird ({msg})");
             return await found;
         }
+        // The fight monitor of the client warns the others through the group
+        await Say(boss, 473, "", new LuaTable());
+        await Say(boss, 473, "CEN", new LuaTable().Set("szMessage", new string('x', 3000)));
+        await Say(boss, 473, "CEN", new LuaTable().Set("eEffect", 3).Set("szMessage", "Away from him!"), false);
+        Expect(await Script(other, 601) is [601L, long group, long sender, "CEN", LuaTable warning] && group > 0 && sender == chief && warning["szMessage"] is "Away from him!" && warning["eEffect"] is 3L, "Warnungen aus der Kampfüberwachung erreichen die Gruppe");
         var offer = (LuaTable)(await Slay(a, 37))[1]!;
         long uid = (long)offer["uid"]!;
         Expect((long)offer["tid"]! == Potion && offer["roll_end"] is long, "das Würfelfenster nennt Gegenstand und Ende");

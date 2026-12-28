@@ -1,0 +1,23 @@
+{
+  "boss": 377,
+  "name": "Nightmare Demon General",
+  "basic": 4102001,
+  "modes": [1, 2, 3],
+  "note": "Times guessed, no recording exists. Skills and targets from the dungeon journal.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 5, "every": 34, "skill": 4102012, "target": "tank", "note": "charges the tank" },
+        { "at": 14, "every": 34, "skill": 4102015, "target": "tank", "note": "left, right, thrust" },
+        { "at": 22, "every": 45, "skill": 4102011, "target": "far", "note": "spears on somebody far away" },
+        { "at": 31, "every": 45, "skill": 4102014, "target": "tank", "note": "three thrusts, the last one all around" },
+        { "at": 42, "every": 45, "skill": 4102046, "target": "random", "warn": "Leave the black pool!", "color": "yellow", "note": "throws the spear, a pool stays there" },
+        { "at": 50, "every": 45, "skill": 4102013, "target": "far", "rush": [ 0.9, 1.8 ], "note": "charges somebody far away" },
+        { "at": 58, "every": 65, "skill": 4102037, "note": "calls two villagers" },
+        { "at": 60, "every": 65, "spawn": 1582, "count": 2, "distance": 700, "ifAtMost": 1 },
+        { "at": 63, "every": 65, "skill": 4102038, "target": "random", "rush": [ 1.0, 1.9 ], "note": "leaps at somebody random after that" }
+      ]
+    }
+  ]
+}

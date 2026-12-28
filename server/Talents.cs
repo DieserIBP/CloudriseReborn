@@ -2,7 +2,7 @@ namespace CloudriseReborn;
 
 /// <summary>
 /// The passives of a character: those of the class, the chosen ones of the skill book and those of its glyphs, see <see cref="Combat.PassivesOf"/>.
-/// What they change comes from the client's tables. What passives do in scripts is not built.
+/// What they change comes from the client's tables. What passives do in programs only counts while those run, see Fight.Stage.cs.
 /// </summary>
 static class Talents
 {
@@ -14,11 +14,14 @@ static class Talents
 }
 
 /// <summary>What the passives of a character change in its skills.</summary>
-sealed class Perks(int[] passives)
+sealed class Perks(int[] passives, Combat.Change[]? stars = null)
 {
     readonly Combat.Mod[] _mods = [.. passives.SelectMany(p => Combat.PassiveOf(p)?.Mods ?? [])];
-    public readonly Combat.Change[] Changes = [.. passives.SelectMany(p => Combat.PassiveOf(p)?.Changes ?? [])];
+    public readonly Combat.Change[] Changes = [.. passives.SelectMany(p => Combat.PassiveOf(p)?.Changes ?? []), .. stars ?? []];
     public static readonly Perks None = new([]);
+    public int[] Passives => passives;
+    /// <summary>While the programs of the skills run: the rows with everything that changes them at the moment.</summary>
+    public Func<string, int, Lua.Table?>? Rows;
 
     double Of(bool effect, int id, string prop, double value)
     {
@@ -27,8 +30,14 @@ sealed class Perks(int[] passives)
         return Math.Max(0, value);
     }
 
-    public int Cooldown(int skill) => (int)Of(false, skill, "cd", Combat.CooldownOf(skill));
-    public Combat.Charge? Charge(int skill) => Combat.ChargeOf(skill) is { } c ? c with { Time = Math.Max(1000, (int)Of(false, skill, "charging_time", c.Time)) } : null;
+    static double Number(Lua.Table row, string name) => Lua.Number(row[name]) switch { long n => n, double d => d, _ => 0 };
+    public int Cooldown(int skill) => Rows?.Invoke("skill", skill) is { } row ? Number(row, "charge_cost") > 0 ? 0 : Math.Max(0, (int)Number(row, "cd")) : (int)Of(false, skill, "cd", Combat.CooldownOf(skill));
+    public Combat.Charge? Charge(int skill)
+    {
+        if (Combat.ChargeOf(skill) is not { } c) return null;
+        return Rows?.Invoke("charge", c.Group) is { } row ? c with { Most = Math.Max(1, (int)Number(row, "max_layer_num")), Time = Math.Max(500, (int)Number(row, "layer_charge_time")) }
+            : c with { Time = Math.Max(1000, (int)Of(false, skill, "charging_time", c.Time)) };
+    }
     public Combat.Cost[] Costs(int skill) => _mods.Length == 0 ? Combat.CostsOf(skill) : [.. Combat.CostsOf(skill).Select(c => c with { Value = Of(false, skill, "cost_point_value", c.Value) })];
     public Combat.Hit Hit(int skill, Combat.Hit h) => _mods.Length == 0 ? h : h with
     {

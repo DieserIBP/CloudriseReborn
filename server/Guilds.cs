@@ -639,7 +639,14 @@ sealed partial class Guilds(IStorage store, Func<long, Connection?> playing, Fun
 
     void SetBadge(Connection c, Badge b) { c.Guild.Badge = b; moved(PidOf(c), b.Id, b.Name); }
 
-    /// <summary>The whole guild. A client that may still have an old one forgets that first.</summary>
+    /// <summary>What a guild can own besides its tokens, 5 is money for repairs. We have none of that, but the client calculates with every single number.</summary>
+    const int Stocks = 7;
+    static LuaTable Zeros(int count) => new([.. Enumerable.Repeat((object?)0L, count)]);
+
+    /// <summary>
+    /// The whole guild. A client that may still have an old one forgets that first. The last table is how much of the money for repairs each rank may use:
+    /// without it the client stopped with an error in the middle, and the window for founding a guild stayed open.
+    /// </summary>
     void SendAll(Connection c, Guild? g)
     {
         c.Guild.Told = true;
@@ -653,10 +660,10 @@ sealed partial class Guilds(IStorage store, Func<long, Connection?> playing, Fun
         // The client changes a field later only if it was there from the start.
         var info = new LuaTable().Set("name", g.Name).Set("lv", (long)g.Level).Set("exp", g.Exp).Set("daily_exp", LeftToday(g)).Set("camp", 0L).Set("hobby", g.Hobby).Set("vitality", g.Tokens).Set("achieve_point", 0L)
             .Set("leader_id", leader).Set("leader_name", people.GetValueOrDefault(leader)?.Name ?? "").Set("recruit", g.Recruitment).Set("notice", g.Notice).Set("end_time", 0L)
-            .Set("member_capacity", PlacesOf(g)).Set("bank_page", PagesOf(g)).Set("title_info", RankTable(g)).Set("force_rename", false).Set("rename_count", 0L).Set("rename_time", 0L).Set("resource", 0L)
+            .Set("member_capacity", PlacesOf(g)).Set("bank_page", PagesOf(g)).Set("title_info", RankTable(g)).Set("force_rename", false).Set("rename_count", 0L).Set("rename_time", 0L).Set("resource", Zeros(Stocks))
             .Set("pvp_point", 0L).Set("last_pvp_point", 0L).Set("quest_progress_type", (long)g.Kind).Set("quest_progress_ready", (long)g.NextKind)
             .Set("handover_info", new LuaTable().Set("pid", 0L).Set("end_time", 0L)).Set("accuse_info", new LuaTable());
-        Tell(c, Enter, info, new LuaTable().Set("id", pid).Set("title", (long)g.Members.First(m => m.Pid == pid).Rank), rights, AllBankBits(g), new LuaTable());
+        Tell(c, Enter, info, new LuaTable().Set("id", pid).Set("title", (long)g.Members.First(m => m.Pid == pid).Rank), rights, AllBankBits(g), Zeros(Ranks));
         SendAbilities(c, g);
         SendVotes(c, g);
         SendTasks(c, g);

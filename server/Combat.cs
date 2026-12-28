@@ -13,11 +13,15 @@ static class Combat
     public sealed record Option(Skill Skill, int Level, Skill[] Adds);
     /// <summary>Range is the distance to the target. Shape, A and B: see <see cref="Fight"/>. Ratio is the share of the attack value, Amount comes on top. Pure damage ignores the defence. Unless: who has this buff is not hit again.</summary>
     public sealed record SkillHits(int Range, Hit[] Hits);
-    public sealed record Hit(int Id, int Time, int Shape, double A, double B, double Ratio, int Max, double Amount = 0, bool Pure = false, int Unless = 0);
+    public sealed record Hit(int Id, int Time, int Shape, double A, double B, double Ratio, int Max, double Amount = 0, bool Pure = false, int Unless = 0, double? Dent = null);
     /// <summary>An effect of a skill gives buffs: to the enemies in the area, to the player itself or to other players. Unless: not to those who have this buff, below 0 only to those.</summary>
     public sealed record Give(int Id, int Time, bool Enemies, bool Self, int Shape, double A, double B, int Max, int Unless, Given[] Buffs);
     /// <summary>Lasts is 0 if the buff has its usual time.</summary>
-    public sealed record Given(int Buff, int Stack, int Lasts);
+    public sealed record Given(int Buff, int Stack, int Lasts)
+    {
+        /// <summary>What the programs of the buff get along, on the server and at the client.</summary>
+        [System.Text.Json.Serialization.JsonIgnore] public LuaTable? Values { get; init; }
+    }
     /// <summary>Control: bits, see <see cref="Buffs"/>. Shown: whether the original server told the clients about it. Script: whether the client runs the script of the buff.</summary>
     public sealed record Buff(int Time, int Stacks, int Control, bool Shown, Change[] Changes, bool Script = false, Beat[]? Beats = null);
     /// <summary>What a buff does to its owner again and again, in milliseconds. Resource 0 is damage, 1 health, 4 qi, 5 points, -1 only gives buffs.</summary>
@@ -33,11 +37,17 @@ static class Combat
     /// <summary>An attack of an enemy. Kind: basic, heavy, area, combo or ranged. Sing is how long it announces the attack, Lasts how long it takes with that. Strength times the ratios of the hits is what it does in blows.
     /// Only bosses have the rest. Modes: the difficulties it belongs to. Below: only with less than this share of health. Whom: 0 the current target, 1 a random one, 2 everybody. Shared: the damage is split. Rest: until it comes again.</summary>
     public sealed record Attack(int Skill, string Kind, int Sing, int Lasts, double Reach, double Strength, int[]? Modes = null, double Below = 1, int Whom = 0, bool Shared = false, int Rest = 0);
+    /// <summary>
+    /// How an enemy behaves. Sight: from how far it attacks somebody on its own, 0 if it only fights back. Range: how far it goes from its place.
+    /// Angle, Pause and SkillPause (milliseconds between its actions) are read, but not used yet.
+    /// </summary>
+    public sealed record Mind(int Sight, int Angle, int Range, int Pause, int SkillPause);
     /// <summary>What a passive changes: properties of the character, and values of a skill or (Effect) one of its effects.</summary>
     public sealed record Passive(Change[] Changes, Mod[] Mods);
     public sealed record Mod(bool Effect, int Id, string Prop, string How, double Value);
     sealed record File(Dictionary<int, Passive> Passives, Dictionary<int, Attack[]> Attacks, Dictionary<int, Skill[]> Skills, Dictionary<int, SkillHits> Hits, Dictionary<int, int> Cooldowns, Dictionary<int, Charge> Charges, Dictionary<int, Cost[]> Costs, Dictionary<int, Gain[]> Gains, Dictionary<int, int[]> Points, Dictionary<int, Give[]> Gives, Dictionary<int, Buff> Buffs, Dictionary<int, Dictionary<string, JsonElement>> Monsters,
-        Dictionary<int, Dictionary<int, long>> Equips, Dictionary<int, int> Weapons, Dictionary<int, double[]> Fighters, Dictionary<int, string> Mains, Dictionary<int, Choice[]>? Choices = null, Glyph[]? Glyphs = null);
+        Dictionary<int, Dictionary<int, long>> Equips, Dictionary<int, int> Weapons, Dictionary<int, double[]> Fighters, Dictionary<int, string> Mains, Dictionary<int, Choice[]>? Choices = null, Glyph[]? Glyphs = null, Dictionary<int, int[]>? Times = null, Dictionary<int, Upgrade>? Upgrades = null, Dictionary<int, Upgrade>? PassiveUpgrades = null, Dictionary<int, int[]>? Sets = null, HashSet<int>? Paced = null,
+        Dictionary<long, Mind>? Minds = null, HashSet<int>? Still = null, Dictionary<int, int>? Stances = null, Dictionary<int, double[]>? Threats = null);
 
     static readonly File Data = Content.Load<File>("combat.json");
     public static SkillHits? HitsOf(int skill) => Data.Hits.GetValueOrDefault(skill);
@@ -48,22 +58,89 @@ static class Combat
     public static Gain[] GainsOf(int skill) => Data.Gains.GetValueOrDefault(skill, []);
     public static Give[] GivesOf(int skill) => Data.Gives.GetValueOrDefault(skill, []);
     public static Buff? BuffOf(int tid) => Data.Buffs.GetValueOrDefault(tid);
+    /// <summary>The buff of a taunt. Its program in the client only counts for enemies.</summary>
+    public const int Taunt = 18;
+    /// <summary>The buff that raises a fallen player. The five classes who heal have a skill that gives it.</summary>
+    public const int Rescue = 1090004;
+    /// <summary>How long it takes until a skill has raised somebody, in milliseconds. Null if it does not do that.</summary>
+    public static int? RescueOf(int skill) => GivesOf(skill).FirstOrDefault(g => g.Buffs.Any(b => b.Buff == Rescue))?.Time;
+    internal static int AnyRescue(int vocation) => AllOf(vocation).First(s => RescueOf(s.Id) is not null && CooldownOf(s.Id) == 0).Id; // for the self-test
+    /// <summary>How much an effect annoys an enemy: a share of what it does, and a share of the threat the equipment of a tank gives.</summary>
+    public static (double Rate, double Own) ThreatOf(int effect) => Data.Threats?.GetValueOrDefault(effect) is [var rate, var own] ? (rate, own) : (1, 0);
+    public const int Damager = 0, Tank = 1, Healer = 2;
+    /// <summary>What a way of fighting (property 7) is for, as in GetMasteryType of the client: with the first one (0) everybody does damage, with the second some protect and others heal.</summary>
+    public static int RoleOf(int vocation, int mastery) => mastery != 1 || vocation == 2 ? Damager : vocation is 0 or 1 or 6 or 9 ? Tank : Healer;
     public static int PointsOf(int vocation, int mastery) => Data.Points.GetValueOrDefault(vocation, [0, 0])[mastery];
+    /// <summary>A skill that hits one enemy once and does nothing else, for the self-test.</summary>
+    public static int AnyBlow => Data.Hits.First(h => h.Value is { Range: >= 400, Hits: [{ Shape: 1, Ratio: > 0, Time: < 1000, Unless: 0 }] } && !Data.Gives.ContainsKey(h.Key) && !Data.Gains.ContainsKey(h.Key)).Key;
     /// <summary>A skill that heals and has no cooldown, for the self-test.</summary>
     public static int AnyHeal => Data.Gains.First(g => g.Value.Any(x => x is { Resource: 1, Property: 95, Ratio: > 0 }) && CooldownOf(g.Key) == 0 && !Data.Hits.ContainsKey(g.Key)).Key;
     /// <summary>What the enemy fights with, the usual attack first. Empty if its body has no moves for any skill we know.</summary>
     public static Attack[] AttacksOf(int tid) => Data.Attacks.GetValueOrDefault(tid, []);
+    /// <summary>How long a skill of the dungeons is prepared and then lasts, in milliseconds.</summary>
+    public static (int Sing, int Launch)? TimeOf(int skill) => Data.Times?.GetValueOrDefault(skill) is [var sing, var launch] ? (sing, launch) : null;
+    /// <summary>
+    /// How long an enemy prepares a skill at a difficulty: some give half as much time again on the first one, and a third less on the hard ones. Raids do not change
+    /// them. The client reckons the same on its own (change_sing_calculate in combat/combat_interface), so the hits have to fit to it.
+    /// </summary>
+    public static int SingAt(int skill, int sing, int mode, bool raid) => Data.Paced?.Contains(skill) == true ? (int)(sing * PaceOf(mode, raid)) : sing;
+    public static double PaceOf(int mode, bool raid) => raid ? 1 : mode switch { 1 or 4 => 1.5, 3 or 6 or 7 => 0.7, _ => 1 };
+    /// <summary>As the client looks it up: at this difficulty, at any, the one for all.</summary>
+    public static Mind? MindOf(int tid, int mode) => (OtherMinds ?? Data.Minds) is { } all ? all.GetValueOrDefault(((long)mode << 32) + tid) ?? all.GetValueOrDefault(tid) ?? all.GetValueOrDefault(0) : null;
+    /// <summary>Only for the self-test.</summary>
+    internal static Dictionary<long, Mind>? OtherMinds;
+    /// <summary>Whether one can see an enemy walk about in peace.</summary>
+    public static bool Strolls(int tid) => Data.Still?.Contains(tid) != true;
+    /// <summary>The set of moves an enemy fights with, if its own one has no steps. 0 for all others.</summary>
+    public static int StanceOf(int tid) => (OtherStances ?? Data.Stances)?.GetValueOrDefault(tid) ?? 0;
+    /// <summary>
+    /// From how far an enemy attacks on its own, 0 if it only fights back. Few of the client's rows say it (see <see cref="MindOf"/>). For the rest its faction does, they are
+    /// named after that: 15 "in general hostile and active", 16 "hostile and passive". The client colours the name by this number (prop_ai_alert_range): red, or yellow with 0.
+    /// </summary>
+    public static int SightOf(Quests.Npc n) => n.Dummy || n.Meek && !n.Boss ? 0 : Math.Min(5000, MindOf(n.Tid, n.Mode)?.Sight ?? (n.Boss || n.Int("prop_npc_org") is 0 or ActiveFaction ? UsualSight : 0));
+    const int UsualSight = 800, ActiveFaction = 15;
+    internal static Dictionary<int, int>? OtherStances;
     public static bool IsClass(long vocation) => vocation is >= 0 and < 100 && Of((int)vocation).Length > 0;
     /// <summary>Whether the class has the skill, whatever its number.</summary>
     public static bool Knows(int vocation, int skill) => AllOf(vocation).Any(s => s.Id == skill);
-    public static bool KnowsGroup(int vocation, int group) => AllOf(vocation).Any(s => !s.Passive && s.Group == group);
+    public static bool KnowsGroup(int vocation, int group) => Has(vocation, group) || (Data.Sets?.Values.Any(set => set.Contains(group) && set.Any(g => Has(vocation, g))) ?? false);
+    static bool Has(int vocation, int group) => AllOf(vocation).Any(s => !s.Passive && s.Group == group);
+    /// <summary>The groups that stand in the same place one after the other, or only the group itself.</summary>
+    public static int[] Together(int group) => Data.Sets?.Values.FirstOrDefault(set => set.Contains(group)) ?? [group];
+
+    /// <summary>
+    /// Which of several skills stands in a place: place and number from 1. The passives of the original did this on the server (ChooseSkillGroupInSet in combat/passive),
+    /// for example fire or ice for class 3. Those that change it during a fight are not built.
+    /// </summary>
+    static readonly Dictionary<int, (int Set, int Pick)[]> Places = new()
+    {
+        [1010041] = [(1013020, 1), (1013022, 1), (1013023, 1)], [1010042] = [(1013020, 2), (1013022, 2), (1013023, 2)], [1010096] = [(1013055, 2)], [1020089] = [(1023024, 2)],
+        [1040042] = [(1043101, 2), (1043105, 2)], [1040043] = [(1043101, 1), (1043105, 1)], [1040353] = [(1043056, 2)], [1050044] = [(1053060, 2)],
+        [1050104] = [(1053003, 2), (1053014, 2), (1053015, 2), (1052025, 2), (1053001, 3)], [1050105] = [(1053003, 1), (1053014, 1), (1053015, 1), (1052025, 1), (1053001, 1)],
+        [1050118] = [(1052028, 2)], [1050119] = [(1052028, 1)], [1050120] = [(1052028, 3)], [1050129] = [(1053022, 2)], [1060078] = [(1063008, 1)], [1060212] = [(1063008, 2)],
+        [1080023] = [(1083021, 2), (1083023, 2), (1083020, 2), (1083014, 2)], [1110009] = [(1113006, 2)], [1111042] = [(1114008, 1)],
+        [1226] = [(1023022, 2)], [1605] = [(1063001, 2)], [1632] = [(1063037, 2)],
+    };
+
+    /// <summary>The property for it (287): {[place] = number}. A choice between skills has a place of its own.</summary>
+    public const int Variant = 287;
+    const long ChoicePlace = 2_000_000_000;
+    public static LuaTable Variants(int vocation, LuaTable? preferences, Growth? growth = null)
+    {
+        var t = new LuaTable();
+        foreach (int passive in PassivesOf(vocation, preferences, growth)) foreach (var (set, pick) in Places.GetValueOrDefault(passive, [])) t.Set((long)set, (long)pick);
+        int mastery = (int)MasteryOf(preferences) + 1;
+        foreach (var pick in Page(preferences?[(long)Chosen] as LuaTable, mastery, ConfigurationOf(preferences, mastery))?.Hash ?? [])
+            if (pick is { Key: long choice, Value: long number } && OptionOf(vocation, choice, number) is { Skill.Passive: false }) t.Set(ChoicePlace + choice, number);
+        return t;
+    }
     /// <summary>Skills of every class, such as 1000011, which the client sends with each jump. Only as long as they do nothing on the server.</summary>
     public static bool IsShared(int skill) => skill / 10000 == 100 && HitsOf(skill) is null && GainsOf(skill).Length == 0 && GivesOf(skill).Length == 0;
     public static Passive? PassiveOf(int id) => Data.Passives.GetValueOrDefault(id);
     /// <summary>Whether the skill is one of a choice in the skill book and not in the book itself.</summary>
     public static bool IsChoice(int vocation, int skill) => Of(vocation).All(s => s.Id != skill) && ChoicesOf(vocation).Any(c => c.Options.Any(o => o.Adds.Prepend(o.Skill).Any(s => !s.Passive && s.Id == skill)));
     /// <summary>What counts in a fight now: the passives of the class, those chosen for the way of fighting in use and those of its glyphs.</summary>
-    public static int[] PassivesOf(int vocation, LuaTable? preferences) => [.. Of(vocation).Where(s => s.Passive).Select(s => s.Id)
+    public static int[] PassivesOf(int vocation, LuaTable? preferences, Growth? growth = null) => [.. Of(vocation).Where(s => s.Passive).Select(s => s.Id).Concat(Unlocked(vocation, preferences, growth))
         .Concat(Picked(vocation, preferences, (int)MasteryOf(preferences) + 1).Where(o => o.Skill.Passive).Select(o => o.Skill.Id)).Concat(GlyphsOn(vocation, preferences).Select(g => g.Passive).Where(p => p != 0)).Distinct()];
     /// <summary>The glyphs that are switched on for the way of fighting and the configuration in use.</summary>
     public static IEnumerable<Glyph> GlyphsOn(int vocation, LuaTable? preferences)
@@ -74,7 +151,8 @@ static class Combat
     }
     static Skill[] Of(int vocation) => Data.Skills.GetValueOrDefault(vocation, []);
     public static Choice[] ChoicesOf(int vocation) => Data.Choices?.GetValueOrDefault(vocation) ?? [];
-    static IEnumerable<Skill> AllOf(int vocation) => Of(vocation).Concat(ChoicesOf(vocation).SelectMany(c => c.Options).SelectMany(o => o.Adds.Prepend(o.Skill)));
+    static IEnumerable<Skill> AllOf(int vocation) => Of(vocation).Concat(ChoicesOf(vocation).SelectMany(c => c.Options).SelectMany(o => o.Adds.Prepend(o.Skill)))
+        .Concat(Of(vocation).SelectMany(s => UpgradeOf(s.Id, s.Passive)?.Steps ?? []).SelectMany(s => s.Adds));
 
     // prop_combat_skill_choice: [mastery][configuration] = {[choice] = 1 to 3}. Message 35 chooses, 326 is the answer.
     public const int Chosen = 494, Choose = 35, ChoiceMade = 326, Configurations = 5;
@@ -152,6 +230,15 @@ static class Combat
     public static Option? OptionOf(int vocation, long choice, long pick) =>
         ChoicesOf(vocation).FirstOrDefault(c => c.Id == choice)?.Options is { } options && pick >= 1 && pick <= options.Length ? options[pick - 1] : null;
 
+    /// <summary>Which option of each choice is chosen, for the way of fighting and the configuration in use.</summary>
+    public static Dictionary<long, int> PicksOf(LuaTable? preferences)
+    {
+        int mastery = (int)MasteryOf(preferences) + 1;
+        var picks = new Dictionary<long, int>();
+        foreach (var (key, value) in Page(preferences?[(long)Chosen] as LuaTable, mastery, ConfigurationOf(preferences, mastery))?.Hash ?? []) if (key is long choice && value is long pick) picks[choice] = (int)pick;
+        return picks;
+    }
+
     static LuaTable? Page(LuaTable? chosen, int mastery, int configuration) =>
         (chosen?.Array.ElementAtOrDefault(mastery - 1) as LuaTable)?.Array.ElementAtOrDefault(configuration - 1) as LuaTable;
 
@@ -184,18 +271,70 @@ static class Combat
         select option;
 
     /// <summary>Sprint (1000001, 1000002, 1000019), sitting down and getting up (1000003, 1000004), jumps (1000011, 1000012), slow fall (1000060 to 1000062),
-    /// on a mount the jump from a standstill, touching down and the boost controls. Fight.Soar still checks the mount and flight permission.</summary>
-    static readonly int[] Movement = [1000001, 1000002, 1000003, 1000004, 1000011, 1000012, 1000019, 1000036, 1000040, 1000060, 1000061, 1000062,
-        GlideSkill, Mounts.BoostSkill, Mounts.BrakeSkill, Mounts.LandSkill];
+    /// on a mount the jump from a standstill, which is also how flying starts (1000036), and touching down (1000040). The other flying skills need no entry: seen in the game, the boost works without.</summary>
+    static readonly int[] Movement = [1000001, 1000002, 1000003, 1000004, 1000011, 1000012, 1000019, 1000036, 1000040, 1000060, 1000061, 1000062, GlideSkill];
     public const int GlideSkill = 1000065, GlideBuff = 1090017;
     public const int LandingBuff = 1090040;
     public const int SprintSkill = 1000001, SprintBuff = 1090002;
 
-    /// <summary>Every skill of the class at level 1, and of the choices what the player has chosen. Higher levels are not built yet.</summary>
-    public static LuaTable Learned(int vocation, bool passive, LuaTable? preferences = null)
+    /// <summary>The levels of a skill or passive, from the first on (skill_upgrade). Mastery is 0 if it counts for both ways of fighting.</summary>
+    public sealed record Upgrade(int Mastery, Step[] Steps);
+    /// <summary>
+    /// A level comes on its own with the level of the character or with a quest, whatever is first, but not before the skill in Before has its level.
+    /// It brings passives, More only while the way of fighting is the one of the skill, and skills that get the same level as this one.
+    /// </summary>
+    public sealed record Step(int Level, int Quest, int[]? Before, int Passive, int PassiveMastery, int[] More, Skill[] Adds);
+    /// <summary>What decides about the levels of skills. Free: everything a quest unlocks counts as unlocked.</summary>
+    public sealed record Growth(int Level, bool Free, IReadOnlySet<int> Done);
+
+    static Upgrade? UpgradeOf(int id, bool passive) => (passive ? Data.PassiveUpgrades : Data.Upgrades)?.GetValueOrDefault(id);
+
+    /// <summary>The level of every skill of the class, by the rules of combat/combat_skill_upgrade (check_auto_learn). Everything has at least level 1: our own rule, and the levels cost no money.</summary>
+    public static Dictionary<(int Id, bool Passive), int> LevelsOf(int vocation, Growth? growth) => LevelsOf(Of(vocation), UpgradeOf, growth);
+
+    public static Dictionary<(int Id, bool Passive), int> LevelsOf(Skill[] skills, Func<int, bool, Upgrade?> upgradeOf, Growth? growth)
+    {
+        var levels = skills.Select(s => (s.Id, s.Passive)).Distinct().ToDictionary(s => s, _ => 1);
+        if (growth is null) return levels;
+        bool Open(Step s) => (growth.Free && s.Quest != 0 || s.Quest != 0 && growth.Done.Contains(s.Quest) || growth.Level >= s.Level)
+            && (s.Before is not [var kind, var id, var least] || levels.GetValueOrDefault((id, kind == 2)) >= least);
+        var book = skills.Where(s => !s.Extra).DistinctBy(s => (s.Id, s.Passive)).ToArray();
+        for (bool more = true; more;)
+        {
+            more = false;
+            foreach (var s in book)
+            {
+                if (upgradeOf(s.Id, s.Passive) is not { } up) continue;
+                int had = levels[(s.Id, s.Passive)], has = had;
+                while (has < up.Steps.Length && Open(up.Steps[has])) has++;
+                if (has > had) { levels[(s.Id, s.Passive)] = has; more = true; }
+                foreach (var add in up.Steps.Take(has).SelectMany(x => x.Adds))
+                {
+                    int most = Math.Min(has, Math.Max(1, upgradeOf(add.Id, add.Passive)?.Steps.Length ?? 1));
+                    if (levels.GetValueOrDefault((add.Id, add.Passive)) < most) { levels[(add.Id, add.Passive)] = most; more = true; }
+                }
+            }
+        }
+        return levels;
+    }
+
+    /// <summary>The passives that come with the levels of the skills, for the way of fighting in use. Those of a choice come with its first level.</summary>
+    static IEnumerable<int> Unlocked(int vocation, LuaTable? preferences, Growth? growth)
+    {
+        if (growth is null) return [];
+        int mastery = (int)MasteryOf(preferences) + 1;
+        IEnumerable<int> With(Upgrade up, int level) => up.Steps.Take(level).SelectMany(s =>
+            (up.Mastery == 0 || up.Mastery == mastery ? s.More : []).Concat(s.PassiveMastery == 0 || s.PassiveMastery == mastery ? [s.Passive] : []));
+        return LevelsOf(vocation, growth).Select(l => (Up: UpgradeOf(l.Key.Id, l.Key.Passive), Level: l.Value))
+            .Concat(Picked(vocation, preferences, mastery).Select(o => (Up: UpgradeOf(o.Skill.Id, o.Skill.Passive), Level: 1)))
+            .Where(l => l.Up is not null).SelectMany(l => With(l.Up!, l.Level)).Where(id => id != 0);
+    }
+
+    /// <summary>Every skill of the class with its level, and of the choices what the player has chosen.</summary>
+    public static LuaTable Learned(int vocation, bool passive, LuaTable? preferences = null, Growth? growth = null)
     {
         var t = new LuaTable();
-        foreach (var s in Of(vocation)) if (s.Passive == passive && t[s.Id] is null) t.Set(s.Id, 1);
+        foreach (var (s, level) in LevelsOf(vocation, growth)) if (s.Passive == passive) t.Set(s.Id, level);
         foreach (var s in Picked(vocation, preferences).SelectMany(o => o.Adds.Prepend(o.Skill))) if (s.Passive == passive && t[s.Id] is null) t.Set(s.Id, 1);
         // Movement skills of every class are in no vocation table. The client looks for the sprint among the learned ones.
         if (!passive) foreach (int id in Movement) t.Set(id, 1);
@@ -225,7 +364,15 @@ static class Combat
         return bars;
     }
 
-    static long _nextUid = 5_000_000;
+    const long FirstCreated = 5_000_000, LastCreated = 5_999_999;
+    static long _nextUid = FirstCreated;
+    /// <summary>Whether it did not come from the client's data but was put there while the server runs.</summary>
+    public static bool IsCreated(long uid) => uid is > FirstCreated and <= LastCreated;
+
+    /// <summary>The posts the classes practise on in the original. The first one the client has is taken.</summary>
+    static readonly int[] Posts = [20695, 11406, 20953, 1220, 1];
+    /// <summary>One to practise on in front of the player, as strong as an enemy of this level and with very much health.</summary>
+    public static Quests.Npc? Post(int level, Place at) => Posts.Append(615).Select(tid => Create(tid, at)).FirstOrDefault(n => n is not null) is { } post ? post with { Level = level, Size = 1000, Dummy = true } : null;
 
     /// <summary>An enemy in front of the player, for testing.</summary>
     public static Quests.Npc? Create(int tid, Place at) => Data.Monsters.TryGetValue(tid, out var template)

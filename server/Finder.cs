@@ -234,6 +234,7 @@ sealed class Finder(Func<long, IReadOnlyList<Connection>> mates, Func<long, int>
         foreach (var o in m.Players) Tell(o, Operated, id, PidOf(c), Accept, m.Accepted.Count, m.Size);
         if (m.Accepted.Count < m.Size) return;
         foreach (var done in m.Parties) _parties.Remove(done);
+        foreach (var o in m.Players) Tell(o, State, id, 0L, false); // the sign at the small map would stay for ever, the client asks only while its window is open
         // The largest group brings the leader
         found(new(p.Queue.Map, p.Queue.Difficulty, [.. m.Parties.OrderByDescending(x => x.Players.Length).SelectMany(x => x.Players)]));
     }

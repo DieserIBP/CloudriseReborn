@@ -44,9 +44,73 @@ sealed partial class Fight
     {
         bool may = mount.Flies && _pilots.Contains(pid) && Mounts.CanFlyOn(at.Map);
         if (may == Buffs.Has(pid, Mounts.Flying)) return;
-        if (may) Buffs.Give(pid, Mounts.Flying, 1, 0, pid); else Buffs.Remove(pid, Mounts.Flying);
+        if (may) Buffs.Give(pid, Mounts.Flying, 1, 0, pid); else { Touchdown(pid); Buffs.Remove(pid, Mounts.Flying); }
         frameToViewers(at.Scene, pid, World.SyncUpdate, World.Wings(pid, may));
     }
+
+    // The client moves like a flier only while property 232 says that it flies. Its script of the flying buff sets it to a share the server has to turn into the value,
+    // as with free movement and gravity. The client does not report when it leaves the ground, so the server concludes it from the height.
+    sealed class Soaring
+    {
+        public Place Last = null!;
+        public double From, Rise, SlowRise, Line, LineRise, Slope;
+        public bool Up, Down;
+        public long Still, Since = Environment.TickCount64;
+    }
+    readonly Dictionary<long, Soaring> _soaring = [];
+    readonly Dictionary<long, (double Z, long At)> _leapt = []; // where the last jump began
+    const double TakesOff = 60, NearGround = 150; // how far up it is no hill any more, and how much higher than the start it lands at once
+    const int Lands = 300, LandsHigh = 3000; // milliseconds without moving after coming down
+
+    public bool IsSoaring(long pid) { lock (_lock) return _soaring.GetValueOrDefault(pid) is { Up: true }; }
+
+    void Hover(long pid, Place at)
+    {
+        if (!Buffs.Has(pid, Mounts.Flying)) return;
+        long now = Environment.TickCount64;
+        if (!_soaring.TryGetValue(pid, out var s))
+        {
+            // Many mount in the middle of a jump: without gravity it stays up there.
+            _soaring[pid] = new() { Last = at, From = _leapt.TryGetValue(pid, out var leap) && now - leap.At < 3000 ? leap.Z : at.Z };
+            return;
+        }
+        double up = at.Z - s.Last.Z, flat = Math.Sqrt(Math.Pow(at.X - s.Last.X, 2) + Math.Pow(at.Y - s.Last.Y, 2));
+        s.Last = at;
+        if (!s.Up)
+        {
+            if (Math.Abs(up) < 0.5 && flat < 0.5)
+            {
+                if (now - s.Since is > 300 and < 3000 && at.Z > s.From + TakesOff) Soar(pid, at, s, true);
+                return;
+            }
+            // Straight up, or steeper for longer than a hill, or on a perfectly straight line, which no ground has for that long.
+            s.Rise = up > flat * 1.2 ? s.Rise + up : 0;
+            s.SlowRise = up > flat * 0.7 ? s.SlowRise + up : 0;
+            double slope = flat < 0.5 ? 99 : up / flat;
+            (s.Line, s.LineRise) = slope > 0.15 && Math.Abs(slope - s.Slope) < 0.02 ? (s.Line + flat, s.LineRise + up) : (0, 0);
+            s.Slope = slope;
+            if (s.Rise >= TakesOff || s.SlowRise >= 200 || s.Line >= 500 && s.LineRise >= TakesOff)
+            {
+                s.From = at.Z - Math.Max(s.SlowRise, s.LineRise);
+                Soar(pid, at, s, true);
+            }
+            return;
+        }
+        if (up > 0.5) s.Down = false;
+        else if (up < -0.5 && -up > flat * 0.3) s.Down = true;
+        if (Math.Abs(up) > 0.5 || flat > 0.5) s.Still = now;
+        else if (s.Down && now - s.Still > (at.Z < s.From + NearGround ? Lands : LandsHigh) && !Buffs.Has(pid, Mounts.Boost)) Soar(pid, at, s, false);
+    }
+
+    void Soar(long pid, Place at, Soaring s, bool up)
+    {
+        if (s.Up == up) return;
+        (s.Up, s.Down, s.Rise, s.SlowRise, s.Line, s.LineRise, s.Still) = (up, false, 0, 0, 0, 0, Environment.TickCount64);
+        frameToViewers(at.Scene, pid, World.SyncUpdate, World.Soars(pid, up));
+        Program.Log($"[{pid}] {(up ? "flies" : "has landed")}, {at.Z - s.From:0} above where it took off");
+    }
+
+    void Touchdown(long pid) { if (_soaring.Remove(pid, out var s) && s.Up && where(pid) is { } at) Soar(pid, at, s, false); }
 
     public bool Dismount(long pid)
     {
@@ -54,6 +118,7 @@ sealed partial class Fight
         {
             if (!_riding.Remove(pid, out var mount)) return false;
             Brake(pid);
+            Touchdown(pid);
             bool flew = Buffs.Has(pid, Mounts.Flying);
             foreach (int tid in (int[])[Mounts.Flying, Mounts.Riding, mount.Buff]) Buffs.Remove(pid, tid);
             if (where(pid) is { } at)
@@ -70,6 +135,7 @@ sealed partial class Fight
     // The boost. Its numbers are from the client's scripts combat/buff/1090056 and combat/recovery, only the maximum is not in there.
     public const double MaxBreath = 100;
     const double BreathOut = 2, BreathIn = 0.1; // every half second of a boost, and the share of the maximum that comes back in a second without one
+    const double BoostSpeed = 2; // on top of the pace, 1 is running. The client only shows the boost, the speed is up to the server
     const int Rest = 3000, LongRest = 5000;     // until the next boost, longer after using up everything
     readonly Dictionary<long, double> _breath = []; // who does not have all of it
     readonly Dictionary<long, long> _boostRests = []; // until when, server time in ms
@@ -81,11 +147,12 @@ sealed partial class Fight
         lock (_lock)
         {
             if (skill is Mounts.BrakeSkill or Mounts.LandSkill) Brake(pid);
+            if (skill is Mounts.LandSkill or Mounts.TouchSkill && _soaring.GetValueOrDefault(pid) is { Up: true } flying && where(pid) is { } there) Soar(pid, there, flying, false);
             if (skill != Mounts.BoostSkill || Buffs.Has(pid, Mounts.Boost)) return;
             if (!_riding.TryGetValue(pid, out var mount) || !mount.Dash || !Buffs.Has(pid, Mounts.Flying)) return;
             long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             if (_boostRests.TryGetValue(pid, out long until) && now < until - 300) RestBoost(pid, until); // tell the client again
-            else if (_breath.GetValueOrDefault(pid, MaxBreath) > 1) Buffs.Give(pid, Mounts.Boost, 1, 0, pid);
+            else if (_breath.GetValueOrDefault(pid, MaxBreath) > 1) { Buffs.Give(pid, Mounts.Boost, 1, 0, pid); Pace(pid); }
         }
     }
 
@@ -99,6 +166,7 @@ sealed partial class Fight
     {
         if (!Buffs.Has(pid, Mounts.Boost)) return false;
         Buffs.Remove(pid, Mounts.Boost);
+        Pace(pid);
         RestBoost(pid, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + rest);
         return true;
     }

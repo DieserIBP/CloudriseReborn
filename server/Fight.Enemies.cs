@@ -19,27 +19,63 @@ sealed partial class Fight
 
     void Act(Enemy e, long now)
     {
-        var target = e.Attackers.Select(pid => (Pid: pid, At: where(pid))).Where(t => t.At?.Scene == e.Scene)
-            .Select(t => (t.Pid, At: t.At!, Way: Way(e.Npc, t.At!.X, t.At.Y))).OrderByDescending(t => e.Npc.Boss ? e.Threat.GetValueOrDefault(t.Pid) * (t.Pid == e.Aim ? 1.1 : 1) : 0).ThenBy(t => t.Way).FirstOrDefault();
-        if (target.At is null || Way(e.Home, target.At.X, target.At.Y) > Leash) // nobody left to fight: home, healed
+        var target = Foremost(e, now);
+        if (target.At is null) // nobody left to fight: home, healed
         {
-            e.Calm();
+            if (e.CalledBy != 0) { Dismiss(e); return; }
+            SendAway(e);
+            Calmed(e);
             Buffs.Clear(e.Npc.Uid);
             TurnTo(e, 0);
             e.Hp = e.MaxHp;
-            Walk(e, e.Home.X, e.Home.Y, e.Home.Z, double.MaxValue);
+            Prepare(e);
+            Walk(e, e.Home.X, e.Home.Y, e.Home.Z, Speed, now);
             frameToViewers(e.Scene, e.Npc.Uid, World.SyncUpdate, World.Health(e.Npc.Uid, 1, false));
+            if (e.Form is null && Combat.StanceOf(e.Npc.Tid) > 0)
+            {
+                long same = e.Life;
+                _ = Later((int)(Way(e.Npc, e.Home.X, e.Home.Y) / Speed * 1000) + 300, () => { lock (_lock) if (e.Life == same && e.Aim == 0) frameToViewers(e.Scene, e.Npc.Uid, World.SyncUpdate, World.Stance(e.Npc.Uid, 0)); });
+            }
             return;
         }
         TurnTo(e, target.Pid);
         var attacks = Combat.AttacksOf(e.Npc.Tid) is { Length: > 0 } own ? own : [Plain];
-        if (Choose(e, attacks, target.Way, now) is not { } attack)
+        var run = Follows(e, now);
+        double off = run?.Plan.Distance ?? 0; // some shoot, and want to stand away from their target
+        if ((e.Form is { Basic: > 0 } form ? form.Basic : run?.Plan.Basic ?? 0) is > 0 and var basic)
+            attacks = [Scripted(attacks, basic) with { Kind = "basic", Reach = off > 0 ? off * 1.4 : MeleeOf(basic) }, .. attacks[1..]];
+        Choreography.Step? doing = null;
+        Combat.Attack? chosen;
+        if (run is not null)
         {
-            if (Buffs.IsRooted(e.Npc.Uid)) return;
-            double part = (target.Way - attacks[0].Reach * 0.6) / target.Way;
-            Walk(e, e.Npc.X + (target.At.X - e.Npc.X) * part, e.Npc.Y + (target.At.Y - e.Npc.Y) * part, target.At.Z, Speed * ActEvery / 1000 * (Buffs.IsSlowed(e.Npc.Uid) ? Slow : 1));
+            if (run.Take(now) is { } step)
+            {
+                Extras(e, step, now);
+                if (step.Skill == 0) { e.NextAct = now; return; } // the next one may be due as well
+                doing = step;
+                chosen = Scripted(attacks, step.Skill) is var usual ? usual with { Strength = usual.Strength * step.Damage } : null;
+                target = Aimed(e, step.Target, target);
+            }
+            else
+            {
+                chosen = target.Way <= attacks[0].Reach ? attacks[0] : null;
+                // Better a short wait than a step that comes too late.
+                if (chosen is not null && run.NextAt < now + chosen.Lasts + 200) { e.NextAct = run.NextAt; return; }
+                e.NextAct = Math.Min(e.NextAct, run.NextAt);
+            }
+        }
+        else chosen = Choose(e, attacks, target.Way, now);
+        if (chosen is not { } attack)
+        {
+            e.NextAct = Math.Min(e.NextAct, now + WalkEvery);
+            if (Buffs.IsRooted(e.Npc.Uid)) { Stand(e, now); return; }
+            double part = Math.Max(0, (target.Way - attacks[0].Reach * 0.6) / Math.Max(1, target.Way));
+            Walk(e, e.Npc.X + (target.At.X - e.Npc.X) * part, e.Npc.Y + (target.At.Y - e.Npc.Y) * part, target.At.Z, PaceTo(e, target.Way) * (Buffs.IsSlowed(e.Npc.Uid) ? Slow : 1), now);
             return;
         }
+        (e.Goal, e.Then) = (null, null); // the skill says where it stands
+        int late = Combat.SingAt(attack.Skill, attack.Sing, e.Npc.Mode, Dungeons.IsRaid(e.Map)) - attack.Sing;
+        if (late != 0) attack = attack with { Sing = attack.Sing + late, Lasts = attack.Lasts + late };
         if (attack.Whom == 1)
         {
             var all = Fighters(e);
@@ -47,17 +83,82 @@ sealed partial class Fight
         }
         e.Npc = e.Npc with { Face = (float)(Math.Atan2(target.At.Y - e.Npc.Y, target.At.X - e.Npc.X) * 180 / Math.PI) };
         var at = new Place(e.Map, e.Npc.X, e.Npc.Y, e.Npc.Z, e.Npc.Face);
-        frameToViewers(e.Scene, target.Pid, World.MoveCombat, World.Casting(e.Npc.Uid, at, attack.Skill, target.Pid, target.At));
+        frameToViewers(e.Scene, target.Pid, World.MoveCombat, World.Casting(e.Npc.Uid, Feet(e), attack.Skill, target.Pid, target.At));
         e.NextAct = now + Math.Max(ActEvery, attack.Lasts + 200); // it stands still until the move is over
+        if (e.Run is not null && attack.Skill != attacks[0].Skill) Note(e, now, $"skill {attack.Skill}");
+        e.SingsUntil = doing is { Breakable: true } ? now + attack.Sing : 0;
+        var rush = doing?.Rush is { } times ? Rush(e, at, target.At, [times[0] + late / 1000.0, times[1] + late / 1000.0], doing.Away) : null;
         long life = e.Life;
         var gives = Combat.GivesOf(attack.Skill).ToList();
-        foreach (var hit in attack == Plain ? PlainHits : Combat.HitsOf(attack.Skill)?.Hits ?? (attack.Strength > 0 ? PlainHits : []))
+        foreach (var hit in doing is { Damage: 0 } ? [] : attack == Plain ? PlainHits : Combat.HitsOf(attack.Skill)?.Hits ?? (attack.Strength > 0 ? PlainHits : []))
         {
             var with = gives.Find(g => g.Id == hit.Id && g.Time == hit.Time);
             if (with is not null) gives.Remove(with);
-            _ = Later(attack.Sing + Math.Clamp(hit.Time, 0, 10000), () => Land(e, life, target.Pid, at, target.At, attack, hit, with));
+            _ = Later(attack.Sing + Math.Clamp(hit.Time, 0, 10000), () => Land(e, life, target.Pid, rush?.Invoke(attack.Sing + hit.Time) ?? at, target.At, attack, hit, with));
         }
         foreach (var give in gives) _ = Later(attack.Sing + Math.Clamp(give.Time, 0, 10000), () => Land(e, life, target.Pid, at, target.At, attack, null, give));
+    }
+
+    /// <summary>How close an enemy has to be for a usual attack: as far as its hits reach, but not further than an arm.</summary>
+    static double MeleeOf(int skill) => Math.Clamp(Combat.HitsOf(skill)?.Hits.Where(h => h.Shape is 2 or 3 or 4 or 6).Select(h => h.A * 0.8).DefaultIfEmpty(300).Max() ?? 300, 250, 450);
+
+    /// <summary>A player runs 500 units in a second. Ordinary enemies are a little slower, a boss is faster and does not let anybody get away.</summary>
+    static double PaceTo(Enemy e, double way) => !e.Npc.Boss ? Speed : way > 1200 ? BossSpeed * 1.4 : BossSpeed;
+    const double BossSpeed = 620;
+
+    /// <summary>It stops where it is.</summary>
+    void Stand(Enemy e, long now)
+    {
+        e.Then = null;
+        if (e.Goal is null) return;
+        Stride(e, now);
+        e.Goal = null;
+        frameToViewers(e.Scene, e.Npc.Uid, World.MoveToPosition, World.MoveTo(e.Npc.Uid, Feet(e), Feet(e), Speed, true));
+    }
+
+    /// <summary>Only for the self-test, whose parts run side by side.</summary>
+    internal Config.EnemyRules? OtherRules;
+    const double AlertHeight = 400;
+    static double LeashOf(Enemy e) => Combat.MindOf(e.Npc.Tid, e.Npc.Mode) is { Range: >= 500 } mind ? Math.Clamp(mind.Range, 1500, 8000) : Leash;
+    const double StrollWay = 250, StrollSpeed = 120, StrollSeen = 6000;
+    readonly Dictionary<long, long> _spared = []; // who has just arrived or got up again is left alone until then
+    const int SpareFor = 5000;
+    long _watched;
+
+    /// <summary>Enemies notice players who come close and go for them. Those without anything to do walk about a little.</summary>
+    void Watch(long now)
+    {
+        if (now - _watched < 500) return;
+        _watched = now;
+        var rules = OtherRules ?? Config.Now.Enemies;
+        var players = playersOn(null).Select(pid => (Pid: pid, At: where(pid))).Where(p => p.At is not null && !_fallen.ContainsKey(p.Pid)).ToLookup(p => p.At!.Scene, p => (p.Pid, At: p.At!));
+        if (players.Count == 0) return;
+        foreach (var e in _enemies.Values)
+        {
+            // A dummy to practise on has no skills of its own. Who goes home does not turn round.
+            if (e.Dead || e.Attackers.Count > 0 || !players.Contains(e.Scene) || Combat.AttacksOf(e.Npc.Tid).Length == 0) continue;
+            if (rules.Attack && e.Aim == 0 && !(e.Npc.Boss && e.Returns) && (e.Goal is not { } way || way.Speed == StrollSpeed))
+            {
+                // Without a sight of its own it only fights back, the client shows its name in yellow then.
+                double sight = Combat.SightOf(e.Npc) * rules.Sight, nearest = sight;
+                long who = 0;
+                foreach (var (pid, at) in players[e.Scene])
+                    if (Math.Abs(at.Z - e.Npc.Z) < AlertHeight && Way(e.Npc, at.X, at.Y) is var far && far < nearest && now >= _spared.GetValueOrDefault(pid) && !_riding.ContainsKey(pid)) (who, nearest) = (pid, far);
+                if (who != 0)
+                {
+                    e.Attackers.Add(who);
+                    e.NextAct = now;
+                    continue;
+                }
+            }
+            if (!rules.Stroll || e.Npc.Boss || !Combat.Strolls(e.Npc.Tid) || e.Goal is not null || e.Aim != 0 || Buffs.IsHelpless(e.Npc.Uid)) continue;
+            if (e.NextStroll == 0) e.NextStroll = now + Random.Shared.Next(1000, 15000);
+            if (now < e.NextStroll) continue;
+            e.NextStroll = now + Random.Shared.Next(6000, 20000);
+            if (!players[e.Scene].Any(p => Way(e.Npc, p.At.X, p.At.Y) < StrollSeen)) continue;
+            double angle = Random.Shared.NextDouble() * 2 * Math.PI, off = Random.Shared.NextDouble() * StrollWay;
+            Walk(e, e.Home.X + Math.Cos(angle) * off, e.Home.Y + Math.Sin(angle) * off, e.Home.Z, StrollSpeed, now);
+        }
     }
 
     /// <summary>The next attack: a special one if it has rested and reaches the target, otherwise the usual one. None if the target is too far away.</summary>
@@ -101,12 +202,19 @@ sealed partial class Fight
     }
 
     /// <summary>Everybody the enemy fights.</summary>
-    long[] Fighters(Enemy e) => [.. e.Attackers.Where(pid => !_fallen.ContainsKey(pid) && where(pid) is { } p && p.Scene == e.Scene && Way(e.Home, p.X, p.Y) <= Leash)];
+    long[] Fighters(Enemy e) => [.. e.Attackers.Where(pid => !_fallen.ContainsKey(pid) && where(pid) is { } p && p.Scene == e.Scene && Way(e.Home, p.X, p.Y) <= LeashOf(e))];
 
     /// <summary>The players see whom an enemy goes for.</summary>
     void TurnTo(Enemy e, long pid)
     {
         if (e.Aim == pid) return;
+        // From here on it counts as fighting, not only from the first blow: the client then takes its moves for the fight. Some have none for peace.
+        if (e.Aim == 0)
+        {
+            frameToViewers(e.Scene, e.Npc.Uid, World.SyncUpdate, World.Health(e.Npc.Uid, e.Hp / e.MaxHp, true));
+            // And some have no steps for the fight. They get other moves until they are home again.
+            if (e.Form is null && Combat.StanceOf(e.Npc.Tid) is > 0 and var stance) frameToViewers(e.Scene, e.Npc.Uid, World.SyncUpdate, World.Stance(e.Npc.Uid, stance));
+        }
         e.Aim = pid;
         frameToViewers(e.Scene, e.Npc.Uid, World.SyncUpdate, World.Aim(e.Npc.Uid, pid));
     }
@@ -153,26 +261,64 @@ sealed partial class Fight
     /// <summary>A player loses health: first the armour, then the shields take their part. Called with the lock held, the caller reports the fallen after it.</summary>
     void Hurt(long pid, long from, double mean, bool pure, int source, int effect, bool buff, List<(long Pid, long Death)> fell)
     {
+        if (_fallen.ContainsKey(pid) || where(pid) is null || from != pid && !_enemies.ContainsKey(from) && !Foes(pid, from)) return;
+        var (damage, critical) = Foes(pid, from) ? BlowOn(pid, from, statsOf(from), mean, pure)
+            : Damage(mean * (pure ? 1 : 1 - statsOf(pid).Reduction) * Buffs.Through(pid), EnemyCritical);
+        var told = Struck(pid, from, ref damage, critical, effect);
+        Harm(pid, from, damage, critical, source, effect, buff, fell, told);
+        if (told is not null && !_fallen.ContainsKey(pid)) _stage?.Emit(pid, 19, told);
+    }
+
+    Lua.Table? Struck(long pid, long from, ref double damage, bool critical, int effect)
+    {
+        Halt(pid);
+        Fighting(pid, Environment.TickCount64);
+        return _stage?.Struck(pid, from, ref damage, critical, effect);
+    }
+
+    /// <summary>The damage is known, and the programs have been asked.</summary>
+    void Harm(long pid, long from, double damage, bool critical, int source, int effect, bool buff, List<(long Pid, long Death)> fell, Lua.Table? told)
+    {
         if (_fallen.ContainsKey(pid) || where(pid) is not { } at) return;
         var stats = statsOf(pid);
         Halt(pid);
-        var (damage, critical) = Damage(mean * (pure ? 1 : 1 - stats.Reduction) * Buffs.Through(pid), EnemyCritical);
         var p = Fighting(pid, Environment.TickCount64);
         var absorbed = Buffs.Absorb(pid, damage);
         damage = Math.Min(damage - absorbed.Sum(s => s.Amount), Math.Ceiling(p.Part * stats.Health));
+        double was = p.Part;
         p.Part = Math.Max(0, p.Part - damage / stats.Health);
+        if (p.Part <= 0 && _stage?.Saves(pid, from, told, damage) is > 0 and var left) p.Part = Math.Min(1, left / stats.Health);
+        var lost = p.Part <= 0 && Foes(pid, from) ? _duels[pid] : null;
+        if (lost is not null) p.Part = 1 / stats.Health; // nobody falls in a duel
         messageToViewers(at.Scene, pid, World.HitMessage(from, pid, damage, source, effect, critical, buff, absorbed));
         if (p.Part <= 0) { fell.Add((pid, MarkFallen(pid, at.Scene, true))); return; }
         frameToViewers(at.Scene, pid, World.SyncUpdate, World.Health(pid, p.Part, true));
         if (absorbed.Length > 0) Pace(pid);
+        _stage?.Changes(pid, 1458, Math.Round(was * stats.Health), Math.Round(p.Part * stats.Health));
+        if (lost is not null && Foes(pid, from)) Decide(lost, from);
+    }
+
+    /// <summary>How hard a player hits the one it duels with.</summary>
+    (double Damage, bool Critical) BlowOn(long target, long pid, Stats stats, double mean, bool pure)
+    {
+        var own = statsOf(target);
+        var (damage, critical) = Damage(mean * DuelStrength * Buffs.Through(target) * (pure ? 1 : 1 - own.Reduction), ChanceOf(pid, stats), Buffs.Sum(pid, Buffs.CriticalBonus));
+        return (Math.Min(damage, Math.Round(own.Health * MostAtOnce)), critical);
     }
 
     /// <summary>Gives buffs to a player or an enemy.</summary>
-    void Bless(long owner, long from, Combat.Given[] buffs)
+    void Bless(long owner, long from, Combat.Given[] buffs, bool dents = true)
     {
         // Nobody holds a boss.
         bool firm = _enemies.TryGetValue(owner, out var e) && e.Npc.Boss && from != owner;
-        foreach (var b in buffs) if (!firm || Combat.BuffOf(b.Buff) is not { Control: not 0 }) Buffs.Give(owner, b.Buff, b.Stack, b.Lasts, from);
+        if (e is not null && buffs.FirstOrDefault(b => b.Buff == Combat.Taunt) is { } taunt && where(from) is not null) Provoke(e, from, taunt.Lasts); // a boss as well
+        if (firm && buffs.Where(b => Combat.BuffOf(b.Buff) is { Control: not 0 }).ToArray() is { Length: > 0 } holds)
+        {
+            Break(e!);
+            // With its shell it cannot be held, but that costs the shell as much as an attack of that length.
+            if (dents) Dent(e!, holds.Sum(b => Math.Clamp(b.Lasts > 0 ? b.Lasts : Combat.BuffOf(b.Buff)!.Time, 0, 6000)) / 10.0);
+        }
+        foreach (var b in buffs) if (b.Buff != Combat.Rescue && (!firm || Combat.BuffOf(b.Buff) is not { Control: not 0 })) Buffs.Give(owner, b.Buff, b.Stack, b.Lasts, from, b.Values); // see Raise
         if (!_enemies.ContainsKey(owner)) Pace(owner);
     }
 
@@ -181,6 +327,7 @@ sealed partial class Fight
     {
         var enemy = _enemies.GetValueOrDefault(owner);
         if (enemy is { Dead: true } || _fallen.ContainsKey(owner)) return;
+        if (_stage?.Beats(owner, from, tid) == true) return;
         if (beat.Gives.Length > 0) Bless(owner, from, beat.Gives);
         if (beat.Resource < 0) return;
         var giver = _enemies.GetValueOrDefault(from);
@@ -208,21 +355,38 @@ sealed partial class Fight
     double Of(int property, Stats? from, long whom) => property switch { 11 => from?.Health ?? 0, 1001 => statsOf(whom).Health, 95 => from?.Attack ?? 0, _ => 0 };
 
     /// <summary>An enemy loses health. Called with the lock held, the caller passes the dead to <see cref="Bury"/> after it.</summary>
-    void Wound(Enemy e, long pid, Stats stats, double mean, bool pure, int source, int effect, bool buff, List<(Enemy, long[])> died)
+    void Wound(Enemy e, long pid, Stats stats, double mean, bool pure, int source, int effect, bool buff, List<(Enemy, long[])> died, double dent = 0)
+    {
+        var (damage, critical) = Blow(e, pid, stats, mean, pure);
+        Lose(e, pid, damage, critical, source, effect, buff, died, dent: dent);
+    }
+
+    /// <summary>How hard an enemy is hit.</summary>
+    (double Damage, bool Critical) Blow(Enemy e, long pid, Stats stats, double mean, bool pure)
     {
         // The order of the client's combat/compute_result_system: amount plus share of the attack, then the defence, then a critical hit.
+        if (e.Run is { Phase.Immune: true }) mean = 0;
         mean *= Buffs.Through(e.Npc.Uid) * (pure ? 1 : 1 - Math.Max(0, Stats.EnemyDefence(e.Npc.Level) - Buffs.Sum(e.Npc.Uid, Buffs.Armor)));
-        double chance = Stats.BaseCritical + (stats.Critical - Stats.BaseCritical) * (1 + Buffs.Sum(pid, Buffs.CriticalLevel));
-        var (damage, critical) = Damage(mean, chance, Buffs.Sum(pid, Buffs.CriticalBonus));
+        return Damage(mean, ChanceOf(pid, stats), Buffs.Sum(pid, Buffs.CriticalBonus));
+    }
+
+    /// <summary>How often a player hits critically.</summary>
+    double ChanceOf(long pid, Stats stats) =>
+        (Stats.BaseCritical + (stats.Critical - Stats.BaseCritical) * (1 + Buffs.Sum(pid, Buffs.CriticalLevel)) + Buffs.Sum(pid, Buffs.CriticalChance)) * Math.Max(0, 1 + Buffs.Sum(pid, Buffs.CriticalRate));
+
+    void Lose(Enemy e, long pid, double damage, bool critical, int source, int effect, bool buff, List<(Enemy, long[])> died, (double, double)? threat = null, double dent = 0)
+    {
+        if (e.Npc.Dummy) damage = Count(e, pid, damage, critical);
         damage = Math.Min(damage, e.Hp);
         e.Hp -= damage;
-        e.Threat[pid] = e.Threat.GetValueOrDefault(pid) + damage;
-        messageToViewers(e.Scene, pid, World.HitMessage(pid, e.Npc.Uid, damage, source, effect, critical, buff));
+        Menace(e, pid, damage, threat ?? Combat.ThreatOf(effect));
+        messageToViewers(e.Scene, pid, World.HitMessage(pid, e.Npc.Uid, damage, source, effect, critical, buff, dent: e.ShellBroken || e.MostShell <= 0 ? 0 : dent));
         frameToViewers(e.Scene, e.Npc.Uid, World.SyncUpdate, World.Health(e.Npc.Uid, e.Hp / e.MaxHp, !e.Dead));
-        if (!e.Dead) return;
-        died.Add((e, [.. e.Attackers]));
+        if (!e.Dead) { Dent(e, dent); return; }
+        died.Add((e, [.. e.Attackers.Where(e.Threat.ContainsKey)])); // not those it has only noticed
         e.Life++;
-        e.Calm();
+        SendAway(e);
+        Calmed(e);
         TurnTo(e, 0);
         Buffs.Clear(e.Npc.Uid);
     }
@@ -231,9 +395,10 @@ sealed partial class Fight
     {
         foreach (var (e, by) in died)
         {
-            killed(e, by);
-            _ = Later(CorpseTime, () => frameToViewers(e.Scene, e.Npc.Uid, World.SyncLeave, World.Leave([e.Npc.Uid])));
-            if (e.Returns) _ = Later(e.Npc.Boss ? Config.Now.Bosses.ReturnMinutes * 60_000 : ReturnTime, () => { lock (_lock) { e.Hp = e.MaxHp; e.Npc = e.Home; } Returned?.Invoke(e); });
+            if (e.CalledBy == 0) killed(e, by); // helpers leave nothing, otherwise a boss could be used to collect
+            else lock (_lock) { _stage?.Leave(e.Npc.Uid); _enemies.Remove(e.Npc.Uid); }
+            _ = Later(CorpseTime, () => frameToViewers(e.Scene, e.Npc.Uid, World.SyncLeave, World.Leave(e.Rider is { } rider ? [rider.Uid, e.Npc.Uid] : [e.Npc.Uid])));
+            if (e.Returns) _ = Later(e.Npc.Boss ? Config.Now.Bosses.ReturnMinutes * 60_000 : ReturnTime, () => { lock (_lock) { e.Hp = e.MaxHp; e.Npc = e.Home; Prepare(e); } Returned?.Invoke(e); });
         }
     }
 

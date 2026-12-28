@@ -1,0 +1,45 @@
+namespace CloudriseReborn;
+
+/// <summary>
+/// Healers raise the fallen. Their skill gives a buff (1090004), and its program on the original server asked the fallen player a moment later.
+/// Whoever accepts stands up where it lies. Getting up by oneself is in Game.Windows.cs.
+/// </summary>
+sealed partial class Game
+{
+    const int ReviveByFriend = 4;          // helpReviveButton in addons/RevivePanel
+    const int OfferLasts = 30_000;         // the buff lasts a second and a half longer
+    internal static int OfferAfter = 1500; // from the program of the buff
+    const double RescuedHealth = 0.35;     // our own number
+    readonly System.Collections.Concurrent.ConcurrentDictionary<long, (string By, long Death, long Until)> _offers = []; // by the fallen player
+
+    /// <summary>The others in the group see who raises whom, so that two healers do not raise the same one.</summary>
+    void Rescuing(Connection c, long whom)
+    {
+        long me = Pid(c.Selected!);
+        c.Post(World.SyncUpdate, World.AllRescues(me)); // the client may have counted one down
+        Connection? fallen;
+        lock (_world) fallen = _online.GetValueOrDefault(whom);
+        if (fallen is null || _fight.DeathOf(whom) is null) return;
+        var line = Pickle.Pack(World.ChatMessage, 62L, "", $"{NameOf(c)} is raising {NameOf(fallen)}", null);
+        foreach (var mate in _teams.Mates(me)) if (mate != c) mate.Post(World.ScriptFrame, line);
+    }
+
+    /// <summary>A button appears in the window of the fallen player, with the name of who has raised it.</summary>
+    async Task Offer(long pid, long from, long death)
+    {
+        await Task.Delay(OfferAfter);
+        Connection? c, by;
+        lock (_world) (c, by) = (_online.GetValueOrDefault(pid), _online.GetValueOrDefault(from));
+        if (c is null) return;
+        string name = by is null ? "" : NameOf(by);
+        await c.Gate.WaitAsync();
+        try
+        {
+            if (!StillFallen(c, pid, death)) return;
+            _offers[pid] = (name, death, Environment.TickCount64 + OfferLasts);
+            await c.Send(CancellationToken.None, World.InvokeClient, "RevivePanel", "ActiveHelpRevive", new LuaTable().Set("dwCD", OfferLasts / 1000).Set("szText", name));
+            c.Log($"{name} offers to raise the character");
+        }
+        finally { c.Gate.Release(); }
+    }
+}

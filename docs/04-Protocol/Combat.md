@@ -16,3 +16,22 @@
 Resource IDs 1/4/5/6/12 mean health, Qi, KP, KP2 and shield. cost_point_type 1/2/3/5 means fixed, percent maximum, percent remaining or base multiple. Client compute_result_system combines basic_value + attack × ratio1, weapon spread ±10%, skill multiplier, defense 303, type defense 799/800 and critical bonus. PvP uses pvpratio1, 801 and 1522. The server approximates defense and critical damage.
 
 Resource checks tolerate a shortfall of 10% of maximum Qi or one class point. Source kind in 348 is 1 skill or 2 buff. Absorbed damage is a flat list of buff, caster and amount triples. resource 12 uses shield_buff_tid. condition_type1 6 excludes an existing buff, 2 requires one. Periodic effects use duration_effect_first and duration_effect_interval in milliseconds. Glyphs reference passive_skill_id and imp_func can be abs, per or overwrite.
+
+## Threat and who is hostile
+
+| ID | Starts at | Meaning |
+|---|---|---|
+| 743 | Server | Actor and its whole list `{[ID] = threat}`, for whoever just arrived |
+| 248 | Server | Actor, ID and threat or nil: one joins or leaves. The client stops with an error if somebody joins twice |
+| 111 | Server | Actor and changed values |
+| 658 | Server | Reputation, list of `{orgid, repute_val, versus_val, show, unlock}`. A `versus_val` of -1 is hostile |
+
+The own character has a list too, the enemies that fight it. The client derives red names, the threat meter and the bars of one's enemies from these. Threat follows damage × `threat_rate` × property 773 + 776 × `threat_rate_main`. Without 658 every enemy is neutral and skills with a target find none. The client computes 1221 from it and from 42 (`prop_npc_org`). Property 323 colors names, 0 yellow, otherwise red.
+
+## Walking
+
+A walking actor needs 974 above 0, and 18, 254, 256, 276, 277 and 1379 at 0. The client always takes the position in the head of frame 14. Flag 2 sets the direction of the legs (1322), flag 4 means on the ground, 0x20 in the air. The speed of the move comes from 1325, and a change of it restarts an animation that did not begin. 253 decides whether the moves for a fight are used. A height that does not fit the ground makes the actor fall instead of walk.
+
+## Raising the fallen
+
+Buff 1090004 on the fallen character, then 714 `RevivePanel.ActiveHelpRevive` with `{dwCD, szText}` shows the button for type 4. The skills spend `LB_POINT`, property 247 of at most 248, and the client subtracts it itself.

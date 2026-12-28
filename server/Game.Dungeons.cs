@@ -51,13 +51,13 @@ sealed partial class Game
         return true;
     }
 
-    async Task EnterDungeon(Connection c, int map, int difficulty, CancellationToken stop, bool found = false)
+    async Task EnterDungeon(Connection c, int map, int difficulty, CancellationToken stop, bool found = false, bool change = false)
     {
         var rules = Config.Now.Dungeons;
         long pid = Pid(c.Selected!);
         if (!Dungeons.All.TryGetValue(map, out var dungeon) || !dungeon.Modes.TryGetValue(difficulty, out var mode)) { await Tell(c, "This dungeon is not open at this difficulty", stop); return; }
         if (_fight.DeathOf(pid) is not null || c.Lifting is not null) return;
-        if (c.Place.Copy is { Map: not HomeRules.Map }) { await Tell(c, "You are in a dungeon already. Type !leave to get out", stop); return; }
+        if (!change && c.Place.Copy is { Map: not HomeRules.Map }) { await Tell(c, "You are in a dungeon already. Type !leave to get out", stop); return; }
         if (!Allowed(c, c.Items!.Level >= mode.Level, "level too low for the dungeon")) { await Tell(c, $"This dungeon needs level {mode.Level - Levels.First + 1}", stop); return; }
         var mates = _teams.Mates(pid);
         int size = Math.Max(1, mates.Count);
@@ -70,7 +70,7 @@ sealed partial class Game
         var copy = _instances.Find(map, found ? [owner] : [owner, OwnerOf(pid), .. mates.Where(m => m.Selected is not null).Select(m => OwnerOf(Pid(m.Selected!)))]);
         if (copy is not null)
         {
-            var there = Inside(copy);
+            var there = Inside(copy).Where(o => o != c).ToArray();
             if (copy.Difficulty != difficulty)
             {
                 if (there.Length > 0) { await Tell(c, "Your group is in this dungeon at another difficulty", stop); return; }

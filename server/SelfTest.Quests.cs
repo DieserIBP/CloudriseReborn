@@ -9,6 +9,7 @@ static partial class SelfTest
     static void Check()
     {
         Expect(Quests.All.Count > 1000 && Quests.All.Values.All(q => (q.AcceptNpc == 0 || Quests.On(q.Map).Any(n => n.Tid == q.AcceptNpc)) && (q.SubmitNpc == 0 || Quests.On(q.SubmitMap).Any(n => n.Tid == q.SubmitNpc))), "alle NPCs der Quests stehen auf ihrer Karte");
+        Expect(new[] { "", "L(\"暂废·一\")", "L(\"金钗·二废\")", "L(\"废弃\")" }.All(Content.OutOfUse) && !Content.OutOfUse("L(\"废墟之下\")"), "Quests, die die Entwickler selbst aussortiert haben, bleiben weg");
         var reached = new HashSet<int>();
         int first = 0;
         var alone = new int[11];
@@ -40,6 +41,16 @@ static partial class SelfTest
         Expect(idle.Length == 0, $"jede Klasse bekommt am Anfang eine Quest{(idle.Length > 0 ? ", ohne: " + string.Join(", ", idle) : "")}");
         Expect(reached.Count > 500, "Questketten sind spielbar");
         Expect(Quests.Enemies.Values.SelectMany(e => e).Any(e => e.Level > Levels.First), "Gegner haben Stufen");
+        // The signs that only come while a quest is open: whom to talk to, who waits for the end of it
+        var (talk, about) = Quests.All.First(q => q.Value.SubmitNpc != 0 && q.Value.Goals is [{ Kind: "TargetDialog", Step: 0 } g] && g.Tids is [var asked] && asked != q.Value.SubmitNpc);
+        var open = new Quests.State(0);
+        open.Active[talk] = 3;
+        int Above(int map, int tid) => Quests.SignOf(open, map, tid) & 15;
+        Expect(Above(about.Goals[0].Map, about.Goals[0].Tids[0]) == 5 && Above(about.SubmitMap, about.SubmitNpc) is 2 or 3, $"Zeichen über Gesprächsziel und Wartendem der Quest {talk}");
+        open.Got[talk] = 1;
+        Expect(Above(about.Goals[0].Map, about.Goals[0].Tids[0]) != 5, "nach dem Gespräch ist das Zeichen weg");
+        open.Active[talk] = 4;
+        Expect(Above(about.SubmitMap, about.SubmitNpc) == 4, "wer eine fertige Quest annimmt, hat das Zeichen dafür");
     }
 
     static (int Quests, int Level) WayToFly(int vocation)
@@ -97,18 +108,33 @@ static partial class SelfTest
             var d = await Get(356);
             Expect((string)d[1]! == action && (long)d[2]! == quest && d[7] is LText, $"Dialog {action} {quest}");
         }
+        // The client asks for the signs above the NPCs: 3 has a new quest, 4 takes a finished one
+        async Task Signs(string when, params (int Tid, long Sign)[] all)
+        {
+            await c.Send(0xFF, Pickle.Pack(305, new LuaTable([.. all.Select(a => (object?)(100000L + a.Tid)), 1001L])));
+            var signs = (LuaTable)(await Get(Quests.Signs))[1]!;
+            Expect(signs.Hash.Count == all.Length && all.All(a => Equals(signs[100000L + a.Tid], a.Sign)), $"Zeichen über den NPCs {when}: {string.Join(", ", signs.Hash.Select(s => $"{s.Key} = {s.Value}"))}");
+        }
         Expect(((LuaTable)(await Get(154))[1]!).Array.Count == 0, "noch keine Quest");
         var offers = (LuaTable)(await Get(546))[2]!;
         var giver = Quests.On(5).Single(n => n.Tid == 5595);
         Expect(offers[2932L] is LuaTable { Array: [LuaTable point] } offer && offer["npc"] is 5595L && offer["name"] is LText
             && offer["acceptable"] is true && offer["icon_type"] is 1L && point["uid"] is 105595L
             && Equals(point["fX"], (double)giver.X) && Equals(point["area"], (long)Areas.At(5, giver.X, giver.Y)), "erste Quest mit Kartenposition und Teilkarte");
+        c.WithThings = true;
+        Expect((await Get(Quests.QuestThings))[1] is LuaTable { Array: var things } && things.Contains(5624L) && !things.Contains(5595L), "was nur für Quests da ist, ist bekannt");
+        c.WithThings = false;
+        await c.Send(0xFF, Pickle.Pack(323, 105597)); // nothing above this one: no answer
+        await c.Send(0xFF, Pickle.Pack(323, 105595));
+        Expect(await Get(Quests.Sign) is [_, 105595L, 3L], "Zeichen über dem Geber der ersten Quest");
+        await Signs("am Anfang", (5595, 3), (5597, 0));
         await c.Send(0xFF, Pickle.Pack(172, 2932, 0, 0)); // nothing accepted yet: no answer
         await Talk(5595, "quest_accept", 2932);
         await c.Send(0xFF, Pickle.Pack(307, 2932, 105595));
         await Get(636); await Get(480); await Get(231);
         Expect((long)((LuaTable)(await Get(636))[1]!)["ID"]! == 2933, "nächste Quest beginnt von selbst");
         await Get(546); await Get(546);
+        await Signs("nach der ersten Quest", (5595, 0), (5597, 4));
         // An der Klippe geht es nach oben, dorthin führt kein Weg.
         async Task Until(int type, long id) { while (true) { var f = await c.Next(); if (c.LastType == type && (type != 0 || Pickle.Unpack(f)[0] is long m && m == id)) return; } }
         var lift = Travel.Lifts[0];
@@ -121,15 +147,20 @@ static partial class SelfTest
         }
         await c.Send(0xFF, Pickle.Pack(World.CutsceneEnded, true));
         await Until(0, World.LoadSceneMessage);
-        await c.Send(3, new byte[21]); // the client reports its entry, the server has nothing to send again
+        await c.Send(3, new byte[21]); // the client reports its entry and holds back everything else until the answer
+        await Until(World.SyncEnterFinish, 0);
         await c.Send(2, new byte[13]);
         await Until(2, 0);
         await Talk(5597, "quest_submit", 2933);
         await c.Send(0xFF, Pickle.Pack(172, 2933, 0, 105597));
         await Get(480); await Get(231); await Get(546);
+        await Signs("nach der zweiten Quest", (5597, 3));
         await Talk(5597, "quest_accept", 2934);
         await c.Send(0xFF, Pickle.Pack(307, 2934, 105597));
-        await Get(636); await Get(546);
+        var wanted = (LuaTable)((LuaTable)(await Get(636))[1]!)["templ"]!;
+        Expect(wanted["NpcDifficulty"] is 0xFFFFL && wanted["TargetGear1"] is LuaTable gears && gears["IDs"] is LuaTable { Array: var shine } && shine.Contains(5624L), "das Ding für die Quest wird genannt, damit es leuchtet");
+        await Get(546);
+        await Signs("mit der dritten Quest", (5595, 0), (5597, 0));
         await c.Send(0xFF, Pickle.Pack(382, 2934, 5));
         Expect(((LuaTable)((LuaTable)(await Get(528))[3]!)["points"]!).Array.Count == 1, "Wegpunkt zum Questziel");
         foreach (int gear in new[] { 5624, 5628 })

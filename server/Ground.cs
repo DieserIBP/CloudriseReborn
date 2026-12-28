@@ -9,6 +9,7 @@ namespace CloudriseReborn;
 sealed class Ground
 {
     readonly (float X, float Y, float Z)[] _nodes;
+    public (float X, float Y, float Z)[] Spots => _nodes;
     readonly int[][] _links; // per node the ones next to it
 
     /// <summary>

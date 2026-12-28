@@ -60,7 +60,7 @@ The server runs without a window and without the game. It does need game data th
 dotnet publish server -c Release -r linux-x64 --self-contained -o publish
 ```
 
-**2. Copy to the Linux server:** the folder `publish` to `/opt/cloudrise/app` and the folder `data\content` to `/opt/cloudrise/data/content`,
+**2. Copy to the Linux server:** the folder `publish` to `/opt/cloudrise/app`, the folder `bosses` (the course of the boss fights) to `/opt/cloudrise/bosses` and the folder `data\content` to `/opt/cloudrise/data/content`,
 for example with `scp` or WinSCP. `data/content` contains texts of the game: copy it only to your own server and do not publish it.
 
 **3. On the Linux server** (Ubuntu 24.04 here). .NET is included, only the ICU library is needed:

@@ -10,26 +10,34 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
     public const int Begin = 567, End = 612;
     // Properties a buff can change, the ones the server calculates with
     public const string Guard = "prop_num_result_skill_def", Armor = "prop_num_result_npc_def_reduce", LessHealing = "prop_num_result_be_heal_reduce",
-        MoreHealing = "prop_num_eadd_be_heal", CriticalBonus = "prop_num_eadd_cri_mul", CriticalLevel = "prop_num_erat_pcri_lv";
+        MoreHealing = "prop_num_eadd_be_heal", CriticalChance = "prop_num_eadd_cri", CriticalRate = "prop_num_rat_cri", CriticalBonus = "prop_num_eadd_cri_mul", CriticalLevel = "prop_num_erat_pcri_lv";
     static readonly string[] Speed = ["prop_num_erat_speed", "prop_num_eadd_speed"], Slower = ["prop_num_erat_speed_slow", "prop_num_eadd_speed_slow"], Attack = ["prop_num_rat_pd", "prop_num_erat_pd", "prop_num_erat_md", "prop_num_erat_main"];
     // Kinds of control as bits, from the client's combat_crowd_control
     const int Slowed = 1 | 32, Helpless = 2 | 64 | 4 | 512 | 1024 | 2048 | 4096, Rooted = 8 | 128;
 
     // Values are what the client's script of the buff wants to know.
-    sealed record Active(long Uid, int Tid, int Stack, long From, long Ends, int Time, LuaTable? Values)
+    public sealed record Active(long Uid, int Tid, int Stack, long From, long Ends, int Time, LuaTable? Values)
     {
         public double Shield;
         public long[] Next = []; // when each of its beats comes, 0 for never again
     }
-    static Combat.Buff? KindOf(int tid) => Mounts.BuffOf(tid) ?? Gestures.BuffOf(tid) ?? Combat.BuffOf(tid);
+    public static Combat.Buff? KindOf(int tid) => Mounts.BuffOf(tid) ?? Gestures.BuffOf(tid) ?? Combat.BuffOf(tid);
     readonly Dictionary<long, List<Active>> _all = [];
     long _lastUid;
     static long Now => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
+    /// <summary>For the programs of the skills (see <see cref="Fight"/>): a buff has begun or changed, with what it was before. A buff has ended, 3 if its time was over.</summary>
+    public Action<long, Active, Active?>? Changed;
+    public Action<long, Active, int>? Ended;
+    /// <summary>What the passives of whoever gives a buff make of it.</summary>
+    public Func<long, int, Combat.Buff, Combat.Buff>? Adjust;
+    public const int OverInTime = 3;
+
     /// <summary>Gives the buff, or renews the one that is there.</summary>
-    public void Give(long owner, int tid, int stack, int time, long from, LuaTable? values = null)
+    public Active? Give(long owner, int tid, int stack, int time, long from, LuaTable? values = null)
     {
-        if (KindOf(tid) is not { } kind) return;
+        if (KindOf(tid) is not { } kind) return null;
+        if (Adjust is not null) kind = Adjust(from, tid, kind);
         if (!_all.TryGetValue(owner, out var list)) _all[owner] = list = [];
         if (time <= 0) time = kind.Time;
         int at = list.FindIndex(b => b.Tid == tid && b.From == from);
@@ -39,6 +47,32 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
         now.Next = old?.Next ?? [.. (kind.Beats ?? []).Select(b => Now + b.First)];
         if (at < 0) list.Add(now); else list[at] = now;
         if (kind.Shown) toOwnersMap(owner, Message(owner, now));
+        Changed?.Invoke(owner, now, old);
+        return Find(owner, tid, from);
+    }
+
+    public Active? Find(long owner, int tid, long from = 0) => _all.GetValueOrDefault(owner, []).Find(b => b.Tid == tid && (from == 0 || b.From == from));
+    public Active? ByUid(long owner, long uid) => _all.GetValueOrDefault(owner, []).Find(b => b.Uid == uid);
+    public Active[] AllOf(long owner) => [.. _all.GetValueOrDefault(owner, [])];
+
+    /// <summary>Changes the stacks or the time of a buff that is there. Without stacks it ends.</summary>
+    public void Alter(long owner, long uid, int? stack = null, int? time = null)
+    {
+        if (!_all.TryGetValue(owner, out var list) || list.FindIndex(b => b.Uid == uid) is not (>= 0 and var at)) return;
+        if (stack <= 0) { Take(owner, list, b => b.Uid == uid); return; }
+        var old = list[at];
+        var now = old with { Stack = stack ?? old.Stack, Time = time ?? old.Time, Ends = time is { } ms ? ms > 0 ? Now + ms : 0 : old.Ends };
+        (now.Shield, now.Next) = (old.Shield, old.Next);
+        list[at] = now;
+        if (KindOf(old.Tid)!.Shown) toOwnersMap(owner, Message(owner, now));
+        Changed?.Invoke(owner, now, old);
+    }
+
+    /// <summary>Takes so many stacks away, 0 for all of them.</summary>
+    public void Lose(long owner, int tid, int stacks, long from = 0)
+    {
+        foreach (var b in AllOf(owner))
+            if (b.Tid == tid && (from == 0 || b.From == from)) Alter(owner, b.Uid, stacks <= 0 ? 0 : b.Stack - stacks);
     }
 
     // Without a time a buff stays until it is taken away.
@@ -100,7 +134,7 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
         long now = Now;
         var changed = new List<long>();
         foreach (var (owner, list) in _all.ToArray())
-            if (Take(owner, list, b => b.Time > 0 && b.Ends <= now)) changed.Add(owner);
+            if (Take(owner, list, b => b.Time > 0 && b.Ends <= now, OverInTime)) changed.Add(owner);
         return [.. changed];
     }
 
@@ -110,7 +144,7 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
     /// <summary>Which buff has this uid, 0 for none.</summary>
     public int TidOf(long owner, long uid) => _all.GetValueOrDefault(owner, []).Find(b => b.Uid == uid)?.Tid ?? 0;
 
-    bool Take(long owner, List<Active> list, Func<Active, bool> which)
+    bool Take(long owner, List<Active> list, Func<Active, bool> which, int why = 1)
     {
         var gone = list.Where(which).ToArray();
         foreach (var b in gone)
@@ -118,7 +152,8 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
             list.Remove(b);
             if (KindOf(b.Tid)!.Shown) toOwnersMap(owner, [End, owner, b.Uid]);
         }
-        if (list.Count == 0) _all.Remove(owner);
+        if (list.Count == 0 && _all.GetValueOrDefault(owner) == list) _all.Remove(owner);
+        if (Ended is not null) foreach (var b in gone) Ended(owner, b, why);
         return gone.Length > 0;
     }
 
@@ -129,8 +164,11 @@ sealed class Buffs(Action<long, object?[]> toOwnersMap)
 
     /// <summary>What passives change, for as long as the player is in the world.</summary>
     public readonly Dictionary<long, Combat.Change[]> Always = [];
+    /// <summary>What the programs of the skills change at the moment, on players and enemies.</summary>
+    public readonly Dictionary<long, (string Prop, double Value)[]> Scoped = [];
 
-    IEnumerable<double> Values(long owner, string prop) => Always.GetValueOrDefault(owner, []).Where(c => c.Prop == prop).Select(c => c.Value).Concat(Lasting(owner, prop));
+    IEnumerable<double> Values(long owner, string prop) => Always.GetValueOrDefault(owner, []).Where(c => c.Prop == prop).Select(c => c.Value)
+        .Concat(Scoped.GetValueOrDefault(owner, []).Where(c => c.Prop == prop).Select(c => c.Value)).Concat(Lasting(owner, prop));
     IEnumerable<double> Lasting(long owner, string prop) => _all.GetValueOrDefault(owner, []).SelectMany(b => KindOf(b.Tid)!.Changes.Where(c => c.Prop == prop)
         .Select(c => c.Value * (c.Steps.Length == 0 ? b.Stack : c.Steps[Math.Min(b.Stack, c.Steps.Length) - 1])));
     public double Sum(long owner, string prop) => Values(owner, prop).Sum();

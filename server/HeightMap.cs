@@ -1,0 +1,150 @@
+using System.Buffers.Binary;
+
+namespace CloudriseReborn;
+
+/// <summary>
+/// The client's exact heights of a map, asset/hmaps/&lt;map&gt;: for every 25 x 25 units the floors one above the other, in steps of 10. The files are read
+/// the way the client does it (140149810, 140148A10, 140148550), <see cref="Read"/> shows what is in them. Each part of a map is loaded when it is asked for.
+/// </summary>
+sealed class HeightMap
+{
+    const int Cell = 25, Step = 10, Side = 16; // a tile has 16 x 16 cells
+    readonly int _wide, _high, _across, _down; // the map in tiles, a block in tiles
+    readonly float _x, _y;
+    readonly Func<string, byte[]?> _file;
+    readonly Dictionary<(int, int), Tile[]?> _blocks = [];
+
+    /// <summary>Picture: 3 bytes for each cell, the first is the number of its leaf. A leaf is a square of cells that are all alike.</summary>
+    sealed record Tile(byte[] Data, int Picture, short[][] Leaves)
+    {
+        public short[] At(int cell) => Data[Picture + 3 * cell] is var leaf && leaf < Leaves.Length ? Leaves[leaf] : throw new InvalidDataException("a cell without a leaf");
+    }
+
+    /// <summary>
+    /// info.block: u8 kind (1 or 2), i32 tiles in x and in y, four floats of which the first two are the origin, i32 blocks in x and in y, i32 tiles of a block in x and
+    /// in y. What follows, sizes and a checksum, is not needed. File: reads "x_y.block" of the same folder, null if there is none.
+    /// </summary>
+    public HeightMap(byte[] info, Func<string, byte[]?> file)
+    {
+        if (info.Length < 41 || info[0] is not (1 or 2)) throw new InvalidDataException("unknown kind of height map");
+        int I32(int at) => BinaryPrimitives.ReadInt32LittleEndian(info.AsSpan(at));
+        (_wide, _high, _across, _down) = (I32(1), I32(5), I32(33), I32(37));
+        if (_wide is <= 0 or > 1 << 14 || _high is <= 0 or > 1 << 14 || _across is <= 0 or > 1 << 12 || _down is <= 0 or > 1 << 12) throw new InvalidDataException("the size of the height map makes no sense");
+        (_x, _y) = (BinaryPrimitives.ReadSingleLittleEndian(info.AsSpan(9)), BinaryPrimitives.ReadSingleLittleEndian(info.AsSpan(13)));
+        _file = file;
+    }
+
+    /// <summary>
+    /// One block. u16 tiles in x and in y, u32 the size it has in memory, u32 the size of the pictures, u32 that of the marks, pictures, marks, then the tiles row by row:
+    /// u32 its size in memory, u8 leaves (0 is 256), u32 where its picture begins, for each leaf u16 where its floors are in units of 8 bytes, with the top bit if they are borrowed.
+    /// Then the floors of each place that has not come yet. Borrowed: u32, 12 bits x and 12 bits y of a tile of this block and 8 bits for the cell.
+    /// Otherwise u8 how many, u16 marks, and for each u8 mask, i16 top, i16 bottom, u8 direction, i8 slope. At the end of a tile 0x3C8B.
+    /// </summary>
+    static Tile[] Read(byte[] b, int wide, int high)
+    {
+        int p = 0;
+        int U8() => b[p++];
+        int U16() { p += 2; return BinaryPrimitives.ReadUInt16LittleEndian(b.AsSpan(p - 2)); }
+        int I32() { p += 4; return BinaryPrimitives.ReadInt32LittleEndian(b.AsSpan(p - 4)); }
+        if (U16() != wide || U16() != high) throw new InvalidDataException("a block has another size than its map says");
+        I32();
+        int pictures = I32(), marks = I32(), from = p;
+        if (pictures < 0 || marks < 0 || pictures > b.Length - from || marks > b.Length - from - pictures) throw new InvalidDataException("a block is cut off");
+        p += pictures + marks;
+        var tiles = new Tile[wide * high];
+        for (int t = 0; t < tiles.Length; t++)
+        {
+            int size = I32(), leaves = U8() is > 0 and var some ? some : 256, picture = I32();
+            if (picture < 0 || picture > pictures - 3 * Side * Side) throw new InvalidDataException("a tile without a picture");
+            var where = new int[leaves];
+            for (int i = 0; i < leaves; i++) where[i] = U16();
+            var known = new Dictionary<int, short[]>();
+            var all = new short[leaves][];
+            int last = -1, used = 0;
+            for (int i = 0; i < leaves; i++)
+            {
+                int place = where[i] & 0x7FFF;
+                if (place > last)
+                {
+                    if (place != used) throw new InvalidDataException("the floors of a tile are not where they should be");
+                    last = place;
+                    if ((where[i] & 0x8000) != 0)
+                    {
+                        uint lender = (uint)I32();
+                        int other = (int)(lender >> 12 & 0xFFF) * wide + (int)(lender & 0xFFF);
+                        if (other >= t) throw new InvalidDataException("a tile borrows from one that comes later");
+                        known[place] = tiles[other].At((int)(lender >> 24));
+                        used++;
+                    }
+                    else
+                    {
+                        var tops = new short[U8()];
+                        U16();
+                        for (int f = 0; f < tops.Length; f++) { U8(); tops[f] = (short)U16(); p += 4; }
+                        known[place] = tops;
+                        used += 1 + tops.Length;
+                    }
+                }
+                all[i] = known.TryGetValue(place, out var floors) ? floors : throw new InvalidDataException("a leaf without floors");
+            }
+            if (used * 8 != size || U16() != 0x3C8B) throw new InvalidDataException("a tile does not add up");
+            tiles[t] = new(b, from + picture, all);
+        }
+        return tiles;
+    }
+
+    /// <summary>The heights somebody can stand at in this place. None outside of the map or where a file is missing.</summary>
+    public IEnumerable<int> Floors(double x, double y) => Tops(x, y).Select(top => top * Step);
+
+    short[] Tops(double x, double y)
+    {
+        double cx = Math.Floor((x - _x) / Cell), cy = Math.Floor((y - _y) / Cell);
+        if (cx < 0 || cy < 0 || cx >= _wide * Side || cy >= _high * Side) return [];
+        var (tx, ty) = ((int)cx / Side, (int)cy / Side);
+        var at = (X: tx / _across, Y: ty / _down);
+        int wide = Math.Min(_across, _wide - at.X * _across);
+        if (!_blocks.TryGetValue(at, out var tiles))
+        {
+            try { tiles = _file($"{at.X}_{at.Y}.block") is { } b ? Read(b, wide, Math.Min(_down, _high - at.Y * _down)) : null; }
+            catch (ArgumentOutOfRangeException) { throw new InvalidDataException("a block is cut off"); }
+            catch (IndexOutOfRangeException) { throw new InvalidDataException("a block is cut off"); }
+            _blocks[at] = tiles;
+        }
+        return tiles?[(ty - at.Y * _down) * wide + tx - at.X * _across].At(((int)cy & 15) << 4 | (int)cx & 15) ?? [];
+    }
+
+    /// <summary>The floor of a place that is closest to a height, null if there is none within reach.</summary>
+    public int? Floor(double x, double y, double z, double reach)
+    {
+        int? best = null;
+        foreach (short top in Tops(x, y))
+            if (Math.Abs(top * Step - z) is var off && off <= reach) (best, reach) = (top * Step, off);
+        return best;
+    }
+
+    /// <summary>
+    /// Everywhere one can walk to from a place, as far as `far` away, one point every <see cref="Grid"/> units. A step higher than the client climbs (50) is a wall.
+    /// So nothing on top of rocks and fences is in it, and no other storey without stairs to it.
+    /// </summary>
+    public HashSet<(int X, int Y, int Z)> Around(double x, double y, double z, double far)
+    {
+        const double Climb = 50, Start = 150;
+        var seen = new HashSet<(int X, int Y, int Z)>();
+        var open = new Queue<(int X, int Y, int Z)>();
+        void Go(int px, int py, double from, double reach)
+        {
+            if ((px - x) * (px - x) + (py - y) * (py - y) <= far * far && Floor(px, py, from, reach) is { } floor && seen.Add((px, py, floor))) open.Enqueue((px, py, floor));
+        }
+        Go((int)Math.Round(x / Grid) * Grid, (int)Math.Round(y / Grid) * Grid, z, Start);
+        while (open.TryDequeue(out var p))
+        {
+            Go(p.X + Grid, p.Y, p.Z, Climb);
+            Go(p.X - Grid, p.Y, p.Z, Climb);
+            Go(p.X, p.Y + Grid, p.Z, Climb);
+            Go(p.X, p.Y - Grid, p.Z, Climb);
+        }
+        return seen;
+    }
+
+    public const int Grid = 50;
+}

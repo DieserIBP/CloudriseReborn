@@ -41,6 +41,13 @@ static partial class SelfTest
         await Say(a, 85, 1438);
         await Ends(b, sits);
         Expect(true, "Geste: Hinsetzen dauert an, bis man es noch einmal wählt");
+        await Task.Delay(400);
+        await Say(a, 85, Gestures.MapId); // the key of the map
+        var reads = await Acts(b, pidA, Gestures.Map);
+        await Task.Delay(400);
+        await Say(a, 85, Gestures.MapId);
+        await Ends(b, reads);
+        Expect(true, "Geste: die Karte bleibt in den Händen, bis ihr Fenster zugeht");
 
         var at = Travel.Command($"!npc {Shops.On(3).First(m => m.Shop == 3).Item1.Tid}", 3)!; // where both stand
         Task Go(int x) => Say(b, 97, new LuaTable().Set("x", at.X + x).Set("y", at.Y).Set("z", at.Z));

@@ -13,21 +13,66 @@ sealed partial class Game
         return true;
     }
 
+    static readonly HashSet<int> NoQuests = [];
+    /// <summary>What decides about the levels of its skills. `!unlock` stands in for the quests.</summary>
+    static Combat.Growth GrowthOf(Connection c) => new(c.Items?.Level ?? Levels.First, c.Mounts?.Gift ?? false, c.Quests?.Done ?? (IReadOnlySet<int>)NoQuests);
+
+    /// <summary>In short how far its skills are, to see whether something has changed and for the log.</summary>
+    static string SkillLevels(Connection c)
+    {
+        var all = Combat.LevelsOf(c.Items!.Vocation, GrowthOf(c));
+        return $"{all.Count(s => !s.Key.Passive)} with {all.Where(s => !s.Key.Passive).Sum(s => s.Value)} levels, {all.Count(s => s.Key.Passive)} passives with {all.Where(s => s.Key.Passive).Sum(s => s.Value)}, {c.Passives.Length} passives count";
+    }
+
+    /// <summary>After a new level or a quest: skills may have a higher level, and passives and skills may be new.</summary>
+    async Task SkillNews(Connection c, CancellationToken stop)
+    {
+        if (c.Items is not { } bag || c.Selected is not { } actor || c.Skills == "") return;
+        await Relearn(c, stop);
+        if (SkillLevels(c) is var now && now == c.Skills) return;
+        c.Skills = now;
+        await c.SendFrame(World.SyncUpdate, World.Learned(Pid(actor), bag.Vocation, actor[IStorage.PreferenceKey] as LuaTable, GrowthOf(c)), stop);
+        c.Log($"Skills: {now}");
+    }
+
+    /// <summary>The client only looks up which skill stands in a place when it builds the bars.</summary>
+    async Task RenewBars(long pid)
+    {
+        Connection? c;
+        lock (_world) c = _online.GetValueOrDefault(pid);
+        if (c is not { InWorld: true, Items: { } bag }) return;
+        await c.Gate.WaitAsync(); // the settings may be changing
+        try { if (c.Selected is { } actor && Pid(actor) == pid) c.Post(World.SyncUpdate, World.Bars(pid, bag.Vocation, actor[IStorage.PreferenceKey] as LuaTable)); }
+        catch (Exception e) when (e is InvalidOperationException or ArgumentException) { c.Log("Bars: " + e.Message); }
+        finally { c.Gate.Release(); }
+    }
+
     /// <summary>The passives of the character count from now on. Returns them.</summary>
     int[] Learn(Connection c)
     {
         var preferences = c.Selected![IStorage.PreferenceKey] as LuaTable;
-        c.Passives = Combat.PassivesOf(c.Items!.Vocation, preferences);
-        _fight.Learn(Pid(c.Selected), c.Perks = new(c.Passives));
+        c.Passives = Combat.PassivesOf(c.Items!.Vocation, preferences, GrowthOf(c));
+        // The passives of the stars only exist here, the client is not told of them.
+        var stars = Astral.Gains(c.Items.Vocation, preferences);
+        var special = Astral.Specials(stars).ToArray();
+        _fight.Know(Pid(c.Selected), new(NameOf(c), c.Items.Vocation, (int)Combat.MasteryOf(preferences), c.Items.Level, c.Selected["prop_base_skeleton"] is null or 1L ? 0 : 1,
+            Combat.PicksOf(preferences), Combat.Variants(c.Items.Vocation, preferences, GrowthOf(c)), Combat.LevelsOf(c.Items.Vocation, GrowthOf(c)), special.ToDictionary(s => s.Property, s => s.Value)));
+        _fight.Learn(Pid(c.Selected), c.Perks = new([.. c.Passives, .. special.SelectMany(s => s.Passives).Distinct()], [.. stars.Select(s => new Combat.Change(s.Key, s.Value, []))]));
         return c.Passives;
     }
 
     /// <summary>After a change in the skill book: the client hears which passives are gone and which are new.</summary>
     async Task Relearn(Connection c, CancellationToken stop)
     {
+        foreach (int id in await Unlearn(c, stop)) await c.Send(stop, Talents.Add, Pid(c.Selected!), id, 1);
+    }
+
+    /// <summary>The first half of it: the client loses the passives that are gone. Returns the new ones it still has to hear of.</summary>
+    async Task<int[]> Unlearn(Connection c, CancellationToken stop)
+    {
         int[] had = c.Passives, has = Learn(c);
         foreach (int id in had.Except(has)) await c.Send(stop, Talents.Remove, Pid(c.Selected!), id);
-        foreach (int id in has.Except(had)) await c.Send(stop, Talents.Add, Pid(c.Selected!), id, 1);
+        return [.. has.Except(had)];
     }
 
     /// <summary>A skill from a choice has to be chosen.</summary>

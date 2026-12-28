@@ -54,8 +54,17 @@ sealed partial class Game
                         await ItemNews(c, stop);
                         break;
                     }
+                    int pet = used is { } id && Items.UseOf(id) is { } what ? what.Pet : 0;
+                    if (pet != 0 && HasLook(c, pet))
+                    {
+                        c.Log($"Look {pet} for the companion is there already");
+                        bag.Refuse((int)place, (int)slot);
+                        await ItemNews(c, stop);
+                        break;
+                    }
                     int? heal = bag.UseItem((int)place, (int)slot);
                     if (heal is not null && mount != 0) await UnlockMount(c, mount, stop);
+                    if (heal is not null && pet != 0) await UnlockLook(c, pet, stop);
                     if (heal is null) c.Log($"Item {used} has no effect yet");
                     else if (heal > 0) _fight.Heal(Pid(c.Selected!), heal.Value);
                 }
@@ -87,6 +96,8 @@ sealed partial class Game
         c.Log($"Level {bag.Level} reached");
         _friends.Grown(c);
         _guilds.Grown(c);
+        await SkillNews(c, stop);
+        await StarNews(c, stop);
         if (c.Quests is not { } quests) return;
         await Quests.Grown(c, quests, bag.Level, stop);
         await SaveQuests(c, stop);

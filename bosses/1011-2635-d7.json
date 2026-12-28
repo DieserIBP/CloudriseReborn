@@ -1,0 +1,62 @@
+{
+  "boss": 2635,
+  "name": "Master Qianjun",
+  "basic": 4201050,
+  "modes": [7],
+  "note": "Times guessed, no recording exists. Skills and targets from the dungeon journal. His blows do not raise the fallen yet.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilHealth": 60,
+      "steps": [
+        { "at": 6, "every": 40, "skill": 4201051, "target": "tank", "rush": [ 2.2, 3.0 ], "note": "charges the tank" },
+        { "at": 14, "every": 40, "skill": 4201052, "target": "tank", "warn": "Step out of the line!", "color": "yellow" },
+        { "at": 21, "every": 40, "skill": 4201053, "target": "random", "note": "dark Qi sticks to random players" },
+        { "at": 28, "every": 40, "skill": 4201054, "target": "far" },
+        { "at": 35, "every": 40, "skill": 4201055, "target": "near", "warn": "Away from his axe!", "note": "8 m" },
+        { "at": 42, "every": 40, "skill": 4201056, "target": "near", "note": "balls, 5 m" }
+      ]
+    },
+    {
+      "name": "Rage",
+      "untilSeconds": 16,
+      "steps": [
+        { "at": 0.5, "skill": 4201068, "note": "calls stronger helpers" },
+        { "at": 4, "spawn": 2674, "count": 4, "distance": 900, "note": "the stronger ones have a number of their own that is not known" },
+        { "at": 9, "skill": 4201057, "warn": "He wakes the Devastators: kill them!" }
+      ]
+    },
+    {
+      "name": "Fight 2",
+      "untilHealth": 25,
+      "steps": [
+        { "at": 6, "every": 40, "skill": 4201051, "target": "tank", "rush": [ 2.2, 3.0 ], "note": "charges the tank" },
+        { "at": 14, "every": 40, "skill": 4201052, "target": "tank", "warn": "Step out of the line!", "color": "yellow" },
+        { "at": 21, "every": 40, "skill": 4201053, "target": "random", "note": "dark Qi sticks to random players" },
+        { "at": 28, "every": 40, "skill": 4201054, "target": "far" },
+        { "at": 35, "every": 40, "skill": 4201055, "target": "near", "warn": "Away from his axe!", "note": "8 m" },
+        { "at": 42, "every": 40, "skill": 4201056, "target": "near", "note": "balls, 5 m" }
+      ]
+    },
+    {
+      "name": "Rage 2",
+      "untilSeconds": 16,
+      "steps": [
+        { "at": 0.5, "skill": 4201068, "note": "calls stronger helpers" },
+        { "at": 4, "spawn": 2674, "count": 4, "distance": 900, "note": "the stronger ones have a number of their own that is not known" },
+        { "at": 9, "skill": 4201057, "warn": "He wakes the Devastators: kill them!" }
+      ]
+    },
+    {
+      "name": "End",
+      "steps": [
+        { "at": 6, "every": 40, "skill": 4201051, "target": "tank", "rush": [ 2.2, 3.0 ], "note": "charges the tank" },
+        { "at": 14, "every": 40, "skill": 4201052, "target": "tank", "warn": "Step out of the line!", "color": "yellow" },
+        { "at": 21, "every": 40, "skill": 4201053, "target": "random", "note": "dark Qi sticks to random players" },
+        { "at": 28, "every": 40, "skill": 4201054, "target": "far" },
+        { "at": 35, "every": 40, "skill": 4201055, "target": "near", "warn": "Away from his axe!", "note": "8 m" },
+        { "at": 42, "every": 40, "skill": 4201056, "target": "near", "note": "balls, 5 m" }
+      ]
+    }
+  ]
+}

@@ -139,7 +139,7 @@ static partial class SelfTest
         // ---- part 1: a plot
         await Say(a, 262, 202);
         var middle = await Arrive(a);
-        Expect(middle.Map == HomeRules.Map && middle.Copy > Instances.FirstUid && middle.Kind == 4 && One(middle.Said, 21) is [_, LuaTable none, ..] && Sub(none, "base")["pid"] is 0L && Sub(none, "soils").Array.Count == 4, "Housing: der Reisepunkt führt auf eine Kopie der Karte, noch ohne Haus");
+        Expect(middle.Map == HomeRules.Map && middle.Copy > Instances.FirstUid && middle.Kind == 4 && One(middle.Said, 21) is [_, LuaTable none, ..] && Sub(none, "base")["pid"] is 0L && Sub(none, "soils").Array.Count == 4 && Sub(none, "facilities").Array is [LuaTable house, ..] && house["level"] is 1L && house["upgrade_level"] is 1L, "Housing: der Reisepunkt führt auf eine Kopie der Karte, noch ohne Haus");
         long clerk = Quests.On(HomeRules.Map).First(n => n.Tid == HomeRules.Administrator).Uid;
         Expect((await Do(a, 11, clerk)).Any(m => m is [714L, "HomeSystem", "OpenHomePurchaseUI", true, (long)Planet, long n] && n == clerk), "Housing: der Verwalter öffnet das Fenster zum Kaufen");
         Expect(One(await Do(a, 94, Planet), 425) is [_, (long)Planet, LuaTable { Hash.Count: 0 }], "Housing: noch ist jeder Platz frei");

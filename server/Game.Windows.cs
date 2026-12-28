@@ -94,7 +94,8 @@ sealed partial class Game
             .Set("tCampRevive", new LuaTable().Set("bIsEnable", true).Set("szText", copy ? "Return to the beginning" : "Return to the travel point"));
         if (copy) choice.Set("tExitRevive", new LuaTable().Set("bIsEnable", true).Set("szText", "Leave the dungeon"));
         await c.Send(CancellationToken.None, World.InvokeClient, "RevivePanel", "Open", choice);
-        await Task.Delay(patience);
+        await Task.Delay(copy && _teams.SizeOf(pid) > 1 ? patience * 5 : patience); // the others may still win, or raise it
+        while (_offers.TryGetValue(pid, out var offer) && offer.Death == death && offer.Until - Environment.TickCount64 is > 0 and var left) await Task.Delay((int)left);
         await c.Gate.WaitAsync();
         try { if (StillFallen(c, pid, death)) await ReviveAway(c, CancellationToken.None); }
         finally { c.Gate.Release(); }
@@ -125,6 +126,11 @@ sealed partial class Game
                 c.Log("The character stands up on the spot");
                 await CloseRevivePanel(c, stop);
                 break;
+            case ReviveByFriend:
+                if (!_offers.TryRemove(pid, out var offer) || offer.Death != _fight.DeathOf(pid) || now > offer.Until + 1000 || !_fight.Rise(pid, RescuedHealth)) break;
+                c.Log($"The character stands up with the help of {offer.By}");
+                await CloseRevivePanel(c, stop);
+                break;
             case ReviveAtStation:
                 await ReviveAway(c, stop);
                 break;
@@ -143,7 +149,7 @@ sealed partial class Game
     async Task<bool> GestureMessage(Connection c, int msg, object?[] a, CancellationToken stop)
     {
         // The window sends the same message for gestures and mounts, the number tells them apart.
-        if (msg != 85 || !c.InWorld || At(a, 0) is not { } id || id is < 1 or > int.MaxValue || !Gestures.Own.TryGetValue((int)id, out var gesture)) return false;
+        if (msg != 85 || !c.InWorld || At(a, 0) is not { } id || id is < 1 or > int.MaxValue || Gestures.Find((int)id) is not { } gesture) return false;
         if (!Allowed(c, c.Watch.Casts.Take(), "too many skills at once")) return true;
         long pid = Pid(c.Selected!);
         if (id != Gestures.GuessId) { if (!_fight.Gesture(pid, gesture)) c.Log($"Gesture {id} is not possible now"); }

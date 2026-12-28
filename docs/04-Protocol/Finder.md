@@ -15,7 +15,7 @@
 | 22 | Server | Player choice, accepted and total |
 | 125 | Server | Match invalid |
 | 471 | Client | Poll every 15 s |
-| 781 | Server | State 0 waiting, 1 matched, 3 accepted, timeout and counts |
+| 781 | Server | State 0 waiting, 1 matched, 3 accepted, timeout and counts. Its third field with false removes the sign at the small map, send that once everybody has accepted |
 | 766 | Server | Already queued player |
 
 Interact via 11 then 714 EntranceToDungeonsNew.CrashDungeonsDoor(map, portal). Window closes beyond 5 m. Script dungeon_enter.lua dispatches PlayerEnterDungens(map, difficulty, portal[, companions]) or PlayerResetDungens(map, name) through 467. 772 uses instance UID from 1000001, map template, difficulty and scene_type 1.

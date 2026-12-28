@@ -1,0 +1,42 @@
+{
+  "boss": 9008,
+  "name": "Gui Langjun",
+  "basic": 4105027,
+  "modes": [2, 3, 7],
+  "note": "Times from a recorded fight (difficulty 7). The fury came after two minutes there, half health is guessed. Zhaoli is missing on difficulty 7.",
+  "phases": [
+    {
+      "name": "Fight",
+      "untilHealth": 50,
+      "steps": [
+        { "at": 10.5, "every": 35.9, "skill": 4105025, "target": "tank", "note": "recorded. Hits behind him: stand with the tank or 5 m away" },
+        { "at": 14, "every": 36.1, "skill": 4105024, "target": "tank", "note": "recorded. Tank: reduce damage" },
+        { "at": 18.9, "every": 40.7, "skill": 4105026, "target": "far", "warn": "Step out of his line!", "color": "yellow", "note": "recorded. Thrust across the room" },
+        { "at": 30.9, "every": 46.7, "skill": 4105030, "target": "random", "note": "recorded. Four blows, safe behind him" }
+      ]
+    },
+    {
+      "name": "Fury",
+      "untilSeconds": 46,
+      "steps": [
+        { "at": 1, "skill": 4105028, "warn": "He gets faster!", "color": "yellow", "note": "recorded: 17 s before the first whirl" },
+        { "at": 17.0, "skill": 4105029, "target": "random", "warn": "Out of his way!", "note": "recorded, every 4.1 s. The first four cannot be interrupted" },
+        { "at": 21.1, "skill": 4105029, "target": "random", "note": "recorded, every 4.1 s. The first four cannot be interrupted" },
+        { "at": 25.2, "skill": 4105029, "target": "random", "note": "recorded, every 4.1 s. The first four cannot be interrupted" },
+        { "at": 29.299999999999997, "skill": 4105029, "target": "random", "note": "recorded, every 4.1 s. The first four cannot be interrupted" },
+        { "at": 33.4, "skill": 4105029, "target": "random", "breakable": true, "warn": "Interrupt him now!" },
+        { "at": 37.5, "skill": 4105029, "target": "random", "breakable": true },
+        { "at": 41.599999999999994, "skill": 4105029, "target": "random", "breakable": true }
+      ]
+    },
+    {
+      "name": "After the fury",
+      "steps": [
+        { "at": 10.5, "every": 35.9, "skill": 4105025, "target": "tank", "note": "recorded. Hits behind him: stand with the tank or 5 m away" },
+        { "at": 14, "every": 36.1, "skill": 4105024, "target": "tank", "note": "recorded. Tank: reduce damage" },
+        { "at": 18.9, "every": 40.7, "skill": 4105026, "target": "far", "warn": "Step out of his line!", "color": "yellow", "note": "recorded. Thrust across the room" },
+        { "at": 30.9, "every": 46.7, "skill": 4105030, "target": "random", "note": "recorded. Four blows, safe behind him" }
+      ]
+    }
+  ]
+}

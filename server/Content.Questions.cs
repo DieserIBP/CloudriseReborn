@@ -1,0 +1,89 @@
+using System.Text.Json.Nodes;
+
+namespace CloudriseReborn;
+
+/// <summary>
+/// Rows of the client's tables for whoever develops this server and has no tools at hand: what data/questions.txt asks for on the next start is in data/content/answers.json then.
+/// One question per line: the name of a table and the keys of the rows, nothing behind it for a small table as a whole, or * for the names of all tables.
+/// "files TEXT" lists the names of the files in the client's archive with this text. See docs/TOOLS.md.
+/// </summary>
+static partial class Content
+{
+    const string QuestionFile = "questions.txt", AnswerFile = "answers.json";
+    const int MostAnswered = 40_000_000; // characters
+    const int MostWhole = 3000; // of a table that is asked for as a whole
+
+    public static void Answer(string client, string dataDir)
+    {
+        string asked = Path.Combine(dataDir, QuestionFile);
+        if (!File.Exists(asked)) return;
+        try
+        {
+            var lines = File.ReadAllLines(asked).Select(l => l.Trim()).Where(l => l.Length > 0 && !l.StartsWith('#')).Distinct().Take(500).ToArray();
+            if (lines.Length == 0) return; // all are answered, and the answers should stay
+            string found = "";
+            Exception? error = null;
+            // The tables are nested deeply, so this needs more stack than the main thread has.
+            var t = new Thread(() => { try { var archive = new ClientArchive(client); found = Answers(new(archive.Read("data/caches/all_tables.new_cache")), lines, archive.Files); } catch (Exception e) { error = e; } }, 256 << 20);
+            t.Start();
+            t.Join();
+            if (error is not null) throw new InvalidDataException(error.Message, error);
+            Directory.CreateDirectory(Path.Combine(dataDir, "content"));
+            File.WriteAllText(Path.Combine(dataDir, "content", AnswerFile), found);
+            // Deleting or moving a file can be forbidden in this folder, writing it is not.
+            File.WriteAllLines(asked, Answered(File.ReadAllLines(asked)));
+            Program.Log($"{lines.Length} questions to the tables of the game are answered in data/content/{AnswerFile}");
+        }
+        catch (Exception e) when (e is InvalidDataException or IOException or UnauthorizedAccessException) { Program.Log("The questions to the tables of the game are not answered: " + e.Message); }
+    }
+
+    /// <summary>The file of the questions afterwards: what has been answered becomes a remark, so it is not asked again.</summary>
+    public static string[] Answered(string[] lines) => [.. lines.Select(l => l.TrimStart().StartsWith('#') || l.Trim() == "" ? l : "# answered: " + l)];
+
+    /// <summary>For each line the rows it asks for, or why there are none.</summary>
+    public static string Answers(ClientTables tables, string[] lines, IEnumerable<string>? files = null)
+    {
+        var all = new JsonObject();
+        var asked = lines.Select(l => (Line: l, Words: l.Split([' ', ',', '\t'], StringSplitOptions.RemoveEmptyEntries))).Where(a => a.Words.Length > 0).ToArray();
+        var rows = tables.Rows([.. asked.Select(a => a.Words[0]).Distinct()]);
+        int size = 0;
+        foreach (var (line, words) in asked)
+        {
+            var (keys, row) = rows[words[0]];
+            JsonNode? answer;
+            try
+            {
+                if (size > MostAnswered) answer = "too much for one file";
+                else if (words[0] == "files" && words.Length > 1)
+                {
+                    var names = (files ?? []).Where(f => words[1..].All(w => f.Contains(w, StringComparison.OrdinalIgnoreCase))).Order(StringComparer.Ordinal).ToArray();
+                    answer = new JsonObject { ["all"] = names.Length, ["first"] = new JsonArray([.. names.Take(MostWhole).Select(n => (JsonNode?)n)]) };
+                }
+                else if (words[0] == "*") answer = new JsonObject(tables.Sizes().Select(p => KeyValuePair.Create(p.Key, (JsonNode?)p.Value)));
+                else if (words.Length > 1)
+                {
+                    var some = new JsonObject();
+                    foreach (var word in words[1..].Distinct()) some[word] = long.TryParse(word, out long id) ? Node(row(id)) : "only numbers";
+                    answer = keys.Count == 0 ? "no such table, or its keys are no numbers" : some;
+                }
+                else if (keys.Count > MostWhole) answer = $"{keys.Count} rows, ask for single ones";
+                else answer = tables.Load(new() { [words[0]] = 9 }, words[0]).TryGetValue(words[0], out var whole) ? Node(whole) : "no such table";
+            }
+            catch (Exception e) when (e is InvalidDataException or ArgumentException or IndexOutOfRangeException or InvalidCastException) { answer = e.Message; }
+            size += answer?.ToJsonString().Length ?? 0;
+            all[line] = answer;
+        }
+        return all.ToJsonString(Json);
+    }
+
+    static JsonNode? Node(object? v) => v switch
+    {
+        null => null,
+        bool b => b,
+        long n => n,
+        double d => double.IsFinite(d) ? d : d.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        string s => s,
+        Dictionary<object, object?> t => new JsonObject(t.Select(p => KeyValuePair.Create(p.Key.ToString() ?? "", Node(p.Value))).DistinctBy(p => p.Key)),
+        _ => v.ToString(),
+    };
+}

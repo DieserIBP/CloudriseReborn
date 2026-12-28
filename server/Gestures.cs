@@ -9,12 +9,21 @@ static class Gestures
     /// <summary>Act is the movement, Time how long it lasts (0: until something ends it), Stops: walking ends it.</summary>
     public sealed record Gesture(int Act, int Time, bool Stops);
 
-    /// <summary>Own is what every player has, by the number the window sends. Guess are the movements of rock-paper-scissors, by their act.</summary>
-    public sealed record File(Dictionary<int, Gesture> Own, Dictionary<int, Gesture> Guess);
+    /// <summary>Own is what every player has, by the number the window sends. Guess are the movements of rock-paper-scissors, by their act. Map is looking at a map.</summary>
+    public sealed record File(Dictionary<int, Gesture> Own, Dictionary<int, Gesture> Guess, Gesture? Map = null);
 
     static readonly Lazy<File> _data = new(() => Content.Load<File>("gestures.json"));
     public static Dictionary<int, Gesture> Own => _data.Value.Own;
     public static Dictionary<int, Gesture> Guess => _data.Value.Guess;
+
+    /// <summary>
+    /// The key of the map asks for this one, and once more when the window closes. The character unfolds a map, and the client's script open_map
+    /// opens the window with it. Without the gesture the window waits a whole second. It is not in the window of the gestures.
+    /// </summary>
+    public const int MapId = 2602, Map = 48;
+
+    /// <summary>What the client asks for by this number, null if it is no gesture.</summary>
+    public static Gesture? Find(int id) => id == MapId ? _data.Value.Map ?? new(Map, 0, true) : Own.GetValueOrDefault(id);
 
     /// <summary>What the client's tables call the gestures of the window: kind and group.</summary>
     public const int Kind = 5, Group = 501;

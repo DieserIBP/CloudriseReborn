@@ -1,0 +1,23 @@
+{
+  "boss": 378,
+  "name": "Nightmare Wu Rui",
+  "basic": 4102016,
+  "modes": [1],
+  "note": "Times guessed, no recording exists. Skills and targets from the dungeon journal. Three chains of three blows, the third hits hard.",
+  "phases": [
+    {
+      "name": "Fight",
+      "steps": [
+        { "at": 4, "every": 42, "skill": 4102016, "target": "tank", "note": "first chain, on the tank: blow" },
+        { "at": 6.2, "every": 42, "skill": 4102025, "target": "tank", "note": "thrust ahead" },
+        { "at": 8.8, "every": 42, "skill": 4102039, "target": "tank", "warn": "Do not stand in front of him!", "color": "yellow", "note": "strong blow, the third hits hard" },
+        { "at": 17, "every": 42, "skill": 4102017, "target": "near", "note": "second chain, on the nearest" },
+        { "at": 20.8, "every": 42, "skill": 4102019, "target": "near" },
+        { "at": 23.8, "every": 42, "skill": 4102045, "target": "near", "warn": "Away from him!", "note": "the third hits hard, 8 m" },
+        { "at": 31, "every": 42, "skill": 4102023, "target": "far", "note": "third chain, on the farthest" },
+        { "at": 34.4, "every": 42, "skill": 4102020, "target": "far" },
+        { "at": 37.4, "every": 42, "skill": 4102044, "target": "far", "warn": "Away from him!", "note": "the third hits hard, 10 m" }
+      ]
+    }
+  ]
+}

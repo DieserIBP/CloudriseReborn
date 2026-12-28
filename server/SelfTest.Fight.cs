@@ -9,6 +9,15 @@ static partial class SelfTest
     static async Task Fighting(Peer c)
     {
         var updates = new List<byte[]>();
+        // The client takes the hostile factions from message 658 and paints every other NPC as neutral, which skills with a target refuse.
+        var hostile = World.Factions().Array.OfType<LuaTable>().Where(f => f["versus_val"] is -1L).Select(f => (long)f["orgid"]!).ToHashSet();
+        bool Hostile(Quests.Npc n, double? health)
+        {
+            var frame = World.EnterNpc(n, health);
+            return hostile.Any(f => { var p = new Props(); p.Add(42, f); return frame.AsSpan().IndexOf(p.ToArray()) >= 0; });
+        }
+        Expect(Quests.Enemies.Values.SelectMany(e => e).All(n => Hostile(n, 1.0)) && Enumerable.Range(1, 5000).All(m => Quests.On(m).All(n => !Hostile(n, null))), "Gegner gelten beim Client als feindlich, andere NPCs nicht");
+        Expect(c.Reputations > 0, "und der Client bekommt die Liste dazu");
         async Task<object?[]> Get(long id)
         {
             while (true)
