@@ -63,7 +63,7 @@ sealed partial class Game
                     ? h with { Pieces = h.Pieces.SetItem(used, p with { State = state }) } : null) is { } switched) Show(switched, PieceSet, used, "interactive", state);
                 return;
         }
-        if (!Allowed(c, Builds(c, home), "building in the home of somebody else")) { await Resync(c, home, stop); return; }
+        if (!Owns(c, home) || !HomeRules.OnPlot(c.Place, home.Island)) { await Resync(c, home, stop); return; }
         bool ok = msg switch
         {
             PutPiece => At(a, 1) is { } tid && Standing(a, 2) is { } at && Put(home, tid, at),

@@ -2,7 +2,7 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
-**Start with [HOU-002](05-Development/Tasks/HOU-002.md).** The grass retest via !build showed a house preview, overlapping skill bar and no rotation or placement. The sampled server traffic contained no request 15. Retest the new build controls on an empty plot after the introduction. Check the normal button, Q/E, left click, request 15, response 444, persistence and skill bar restoration on departure. Continue with H04 and H05. Check Ctrl+J progress and single claims separately.
+**Start with [HOU-002](05-Development/Tasks/HOU-002.md).** The grass retest via !build showed a house preview, overlapping skill bar and no rotation or placement. The sampled server traffic contained no request 15. After the introduction, cross the grass boundary on your own island and as a guest. Only the owner should see the build bar inside the square. Check the normal button, Q/E, left click, request 15, response 444, persistence and skill bar restoration on departure. Continue with H04 and H05. Check Ctrl+J progress and single claims separately.
 
 The ground held on planet 101, island 1 in the 2026-12-28 real-client comparison. Other islands, visitors, ponds and placed objects are outside that result. See [Housing](03-Systems/Housing.md) and [wire sequence](04-Protocol/Housing.md). The regular server may be older than the checkout. Verify the running build before drawing conclusions. Export version alone cannot identify it.
 

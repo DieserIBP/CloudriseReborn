@@ -7,7 +7,7 @@
 | 72, 564 | Client | Buy planet/island/name or random galaxy/name |
 | 515, 146, 13 | Client | Move, release or rename |
 | 563, 67, 94 | Client | Visitors, music or planet listing |
-| 495, 552 | Client | Allow or end co-building |
+| 495, 552 | Client | Add or remove private visitor access |
 | 106, 259, 432 | Client | Upgrade house, land or building |
 | 414, 86, 417, 99 | Client | Plant field/seed/essence, harvest, remove or water field/planet/island |
 | 220, 423 | Client | Craft or learn |
@@ -41,7 +41,7 @@ AcceptGuideQuest requests 4875 and successors 4876/4877. Portal 11545 counts tow
 
 ## Build controls
 
-After 392 or a new building grant, send 714 HOME.OnTriggerEnter to establish view mode and local 567 for buff 3082 (residence action bar). The client changes input operations when leaving view for build. !build repeats the idempotent entry before HOME.ChangeToBuildHome. On island departure within the map or revocation send HOME.OnTriggerLeave and 612 with the same effect UID. Scene changes rely on client scene cleanup. Island membership approximates the trigger boundary. Verify actual input and HUD behavior in H03.
+When the owner enters the plot square, send 714 HOME.OnTriggerEnter to establish view mode and local 567 for buff 3082 (residence action bar). The client changes input operations when leaving view for build. !build ensures entry before HOME.ChangeToBuildHome. When leaving the square send HOME.OnTriggerLeave and 612 with the same effect UID. Scene changes rely on client scene cleanup. Movement checks run at half-second intervals. Verify actual input and HUD behavior in H03.
 
 ## Interpreting build and production traffic
 

@@ -21,9 +21,9 @@ sealed partial class Game
     public sealed class HomeVisit
     {
         public int Island;
-        public bool RefreshLand;
+        public bool RefreshLand, BuildBar;
         public (long Piece, int Slot, Place At, long Since)? Seat;
-        public void Clear() => (Island, Seat, RefreshLand) = (0, null, false);
+        public void Clear() => (Island, Seat, RefreshLand, BuildBar) = (0, null, false, false);
     }
 
     static long Milliseconds => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
@@ -46,7 +46,7 @@ sealed partial class Game
 
     Home? HomeHere(Connection c) => c.InWorld && c.Visit.Island != 0 && PlanetOf(c.Place) is > 0 and var planet ? _homes.At(planet, c.Visit.Island) : null;
     static bool Owns(Connection c, Home h) => h.Account.Equals(c.Account, StringComparison.OrdinalIgnoreCase);
-    static bool Builds(Connection c, Home h) => Owns(c, h) || c.Selected is { } me && h.Guests.ContainsKey(Pid(me));
+    static bool CanVisitPrivate(Connection c, Home h) => Owns(c, h) || c.Selected is { } me && h.Guests.ContainsKey(Pid(me));
 
     /// <summary>Those on the island of the home.</summary>
     Connection[] Around(Home h) => [.. SignedIn().Where(o => o.InWorld && o.Visit.Island == h.Island && PlanetOf(o.Place) == h.Planet)];
@@ -141,11 +141,14 @@ sealed partial class Game
 
     Task SendOwnHome(Connection c, CancellationToken stop) => c.Send(stop, OwnHome, OwnView(_homes.Of(c.Account), c), null, null);
 
+    bool OnOwnPlot(Connection c) => HomeRules.OnPlot(c.Place, c.Visit.Island) && HomeHere(c) is { } home && Owns(c, home);
+
     // Local HUD effect only. Keep its instance separate from ascending combat buff IDs.
     const long BuildBarUid = int.MaxValue;
     static void BuildControls(Connection c, bool enter)
     {
-        if (c.Selected is not { } actor) return;
+        if (c.Visit.BuildBar == enter || c.Selected is not { } actor) return;
+        c.Visit.BuildBar = enter;
         long pid = Pid(actor);
         // The client binds build controls on the transition from view to build.
         c.Post(World.ScriptFrame, Pickle.Pack(World.InvokeClient, "HOME", enter ? "OnTriggerEnter" : "OnTriggerLeave"));
@@ -168,15 +171,15 @@ sealed partial class Game
             await GoTo(c, HomeArrival(c.Place.Copy, island), stop);
             return;
         }
-        if (island == c.Visit.Island) return;
+        if (island == c.Visit.Island) { BuildControls(c, OnOwnPlot(c)); return; }
         StandUp(c);
-        if (HomeHere(c) is { } previous && Builds(c, previous)) BuildControls(c, false);
+        BuildControls(c, false);
         if (c.Visit.Island != 0) await c.Send(stop, IslandLeft, c.Visit.Island);
         c.Visit.Island = island;
         if (island == 0) return;
         var home = HomeHere(c);
         await c.Send(stop, IslandEntered, island, home is null ? null : IslandView(home, c));
-        if (home is not null && Builds(c, home)) BuildControls(c, true);
+        BuildControls(c, OnOwnPlot(c));
     }
 
     /// <summary>A plot has another home now, or none.</summary>
@@ -189,7 +192,7 @@ sealed partial class Game
             BuildControls(o, false);
             o.Post(World.ScriptFrame, Pickle.Pack(IslandLeft, island));
             o.Post(World.ScriptFrame, Pickle.Pack(IslandEntered, island, home is null ? null : IslandView(home, o)));
-            if (home is not null && Builds(o, home)) BuildControls(o, true);
+            BuildControls(o, OnOwnPlot(o));
         }
     }
 
@@ -314,17 +317,15 @@ sealed partial class Game
             case ShareHome when a.ElementAtOrDefault(0) is long pid:
                 if (pid == Pid(c.Selected) || !_store.People([pid]).TryGetValue(pid, out var person)) { await Tell(c, "There is no such player", stop); break; }
                 if (mine.Guests.ContainsKey(pid)) break;
-                if (mine.Guests.Count >= MostGuests) { await Tell(c, $"No more than {MostGuests} players can build with you", stop); break; }
+                if (mine.Guests.Count >= MostGuests) { await Tell(c, $"No more than {MostGuests} players can be on the guest list", stop); break; }
                 if (_homes.Change(mine.Id, h => h with { Guests = h.Guests.SetItem(pid, new(person.Name, person.Vocation)) }) is not { } shared) break;
                 TellOwner(shared, GuestChanged, pid, true, person.Name, person.Vocation, ServerId);
                 Show(shared, IslandGuest, pid, true);
-                foreach (var guest in Around(shared).Where(o => o.Selected is { } actor && Pid(actor) == pid && !Owns(o, shared))) BuildControls(guest, true);
                 break;
             case UnshareHome when a.ElementAtOrDefault(0) is long pid && mine.Guests.TryGetValue(pid, out var gone):
                 if (_homes.Change(mine.Id, h => h with { Guests = h.Guests.Remove(pid) }) is not { } alone) break;
                 TellOwner(alone, GuestChanged, pid, false, gone.Name, gone.Vocation, ServerId);
                 Show(alone, IslandGuest, pid, false);
-                foreach (var guest in Around(alone).Where(o => o.Selected is { } actor && Pid(actor) == pid && !Owns(o, alone))) BuildControls(guest, false);
                 break;
             default:
                 c.Log($"Home message {msg}: unexpected values");
@@ -413,12 +414,12 @@ sealed partial class Game
             if (!c.InWorld || c.Selected is null || !Holds(c)) return;
             if (command == "!build")
             {
-                if (HomeHere(c) is { } home && Builds(c, home))
+                if (OnOwnPlot(c))
                 {
-                    await c.Send(stop, World.InvokeClient, "HOME", "OnTriggerEnter");
+                    BuildControls(c, true);
                     await c.Send(stop, World.InvokeClient, "HOME", "ChangeToBuildHome");
                 }
-                else await Tell(c, "Stand on an island where you have permission to build.", stop);
+                else await Tell(c, "Stand on your own building plot.", stop);
                 return;
             }
             if (c.Place.Map == HomeRules.Map && _homes.Of(c.Account) is { Stands: true }
@@ -444,7 +445,7 @@ sealed partial class Game
     {
         if (_fight.DeathOf(Pid(c.Selected!)) is not null || c.Lifting is not null) return;
         if (c.Place.Copy is { Map: not HomeRules.Map }) { await Tell(c, "Leave the dungeon first", stop); return; }
-        if (_homes.At(planet, island) is { Public: false } home && !Allowed(c, Builds(c, home), "this home is closed for visitors")) { await Tell(c, "This home is closed for visitors", stop); return; }
+        if (_homes.At(planet, island) is { Public: false } home && !Allowed(c, CanVisitPrivate(c, home), "this home is closed for visitors")) { await Tell(c, "This home is closed for visitors", stop); return; }
         if (PlanetCopy(planet) is not { } copy) { await Tell(c, "Too many planets are visited right now, please try again later", stop); return; }
         await GoTo(c, HomeArrival(copy, island), stop);
     }

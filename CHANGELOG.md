@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- Improved: **Building on your own plot.** The building toolbar is now limited to your own square and switches back when you step off.
+  Guest access permits visits only. Check the transition in the client.
+
 - Improved: **Residence building controls.** Builders now get the building toolbar when they arrive on their island.
   Enter view mode before switching to build and restore controls on permission loss. Client verification pending.
 

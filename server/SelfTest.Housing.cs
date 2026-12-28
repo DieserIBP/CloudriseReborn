@@ -169,12 +169,23 @@ static partial class SelfTest
         Expect(rescued.Copy == home.Copy && One(rescued.Said, 392) is [_, (long)Island, LuaTable], "Housing: Sturzrettung lädt die Figur und ihre Insel erneut");
         await Say(b, Button("PlayerTransport", Planet, Island));
         var visit = await Arrive(b);
-        Expect(One(home.Said, 714) is [_, "HOME", "OnTriggerEnter"]
-            && home.Said.Any(m => m is [567L, long owner, _, _, 0L, 0L, true, _, _, 1L, 3082L, _] && owner == pidA)
-            && !visit.Said.Any(m => m is [567L, .., 3082L, _] or [714L, "HOME", "OnTriggerEnter"]), "Housing: build controls only for builders");
-        var controls = (await Do(a, 115, 0, "!build")).Where(m => m[0] is 714L).ToArray();
-        Expect(controls is [[_, "HOME", "OnTriggerEnter"], [_, "HOME", "ChangeToBuildHome"]]
-            && One(await Do(b, 115, 0, "!build"), 714) is null, "Housing: exportierte Baufunktion nur mit Baurecht");
+        async Task<List<object?[]>> Step(Peer peer, Place point)
+        {
+            await Task.Delay(550, all);
+            return await Do(peer, 97, Vector(point.X, point.Y, point.Z));
+        }
+        var grass = HomeRules.OnIsland(Island, 250, up: 60);
+        Expect(!home.Said.Any(m => m is [567L, .., 3082L, _]) && One(await Do(a, 115, 0, "!build"), 714) is null, "Housing: no building at arrival");
+        var entered = await Step(a, grass);
+        var bar = entered.Single(m => m is [567L, .., 3082L, _]);
+        Expect(One(entered, 714) is [_, "HOME", "OnTriggerEnter"] && Equals(bar[1], pidA)
+            && One(await Do(a, 115, 0, "!build"), 714) is [_, "HOME", "ChangeToBuildHome"], "Housing: view before build on grass");
+        var left = await Step(a, arrival);
+        Expect(One(left, 714) is [_, "HOME", "OnTriggerLeave"] && One(left, 612) is [_, long who, long uid]
+            && who == pidA && Equals(uid, bar[^1]), "Housing: restore skills off the plot");
+        Expect(One(await Step(a, grass), 714) is [_, "HOME", "OnTriggerEnter"]
+            && !(await Step(b, grass)).Any(m => m is [567L, .., 3082L, _] or [714L, "HOME", "OnTriggerEnter"])
+            && One(await Do(b, 115, 0, "!build"), 714) is null, "Housing: only the owner gets controls");
         Expect(visit.Copy == middle.Copy && One(visit.Said, 392) is [_, (long)Island, LuaTable theirView] && theirView["owner"] is long other && other != 1 && Sub(theirView, "base")["pid"] is long lord && lord == pidA, "Housing: der Besucher ist auf derselben Insel, sie gehört ihm nicht");
         Expect(One(await Do(b, 94, Planet), 425) is [_, _, LuaTable list] && list[(long)Island] is LuaTable plot && plot["name"] is "Blauberg" && plot["player_name"] is "Hausherr", "Housing: in der Liste des Planeten");
         long spot = Quests.On(HomeRules.Map).First(n => HomeRules.Of(n.Uid) is var (s, _) && s.Island == Island && s.Tid == HomeRules.Board).Uid;
@@ -213,14 +224,12 @@ static partial class SelfTest
         Expect(One(await Until(a), 217) is [_, 4L, "interactive", "deactive"] && homes.Of("Hausherr")!.Pieces[4].State == "deactive", "Housing: der Besucher schaltet die Lampe");
         Expect(One(await Do(b, 493, 3L), 133) is [_, long sitter, 3L, 1L] && sitter == pidB && One(await Do(b, 493, 3L), 133) is [_, _, 3L, null], "Housing: hinsetzen und aufstehen");
         await Do(a, 495, pidB, new LuaTable().Set("pid", pidB));
-        var granted = await Until(b);
-        var bar = granted.Single(m => m is [567L, .., 3082L, _]);
-        Expect(One(granted, 714) is [_, "HOME", "OnTriggerEnter"] && One(granted, 403) is [_, long friend, true] && friend == pidB, "Housing: der Besucher darf jetzt mitbauen");
-        Expect(One(await Do(b, Put(plain, 700)), 444) is not null, "Housing: und baut");
+        Expect(One(await Until(b), 403) is [_, long friend, true] && friend == pidB
+            && One(await Do(b, 115, 0, "!build"), 714) is null && One(await Do(b, Put(plain, 700)), 444) is null,
+            "Housing: guest list does not grant editing");
+        Expect(One(await Do(a, Put(plain, 700)), 444) is not null, "Housing: owner places the fifth piece");
         await Do(a, 552, pidB);
-        var revoked = await Until(b);
-        Expect(One(revoked, 714) is [_, "HOME", "OnTriggerLeave"] && One(revoked, 612) is [_, long who, long uid]
-            && who == pidB && Equals(uid, bar[^1]), "Housing: revocation restores the visitor controls");
+        await Until(b);
         Expect(One(await Do(b, 64, 1, 5L, true), 120) is null, "Housing: danach nicht mehr");
         await Do(a, 21, 1, 5L, "white", true);
         Expect(homes.Of("Hausherr")!.Placed(plain) == (2, 1), "Housing: als Modell zählt ein Stück nicht");
