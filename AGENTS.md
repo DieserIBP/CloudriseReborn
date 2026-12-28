@@ -1,134 +1,22 @@
-# AGENTS.md
+# CloudriseReborn contributor instructions
 
-Einstieg für jedes KI-Programm und jeden Menschen, der hier weiterarbeitet. Zuerst diese Datei lesen,
-dann `docs/STAND.md` (was geht, was fehlt, was als Nächstes kommt).
+Read this file and [current status](docs/STATUS.md) in full before every task, including small changes and after context resets. Claude imports both. Follow the active handover if present, then [workflow](docs/01-Project/Workflow.md), [roadmap](docs/ROADMAP.md), task, linked system, protocol and tests. Use the same records across assistants. Speak German with the owner unless asked otherwise. Write project knowledge, new code comments, file names, tasks, commits and changelog entries in English. Preserve localized user guides and original identifiers.
 
-## Immer, für jedes KI-Programm
+Build a complete independent server including housing for Swords of Legends Online 2.1.19.42851. The Western service closed on 2023-06-30. AGPL-3.0. Treat everything committed as public. Only the owner changes repository visibility.
 
-1. **Vor jeder Arbeit lesen:** diese Datei und `docs/STAND.md`, beide ganz. Auch bei kleinen Aufgaben und nach einem neuen Kontext.
-2. **Jede fertige Änderung committen und pushen.** Nichts uncommittet liegen lassen. Nach Änderungen am Server vorher den Selbsttest
-   ausführen, er muss bestehen. Was bei Schluss noch nicht läuft, steht in der Antwort und in `docs/STAND.md`.
-3. **`CHANGELOG.md` und `docs/STAND.md` gehören in denselben Commit** wie die Änderung, die sie beschreiben.
-4. **Nur ein KI-Programm arbeitet gleichzeitig in einem Ordner.** Laufen mehrere Aufgaben nebeneinander, bekommt jede ihre eigene Arbeitskopie
-   und ihren eigenen Zweig, höchstens drei zugleich. Wie das geht, steht in `docs/PLAN.md` unter „Regeln für Parallelarbeit“. Im Spiel testet immer nur einer. Vor dem Anfangen `git status` ansehen. Liegen dort fremde Änderungen,
-   nicht überschreiben oder verwerfen, sondern den Projektinhaber fragen.
+## Before editing
 
-## Worum es geht
+- Run `git status --short --branch`. Stop and ask about foreign changes. Never overwrite or discard them. On main run `git fetch origin main` and fast-forward a clean, strictly behind branch with `git merge --ff-only origin/main`. Investigate divergence.
+- One worker per directory. Up to three concurrent tasks, each in a separate branch and worktree. Only one session uses the game. Follow the workflow for isolation, merges and recovery.
+- Never change the game directory without asking and backing up first. Never bypass client protections. Announce a server restart before disconnecting a client. Stop only processes you started.
+- Never delete data/. Back up before storage changes, retain old saves (Place.From, Quests.State.From, OldSaves), append migrations to Database.Steps only. Keep world data out of players.db. Use IStorage for player state and SafeFile for new server files.
+- Generate content from installed tables in server/Content.cs and increment Version for export changes. No hardcoded machine paths, client content, quest text, private logs, credentials, data/, analyse/skripte/ or analyse/arbeitsdaten/ in Git.
+- Default to 127.0.0.1 without passwords. LAN requires explicit -Lan, private addresses and passwords. Internet requires explicit -Internet, passwords and TLS for game traffic. No disable switches. Configuration alone never opens access. Never change ports or firewall rules on the owner's PC.
+- Validate values, ownership and proximity (CanTalk) on the server. Use Allowed for uncertain rules that might hit a legitimate client. Administrators may proceed with a Rule: log entry.
 
-Eigener Server für den installierten Client von *Swords of Legends Online* (2.1.19.42851). Die
-westlichen Server sind seit dem 30.06.2023 aus. Ziel ist ein vollständiger Server mit allen
-Funktionen, auch Housing. Der Projektinhaber schreibt Deutsch, Antworten bitte auf Deutsch.
+## Finish every change
 
-## Wo was liegt
-
-| Pfad | Inhalt |
-|---|---|
-| `server/` | Der Server, C# / .NET 10. Einziges Fremdpaket ist SQLite (`Microsoft.Data.Sqlite.Core` mit `SQLitePCLRaw`) |
-| `start.cmd`, `start.ps1` | Baut und startet Server und Spiel, findet den Spielordner |
-| `shop.cmd`, `shop.ps1` | Shop-Verwaltung im Browser (`--shop-admin`), Seite in `server/shopadmin/` |
-| `launcher.cmd`, `launcher.ps1`, `launcher.xaml` | Startfenster. Ruft `start.ps1 -Fenster` auf, Prüfung mit `launcher.ps1 -Selbsttest` (braucht `-STA`). Bilder davon in `docs/bilder/`, nach Änderungen am Aussehen erneuern |
-| `start-client.ps1` | Startet nur den Client gegen den lokalen Server |
-| `login.ps1` | Meldet ein Konto mit Passwort an und holt das Ticket für den Spielstart |
-| `tunnel.ps1` | Läuft im Internet-Modus beim Spieler: nimmt das Spiel auf 127.0.0.1 an und reicht es über TLS an den Server weiter |
-| `server.example.json` | Vorlage für `data/server.json`: Namen, Ports, LAN, Raten. Gelesen von `server/Config.cs` und `start.ps1` |
-| `data/shop-settings.json`, `data/banners/` | Was im Bereich „Settings“ der Shop-Verwaltung eingestellt ist: Shop, Münzen, Werbebilder. Nicht im Git |
-| `data/loot.json` | Chancen und eigene Listen für die Beute der Gegner. Entsteht beim ersten Start, gehört dem Betreiber, nicht im Git |
-| `data/shop.json` | Waren im Shopfenster. Entsteht beim ersten Start als Beispiel aus dem eigenen Client, gehört dem Betreiber, nicht im Git |
-| `docs/STAND.md` | Stand, Fahrplan, offene Fragen, Sackgassen |
-| `docs/PLAN.md` | Alle kommenden Aufgaben mit Fundstellen, Fallen, passendem Modell und Reihenfolge. Vor einer neuen Aufgabe ihren Abschnitt lesen |
-| `docs/PROTOKOLL.md` | Alles Bekannte über Nachrichten und Datenformate |
-| `docs/COMMANDS.md` | Die Verwalterbefehle im Chat (englisch), gehört zu `server/Game.Commands.cs` |
-| `docs/SETUP.md`, `docs/SETUP.de.md` | Alles Technische aus der README: Fingerabdruck, Kommandozeile, Konten, Shop, Einstellungen. Die README bleibt kurz. Immer beide Sprachen ändern |
-| `docs/HOSTING.md`, `docs/HOSTING.de.md` | Anleitung für einen Server im Internet, Windows und Linux. Immer beide Sprachen ändern |
-| `docs/DATABASE.md` | Die Datenbank der Spieler: Tabellen, sicher ändern, Sicherungen (englisch und deutsch) |
-| `docs/WERKZEUGE.md` | Wie man Skripte und Tabellen des Clients liest |
-| `CHANGELOG.md` | Was sich wann geändert hat |
-| `analyse/werkzeuge/` | Die Analyse-Werkzeuge |
-| `analyse/skripte/`, `analyse/arbeitsdaten/` | Entpackte Client-Inhalte, nicht im Git, neu erzeugbar |
-| `data/` | Charaktere, `server.log`, erzeugte Spieldaten (`content/`), gefundener Spielordner. Nicht im Git |
-
-Aufbau von `server/`: `Program` (Start, ohne Schalter nur 127.0.0.1), `Connection` (Verschlüsselung, Kompression,
-Rahmen), `Config` (Einstellungen), `Accounts` (Konten, Tickets), `LoginServer` (Anmeldung über TLS), `Limits` (Mengen je Zeit und Adresse), `Storage` (was das Spiel vom Speicher braucht), `Database` (dasselbe mit SQLite), `OldSaves` (übernimmt die Dateien von früher), `SafeFile` (absturzsichere Dateien, Sicherungen), `Game.Rules` (was der Server dem Client nicht glaubt), `Crypto`, `Oodle`, `Pickle` (Datenformat), `Game` (Verteilung der Nachrichten, Speichern; je Thema eine Datei `Game.<Thema>.cs`),
-`World` (Eintritt in die Welt, Eigenschaften, Bewegung), `Bot` (Testspieler ohne Fenster), `ClientFolder` (Spielordner finden), `ClientTables` (Archiv und Tabellen des
-Clients lesen), `Lzma`, `Ground` (begehbare Punkte einer Karte), `Content` (Spieldaten daraus erzeugen, dazu `Content.Attacks` und `Content.Bosses` für die Angriffe der Gegner und Bosse), `Travel` (Karten und Reisepunkte), `Areas` (Teilkarten für die Minimap), `Quests`, `Combat` (Fähigkeiten und Ausrüstung aus den Daten), `Cooldowns` (Abklingzeiten), `Resources` (Qi und Klassenpunkte), `Buffs` (Wirkungen auf Zeit), `Fight` (Treffer und Tod, dazu `Fight.Enemies` für Verhalten und Angriffe der Gegner), `Talents` (was Passive und Glyphen im Kampf ändern, dazu `Game.Talents`), `Items` (Tasche, Ausrüstung, Geld, Belohnungen), `Equips` (Werte der Ausrüstung, Attribute), `Loot`, `Drops` und `Game.Loot` (was Gegner fallen lassen und wie die Gruppe es verteilt, Regeln in `data/loot.json`), `Levels` (Erfahrung und Stufen), `Shops` (Läden), `Mall` (Shopfenster mit Shop-Münzen und Kleiderschrank, Waren in `data/shop.json`), `PlayerPreferences` (Oberfläche, Chatfenster, HUD und Schnellleisten je Figur, dazu `Game.Preferences`), `Banners` (Werbeflächen der Startseite), `ShopSettings` (Einstellungen aus der Verwaltung), `Wallet` (was dem ganzen Konto gehört: Shop-Münzen, Kleidung, Mounts), `ShopAdmin` und `ShopArt` (Verwaltungsseite nur auf 127.0.0.1, Namen und Bilder aus dem Client), `Mounts` (Mounts aus den Daten und Besitz, dazu `Fight.Mounts` für das Reiten), `Game.Windows` (Verteiler für die Fensterknöpfe über 467, Wiederbelebung mit Auswahl, Gesten), `Gestures` und `Fight.Gestures` (Gesten aus den Daten, Schere, Stein, Papier), `Teams` (Gruppen), `Trades` (Handel), `Friends` (Freunde und Ignorierte, dazu `Game.Friends`), `Mail` (Post, auch Briefe vom Server selbst, dazu `Game.Mail`), `AuctionHouse` (Auktionshaus, dazu `Game.Auction`; `Goods` kennt Namen, Güte und Art der Gegenstände für die Suche), `Guilds` (Gilden, dazu `Guilds.Growth` für Stufen, Fähigkeiten und Aufgaben, `Guilds.Bank`, `GuildRules` mit den Daten und `Game.Guilds`), `Crafting` (Sammeln, Materialtasche, Rezepte, dazu `Game.Crafting`), `Forge` (Verstärken, Verzaubern, Abnutzung und Reparatur, dazu `Game.Forge`), `Instances` (eigene Kopien einer Karte, `Place.Copy` und `Place.Scene`, auch für Housing gedacht), `Dungeons` (Dungeons aus den Daten, dazu `Game.Dungeons` und `Content.Packs` für die gewöhnlichen Gegner), `Finder` (Gruppensuche, dazu `Game.Finder`), `WorldBosses` (Bosse der offenen Welt), `HomeRules` (Daten, Plätze und Regeln für Housing), `Homes` (die Häuser der Konten), `Game.Homes` (Kaufen, Reisen, Besuch), `Game.Furniture` (Bauen, Baupläne, Vorlagen) und `Game.HomeWork` (Anbau, Ausbau, Herstellen), `SelfTest` (Ablauf; die Schritte je Thema in `SelfTest.<Thema>.cs`).
-
-## Befehle
-
-```powershell
-dotnet build server -c Release
-dotnet run -c Release --project server -- --selftest            # alle Teile zugleich, einzeln: --selftest spiel, schutz, post, auktion, gilden, schmiede, dungeons oder housing
-dotnet run -c Release --project server -- --data data
-powershell -ExecutionPolicy Bypass -File start-client.ps1
-```
-
-Läuft der Server gerade, ist die EXE gesperrt. Zum Testen daneben in einen anderen Ordner bauen:
-`dotnet build server -c Release -o <Ordner>` und dort `CloudriseReborn.exe --selftest` starten.
-
-## Regeln
-
-1. **Den Spielordner nicht verändern.** Bisher war das nie nötig. Falls doch: vorher fragen und sichern.
-   Kein Schutz des Clients wird umgangen.
-2. **Nichts als gesichert ausgeben, was nur gelesen oder geraten ist.** Der Selbsttest prüft nur, ob der
-   Server zu unserer Lesart passt. Bestätigt ist etwas erst am echten Client. Die Einteilung steht in
-   `docs/STAND.md` und wird mit jeder Änderung gepflegt.
-3. **Nach jeder Änderung am Server** den Selbsttest ausführen. Neue Nachrichten bekommen dort einen Schritt.
-4. **Danach die Dokumente mitpflegen:** `CHANGELOG.md` immer, `docs/STAND.md` und `docs/PROTOKOLL.md`, wenn
-   sich Wissen oder Stand geändert haben.
-5. **`data/` nicht löschen.** Dort liegen die Charaktere. Vor Änderungen am Speicherformat sichern.
-   Alte Speicherstände müssen lesbar bleiben (siehe `Place.From`, `Quests.State.From`, `OldSaves`).
-   Tabellen ändert nur ein neuer Schritt am Ende von `Database.Steps`. In `players.db` gehören nur Daten der Spieler, keine Weltdaten.
-6. **Daten statt Einzelcode:** Inhalte erzeugt `server/Content.cs` beim ersten Start aus den Tabellen des installierten
-   Clients nach `data/content`. Nicht von Hand in den Code schreiben. Ändert sich der Export, dort `Version` erhöhen.
-7. **Vorgabe bleibt 127.0.0.1**, dort ohne Passwörter. LAN nur auf ausdrücklichen Start mit `-Lan`, und dann
-   nur private Adressen und immer mit Passwörtern. Internet nur auf ausdrücklichen Start mit `-Internet`, dann immer mit Passwörtern
-   und das Spiel nur über TLS. Dafür keine Schalter zum Abstellen einbauen, und `server.json` allein öffnet nie etwas. Auf dem PC des Projektinhabers keine Ports oder Firewallregeln ändern.
-8. Entpackte Client-Inhalte gehören dem Hersteller und nicht in ein öffentliches Repository. Das gilt auch
-   für `data/content`, das Questtexte und Namen enthält. Keine festen Pfade eines Rechners in den Code schreiben.
-9. Ein Neustart des Servers trennt den laufenden Client. Vorher Bescheid sagen.
-
-10. **Dem Client nichts glauben.** Neue Nachrichten prüfen Werte, Entfernung (`CanTalk`) und Besitz auf dem Server. Eine Regel, die auch
-   den echten Client treffen könnte, läuft über `Allowed`: Verwalter dürfen trotzdem, und im Protokoll steht „Rule: …“.
-   Neue Dateien nur mit `SafeFile` schreiben, Daten der Spieler über `IStorage`.
-
-## Changelog
-
-Die neuen Einträge aus `CHANGELOG.md` auf `main` werden einmal am Tag als Nachricht an die Spieler gepostet (das Werkzeug dafür liegt nicht in
-diesem Repository).
-**Neue Einträge in `CHANGELOG.md` immer auf Englisch** (ältere bleiben deutsch). Kurz und verständlich schreiben, ohne Geheimnisse, Adressen oder
-persönliche Angaben.
-
-**Format jedes neuen Eintrags:** erste Zeile `- New:`, `- Improved:` oder `- Fixed:`, dann ein fetter Kurztitel und höchstens ein einfacher Satz
-für Spieler. Nur diese erste Zeile wird gepostet (gleiche Titel nur einmal), ohne Dateinamen, Klassennamen, Commit-Kennungen oder Prüfhinweise. Einzelheiten stehen
-eingerückt darunter. Ältere Einträge nicht umformulieren, sonst werden sie noch einmal gepostet.
-
-```markdown
-- New: **Double jump.** Press Space again in the air to jump higher.
-  All classes. The server switches the move on in `World.cs`. Tested with the self-test only.
-```
-
-## Git
-
-Alles, was hier hochgeladen wird, gilt als öffentlich.
-
-Vor Änderungen auf `main` nach `git status` mit `git fetch origin main` den Remote-Stand holen. Ist die Arbeitskopie
-sauber und `main` nur zurück, mit `git merge --ff-only origin/main` nachziehen. Nach dem Push erneut abrufen und mit
-`git status --short --branch` und `git rev-list --left-right --count HEAD...origin/main` prüfen, dass der Arbeitsbaum
-sauber ist und beide Zähler 0 sind. Falls ein Commit direkt auf GitHub erstellt werden musste, gehört der lokale Abgleich
-zur selben Aufgabe. Ist der Arbeitsbaum dabei noch als geändert markiert, vor jedem Abgleich die Unterschiede prüfen.
-Nur wenn `git diff --quiet origin/main --` keine Unterschiede meldet, nichts vorgemerkt ist und HEAD ein Vorfahr von
-`origin/main` ist, dürfen Branch und Index mit `git reset --mixed origin/main` nachgezogen werden. Die Arbeitsdateien
-bleiben dabei erhalten.
-
-Lizenz AGPL-3.0 (`LICENSE`). Hauptzweig `main`. Nach jeder geprüften Änderung ein eigener Commit mit kurzer englischer
-Beschreibung. In einer eigenen Arbeitskopie gehen Commits auf ihren Zweig und kommen danach geprüft nach `main`. Vorher `git status` ansehen: `data/`, `analyse/skripte` und `analyse/arbeitsdaten` dürfen nie
-hinein. Keine Commits, deren Selbsttest fehlschlägt. Verlauf auf `main` nicht überschreiben. Nach einem frischen Klon fehlen die
-entpackten Client-Daten. Der Server läuft trotzdem, zum Analysieren hilft `docs/WERKZEUGE.md`.
-
-## Vorgehen, das sich bewährt hat
-
-1. Im Spiel etwas auslösen und in `data/server.log` nachsehen, welche Nachricht kommt
-   („is not answered yet“).
-2. Mit `konstante-suchen.js <Nummer>` das Skript finden, das sie sendet, und das, das die Antwort verarbeitet.
-3. Listing in `analyse/skripte` lesen, passende Tabelle mit `tabelle.js` ansehen.
-4. Antwort einbauen, Selbsttest erweitern, am Client prüfen. Fehler des Clients stehen in
-   `<Spielordner>\bin64\gujianol.log`.
+1. After server edits run `dotnet build server -c Release` and `dotnet run -c Release --project server -- --selftest`. Add test steps for new messages. Never commit failing tests. See [testing](docs/06-Testing/Strategy.md) for locked binaries and launcher checks.
+2. Keep evidence scoped. Only real game observations count as client verification. Reconcile linked notes, tests, assumptions and protocol, remove superseded claims and close temporary handovers. Document remaining failures in docs/STATUS.md and your reply. Update paired guides together. Refresh docs/assets/ launcher images after visual changes.
+3. Include **docs/STATUS.md and CHANGELOG.md in the same commit** as each change. The external daily player feed publishes unique first-line titles on main. Never reword older entries. Add one English line starting with `- New:`, `- Improved:` or `- Fixed:`, a short bold title and at most one simple player-facing sentence. Keep paths, checks, identifiers, private information and technical detail out of that line. Indent details below it.
+4. Run `pwsh -File tools/docs/sync-docs.ps1` then `pwsh -File tools/docs/check-docs.ps1`. Inspect staged changes and git status. Commit each finished change separately with a short English subject and push. Never rewrite main. Follow the workflow through integration and remote verification.

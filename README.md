@@ -26,14 +26,14 @@ Tried in the real game:
 - A shop window where coins buy clothes, and a shop management page for the host
 - Chat commands for administrators ([docs/COMMANDS.md](docs/COMMANDS.md))
 
-Not there yet:
+Remaining limits
 
-- Flying does not work yet
-- Slow fall, and walking on after the video at the cliff in the first quest, were just fixed and nobody has tried them yet
-- Raising skill levels, guild land and housing are missing
+- Flight and gliding have been observed. Boost and the first quest cutscene need further tests.
+- Housing purchases and travel work in tested cases. Furniture placement and production need client checks.
+- Skill leveling and guild land are missing.
 - LAN and internet games have never been tried between two PCs
 
-Many more things are built but only checked by the automated test. Details are in [docs/STAND.md](docs/STAND.md) (German).
+Many more things are built but only checked by the automated test. Details are in [docs/STATUS.md](docs/STATUS.md).
 
 ## Requirements
 
@@ -65,7 +65,7 @@ character and choose "Enter Game". To stop, close the game first, then press Ctr
 
 ### Host for others
 
-<img src="docs/bilder/launcher-lan.png" width="430" alt="Launcher with an open LAN game and the invitation to copy">
+<img src="docs/assets/launcher-lan.png" width="430" alt="Launcher with an open LAN game and the invitation to copy">
 
 1. If a server is already running on your PC, stop it first: click its window and press Ctrl+C.
 2. Choose "Host LAN" or "Host internet".
@@ -77,7 +77,7 @@ If Windows asks about the firewall, allow private networks only for a LAN game. 
 
 ### Join a friend
 
-<img src="docs/bilder/launcher-beitreten.png" width="430" alt="Launcher joining a server with a pasted invitation">
+<img src="docs/assets/launcher-join.png" width="430" alt="Launcher joining a server with a pasted invitation">
 
 1. Choose "Join" and paste the invitation into the first field.
 2. The first time, tick "Register a new player account" and make up an account name and a password. Everyone needs their own name.
@@ -111,11 +111,11 @@ Stop the server, run `git pull` and start `launcher.cmd` again. Without Git: dow
 
 ## Contributing
 
-Most of the technical documentation is in German so far.
+Open the docs folder as an Obsidian vault or use the [project dashboard](docs/00-Home/Dashboard.md) on GitHub.
 
 - [AGENTS.md](AGENTS.md): entry point and rules, also for AI tools
-- [docs/PROTOKOLL.md](docs/PROTOKOLL.md): messages and data formats
-- [docs/WERKZEUGE.md](docs/WERKZEUGE.md): reading the client's scripts and tables
+- [docs/PROTOCOL.md](docs/PROTOCOL.md): messages and data formats
+- [docs/TOOLS.md](docs/TOOLS.md): reading the client's scripts and tables
 
 Self-test without the game: `dotnet run -c Release --project server -- --selftest`
 

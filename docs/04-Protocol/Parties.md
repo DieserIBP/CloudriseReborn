@@ -1,0 +1,29 @@
+# Parties messages
+
+[Protocol index](../PROTOCOL.md)
+
+| ID or exchange | Starts at | Meaning |
+|---|---|---|
+| 195 | Client | Invite or request membership |
+| 24 | Client | Answer prompt |
+| 508 | Client | Leader responds |
+| 131, 9, 420, 125 | Client | Leave, dissolve, remove, transfer |
+| 455 | Client | Swap slot |
+| 263, 111, 181, 187, 403 | Client | Settings including disp |
+| 186, 393 | Client | Ready check and response |
+| 331 | Client | Set marker |
+| 283 | Client | Resend party |
+| 356 | Client | Member position |
+| 506 | Client | Party role |
+| 656 / 569 | Server | Show or close invitation, func must be true |
+| 572 / 580 | Server | Created or snapshot |
+| 183, 739, 288 | Server | Joined, left or removed |
+| 702, 759 | Server | Leader changed or dissolved |
+| 557, 424 | Server | Join request and response |
+| 559 | Server | Rejected |
+| 241 | Server | Incremental member update |
+| 747 | Server | Position |
+| 93, 189 | Server | Ready check |
+| 25 | Server | Marker |
+
+24 answer 0 accepts, 1 declines. Settings in order are disp 1–3, roll 0–6, drop_type 1–2, is_locked and ban_ob booleans. 356 wraps 300, own ID and member. Scene tuple contains instance UID, template and difficulty.

@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+# Validate the staged version, without stashing or modifying the worktree.
+if ! git diff --quiet -- docs tools/docs server '*.md'; then
+    echo "Documentation validation requires a consistent index. Review unstaged edits first." >&2
+    exit 1
+fi
+exec node tools/docs/docs.mjs check

@@ -26,14 +26,14 @@ Im echten Spiel ausprobiert:
 - Ein Shopfenster, in dem man mit Münzen Kleidung kauft, und eine Shop-Verwaltung für den Betreiber
 - Chatbefehle für Verwalter ([docs/COMMANDS.md](docs/COMMANDS.md), englisch)
 
-Noch nicht:
+Offene Punkte
 
-- Fliegen geht noch nicht
-- Langsames Fallen und das Weiterlaufen nach dem Video an der Klippe (erste Quest) sind frisch korrigiert und noch nicht ausprobiert
-- Fähigkeiten steigern, Gildenland und Housing fehlen
+- Fliegen und Gleiten wurden im Spiel beobachtet. Boost und die erste Zwischensequenz müssen noch geprüft werden.
+- Grundstückskauf und Inselreise sind in einzelnen Fällen bestätigt. Möbelplatzierung und Herstellung sind noch offen.
+- Fähigkeitsstufen und Gildenland fehlen.
 - LAN und Internet sind noch nie zwischen zwei PCs ausprobiert worden
 
-Vieles mehr ist gebaut, aber nur mit dem automatischen Test geprüft. Einzelheiten stehen in [docs/STAND.md](docs/STAND.md).
+Vieles mehr ist gebaut, aber nur mit dem automatischen Test geprüft. Einzelheiten stehen in [docs/STATUS.md](docs/STATUS.md).
 
 ## Was du brauchst
 
@@ -65,7 +65,7 @@ einen Charakter erstellen und „Enter Game“ wählen. Zum Beenden erst das Spi
 
 ### Für andere eröffnen
 
-<img src="docs/bilder/launcher-lan.png" width="430" alt="Startfenster mit LAN eröffnen und der Einladung zum Kopieren">
+<img src="docs/assets/launcher-lan.png" width="430" alt="Startfenster mit LAN eröffnen und der Einladung zum Kopieren">
 
 1. Läuft schon ein Server auf deinem PC, beende ihn zuerst: in sein Fenster klicken, Strg+C drücken.
 2. „Host LAN“ oder „Host internet“ wählen.
@@ -77,7 +77,7 @@ Fragt Windows nach der Firewall, im LAN nur private Netzwerke erlauben. Für das
 
 ### Einem Freund beitreten
 
-<img src="docs/bilder/launcher-beitreten.png" width="430" alt="Startfenster mit Beitreten und eingefügter Einladung">
+<img src="docs/assets/launcher-join.png" width="430" alt="Startfenster mit Beitreten und eingefügter Einladung">
 
 1. „Join“ wählen und die Einladung in das erste Feld einfügen.
 2. Beim ersten Mal „Register a new player account“ (neues Spielerkonto) ankreuzen und dir Kontonamen und Passwort ausdenken. Jeder braucht einen eigenen Namen.
@@ -111,9 +111,11 @@ Server beenden, `git pull` ausführen und `launcher.cmd` wieder starten. Ohne Gi
 
 ## Mitentwickeln
 
+Öffne docs als Obsidian-Vault oder nutze die [Projektübersicht](docs/00-Home/Dashboard.md) auf GitHub.
+
 - [AGENTS.md](AGENTS.md): Einstieg und Regeln, auch für KI-Programme
-- [docs/PROTOKOLL.md](docs/PROTOKOLL.md): Nachrichten und Datenformate
-- [docs/WERKZEUGE.md](docs/WERKZEUGE.md): Client-Skripte und Tabellen lesen
+- [docs/PROTOCOL.md](docs/PROTOCOL.md): Nachrichten und Datenformate
+- [docs/TOOLS.md](docs/TOOLS.md): Client-Skripte und Tabellen lesen
 
 Selbsttest ohne Spiel: `dotnet run -c Release --project server -- --selftest`
 

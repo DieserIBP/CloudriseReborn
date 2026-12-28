@@ -1148,7 +1148,7 @@ static partial class Content
             return Levels.Last;
         }
         Program.Log($"{quests.Count} quests and {npcs.Values.Sum(n => n.Count)} NPCs on {npcs.Count} maps, {enemies.Values.Sum(n => n.Count)} enemies on {enemies.Count}");
-        // How much is still made up, for docs/STAND.md
+        // How much is still made up, for docs/QUESTS.md
         static string Sources(SortedDictionary<int, SortedDictionary<int, object>> maps) => string.Join(", ", maps.Values.SelectMany(m => m.Values)
             .GroupBy(n => (string)n.GetType().GetProperty("from")!.GetValue(n)!).OrderByDescending(g => g.Count()).Select(g => $"{g.Key} {g.Count()}"));
         Program.Log($"Places of NPCs: {Sources(npcs)}. Of enemies: {Sources(enemies)}");

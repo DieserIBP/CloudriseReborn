@@ -1,0 +1,21 @@
+# Finder messages
+
+[Protocol index](../PROTOCOL.md)
+
+| ID or exchange | Starts at | Meaning |
+|---|---|---|
+| 528 | Client | Enqueue |
+| 507 | Server | Role choice, 15 s UI |
+| 227 | Client | Queue, tank, damage, healer and timeout |
+| 540 | Server | Open waiting panel |
+| 348 | Client | Cancel |
+| 2 | Server | Close panels |
+| 514 | Server | Match ID, match_info T/N/DPS, deadline ms and team1 roles |
+| 430 | Client | Queue, match, 3 accept or 2 reject |
+| 22 | Server | Player choice, accepted and total |
+| 125 | Server | Match invalid |
+| 471 | Client | Poll every 15 s |
+| 781 | Server | State 0 waiting, 1 matched, 3 accepted, timeout and counts |
+| 766 | Server | Already queued player |
+
+Interact via 11 then 714 EntranceToDungeonsNew.CrashDungeonsDoor(map, portal). Window closes beyond 5 m. Script dungeon_enter.lua dispatches PlayerEnterDungens(map, difficulty, portal[, companions]) or PlayerResetDungens(map, name) through 467. 772 uses instance UID from 1000001, map template, difficulty and scene_type 1.

@@ -1,0 +1,17 @@
+# Loot messages
+
+[Protocol index](../PROTOCOL.md)
+
+| ID or exchange | Starts at | Meaning |
+|---|---|---|
+| 489 | Server | Award pid and item uid/tid/num |
+| 37 | Server | Roll window |
+| 160 | Client | uid and choice, zero passes |
+| 178 | Server | Player roll |
+| 777 | Server | Winner and item |
+| 28 | Server | Leader assignment window |
+| 138 | Client | Assign uid to pid |
+| 55 | Server | Assigned item and recipient |
+| 753, 352, 170 | Server | Owner notice, empty and ground drops (not sent) |
+
+For 160 use 0 pass, 1 need, 2 greed. 37 provides uid, tid, num, bind, state, roll_time, disp_time, operate_time and server deadlines roll_end/disp_end in ms. In 55 a zero pid closes assignment without a recipient. 489 uid zero indicates no ground object.

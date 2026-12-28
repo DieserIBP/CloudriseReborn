@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- Improved: **Project guides.** The new English dashboard shows which features have been tested in the game and what still needs checking.
+  Open docs as an Obsidian vault or browse the linked pages on GitHub.
+
 - Fixed: **Residence ground collision.** You can walk and jump on the grass of your building plot without falling through.
   The local player now uses client-side collision on the housing map. Verified on island 1 with an empty plot.
 

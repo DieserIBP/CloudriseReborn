@@ -1,0 +1,17 @@
+# Test strategy
+
+Build with .NET 10. Run from the repository root.
+
+```powershell
+dotnet build server -c Release
+dotnet run -c Release --project server -- --selftest
+powershell -STA -ExecutionPolicy Bypass -File launcher.ps1 -Selbsttest
+```
+
+If the executable is locked, build to a fresh temporary folder with -o and run CloudriseReborn.exe --selftest there. Never replace a live server or clear player data. Individual diagnostic selectors are spiel, schutz, post, auktion, gilden, schmiede, dungeons and housing. The complete run is required after server edits. A bot verifies our interpretation only.
+
+## Real client
+
+Use a fresh isolated checkout and disposable data. Before storage changes or destructive testing, stop your own server cleanly after notice and verify an external backup of data/. Check actual build and server mode. Launch start.cmd -Account TestA and optionally TestB. Local accounts are privileged. Use N01 separately. Admin commands prepare fixtures only. Exercise the normal UI. Run destructive cases last. Never open ports for routine testing.
+
+Record [case ID](../CLIENT-TESTS.md), build, class, map, time, steps, expected and actual result. Compare new server.log and bin64/gujianol.log events locally, including Rule, HOMESYSTEM, skill and action. Publish only sanitized findings. Never include full logs, identifiers of real accounts, tickets or game files. Recheck entry warnings for SetRotation, freed actors during shortcut refresh and collection initialization before attributing a new regression.

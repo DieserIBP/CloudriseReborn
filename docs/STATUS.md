@@ -1,0 +1,11 @@
+# Current status
+
+[Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
+
+**Start with [HOU-002](05-Development/Tasks/HOU-002.md).** Resume on an empty test plot with the introduction complete. Use the normal build button on the grass. Check request 15, then persistence. Continue with H04 and H05. Check Ctrl+J progress and single claims separately.
+
+The ground held on planet 101, island 1 in the 2026-12-28 real-client comparison. Other islands, visitors, ponds and placed objects are outside that result. See [Housing](03-Systems/Housing.md) and [wire sequence](04-Protocol/Housing.md). The regular server may be older than the checkout. Verify the running build before drawing conclusions. Export version alone cannot identify it.
+
+The 2026-12-28 documentation migration build passed all eight self-test groups. No new game session. Flight boost, map offers and the green respawn marker still need follow-up. See [open work](05-Development/Task-Board.md).
+
+The English vault replaces the previous project notes. Use Git history for past states. Read `09-Handover/ACTIVE.md` if present on this branch. No session diary is required.

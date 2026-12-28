@@ -1,0 +1,15 @@
+---
+id: SYS-SHOP
+type: system
+implementation: partial
+reviewed_at: 2026-12-28
+source_digest: 1af904308653b8fc6c4a35399d974b4a60083f3e2de9c944700caf45d00c9aea
+review_interval_days: 30
+sources: [server/Mall.cs, server/Game.Mall.cs, server/Wallet.cs, server/ShopAdmin.cs, server/ShopSettings.cs, server/ShopArt.cs, server/Banners.cs]
+tests: [W03, W04, W05]
+---
+# Shop
+
+Wallet shares coins, clothing and mounts across an account. Worn outfits and favorites are character-specific. Operator data/shop.json can reload prices live. Settings in data/shop-settings.json override server configuration. Starting balance affects new accounts only. Shop management runs on loopback with a private key, normally game port + 200. Never publish admin URLs. Check banner refresh after restart. Gifts, coupons, bound currency and extra accessory slots remain incomplete.
+
+[Client checks](../CLIENT-TESTS.md) · [Wire reference](../04-Protocol/Shop.md)

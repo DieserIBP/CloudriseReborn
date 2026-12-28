@@ -1,0 +1,40 @@
+# Housing messages
+
+[Protocol index](../PROTOCOL.md)
+
+| ID or exchange | Starts at | Meaning |
+|---|---|---|
+| 72, 564 | Client | Buy planet/island/name or random galaxy/name |
+| 515, 146, 13 | Client | Move, release or rename |
+| 563, 67, 94 | Client | Visitors, music or planet listing |
+| 495, 552 | Client | Allow or end co-building |
+| 106, 259, 432 | Client | Upgrade house, land or building |
+| 414, 86, 417, 99 | Client | Plant field/seed/essence, harvest, remove or water field/planet/island |
+| 220, 423 | Client | Craft or learn |
+| 15, 116 | Client | Place version/type/position/rotation/scale/wall/parent or move existing piece |
+| 64, 475, 21 | Client | Remove tree, edit pond cell 0–1023 or set interactive/white/links |
+| 194 | Client | Place template and child list |
+| 245, 555, 330 | Client | Save, load or name blueprint |
+| 124, 374, 210, 440 | Client | Save or clear template, item conversions unsupported |
+| 493, 156 | Client | Sit, stand or interact |
+| 467 | Client | PlayerTransport, PlayerWaterSoil, PlayerHomeUnStuck, PlayerClearDecorations |
+| 467 | Client | home_quest.lua CheckSendReward slot 1–3 |
+| 21 | Server | Full home, base.pid zero when absent |
+| 392, 388, 586 | Server | Enter, leave or refresh island |
+| 744 | Server | HomeIntro and three lists |
+| 714 | Server | HomeSystem.OpenHomeTransportUI or OpenHomePurchaseUI with true, planet and NPC uid, HOME.ChangeToBuildHome for build |
+| 54, 425 | Server | Neighbors or planet listing |
+| 134, 653, 200, 222, 254, 283 | Server | Purchase, move, release, name, music and builders |
+| 90, 464, 696, 128 | Server | Owner level, building, land and supplies, 617/218/755 for island |
+| 179, 376, 655, 103, 298 | Server | Plant, harvest, remove, water and notice, 246 for island |
+| 337, 164, 144, 324, 738 | Server | Recipe, furniture, essence gain/use, shared stock |
+| 444, 174, 89, 120, 162, 217 | Server | Piece, template children then root, move, remove, pond and property |
+| 133 | Server | Seated pid, piece and slot or nil |
+| 357, 136, 502 | Server | Blueprint saved, loaded or named |
+| 104, 343, 771 | Server | Template saved, cleared or shared |
+| 600 | Server | Recipe error code, zero success |
+| 116, 52, 403, 679 | Server | Shared name, music, builders and log |
+
+Travel via 11/714, 94/425 and 467 PlayerTransport leads to 772, frame 3 and island 392. OwnView and IslandView use account owner IDs. 392 creates a temporary plate, 586 refreshes the current island after 379 without recreating that plate. Fall recovery reuses normal arrival. Frame 7 sets property 242 true for self on map 4001. Grid size is 32 × 32 cells of 250 units.
+
+AcceptGuideQuest requests 4875 and successors 4876/4877. Portal 11545 counts toward 4877. Handle quest dialog before housing UI. After submission to 11402 send 744 with pid, table, false, nil. Prefix HomeSystem.HomeIntro (4), QuestIDs, QuestProgress and QuestFinished keys with two null bytes each and use the full HomeSystem prefix. Craft switch 1022 does not grant ownership. PlayerWaterSoil sends planet, island, field unlike 99. Validate both. ModifyQuest for 4869/4865/4968/4969 does not advance state. Board request 46 is unanswered.

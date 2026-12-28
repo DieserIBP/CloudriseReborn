@@ -1,2 +1,2 @@
 @AGENTS.md
-@docs/STAND.md
+@docs/STATUS.md
