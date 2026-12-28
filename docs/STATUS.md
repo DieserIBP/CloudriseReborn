@@ -2,7 +2,7 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
-**Housing accepted by the owner on 2026-12-28.** Export 78 moves the residence portal to (-8719,33955,96055) on island 1 and turns it ten degrees toward the marked line in the overhead view. All islands use the same local adjustment. Cloudrise stays unchanged. Expect Cloudrise and residence headings of 331 and 270 degrees on island 1, 51 and 350 degrees on island 14. Final portal visuals and travel are unverified in game. Reopen housing only for reported bugs. Keep unverified cases in the [matrix](CLIENT-TESTS.md). Resume non-housing work from the [roadmap](ROADMAP.md).
+**Housing closed on 2026-12-28.** The owner accepted the final residence portal alignment on island 1 with export 78. Automated checks covered the relative placement on all 20 islands. Travel after this adjustment and visuals on other islands remain outside that confirmation. Reopen housing only for reported bugs. Keep unverified cases in the [matrix](CLIENT-TESTS.md). Resume non-housing work from the [roadmap](ROADMAP.md).
 
 Earlier reports for future investigation include shortcut overlap, placement after selecting buildings, blueprint UI, empty Ctrl+J and a lingering workshop bar. No matching blueprint request was seen. The placement decoder and task initialization changed since the reports.
 

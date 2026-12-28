@@ -4,6 +4,8 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-28
 
+- Improved: **Residence portal check.** The new position and angle were confirmed on the first island.
+
 - Improved: **Residence portal placement.** The island travel portal now sits slightly farther along the rock face at a new angle.
 
 - Improved: **Residence portal facing.** The island travel portal has been turned on every island while the Cloudrise portal stays in place.
