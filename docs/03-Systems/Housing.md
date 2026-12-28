@@ -3,7 +3,7 @@ id: SYS-HOUSING
 type: system
 implementation: partial
 reviewed_at: 2026-12-28
-source_digest: 16e1f0d8a6fc0e5a71418276af108d77dfb2d8382e8ae0f036e3095874be5661
+source_digest: 6402ea7ce55632489ac155fc71b4c61aac8c96f160acadc73cc2faec11d5130a
 review_interval_days: 30
 sources: [server/HomeRules.cs, server/Homes.cs, server/Game.Homes.cs, server/Game.Furniture.cs, server/Game.HomeWork.cs, server/World.cs, server/SelfTest.Housing.cs, server/Game.Items.cs, server/Game.Windows.cs, server/Config.cs]
 tests: [H01, H02, H03, H04, H05, H06, H07, H08, H09]
@@ -23,7 +23,7 @@ Introduction 4875–4877 and repeatable tasks are distinct. Visit 2005 and 13264
 Using a recognized bag item can add furniture, an essence or a recipe lesson to an active home. Game.HomeWork.UseForHome consumes one item and updates the home in the same storage operation. An owned object stays in stock while placed. Count real placements when calculating the free quantity. Removing a piece frees capacity without adding a second copy.
 
 - A prefab is a group of pieces. Parents must precede children. Placement checks the entire group before applying it. Root bases 1–4 are free models. Insufficient stock for another real piece rejects the group.
-- A blueprint replaces the layout. Saves and loads share a 60-second cooldown per home for ordinary accounts. Restoration walks parents before children, can use permitted models when stock is short and skips unsupported or over-budget pieces and children of omitted parents. If water stock is short the pond is cleared. Editing one cell requires object 100 and allows at most 500 wet cells.
+- A blueprint replaces the layout. Use the owner’s plot. Ordinary accounts wait 60 seconds between saves to the same slot and separately between loads across slots. The save timestamp survives restart. The load timer is in memory. See [commands](../COMMANDS.md) for the chat fallback. Restoration walks parents before children, can use permitted models when stock is short and skips unsupported or over-budget pieces and children of omitted parents. If water stock is short the pond is cleared. Editing one cell requires object 100 and allows at most 500 wet cells.
 - House upgrades use facility levels, placement points, learned recipes and resources. Land and facility upgrades have their own requirements. Verify all three independently.
 
 ## Crops and rewards

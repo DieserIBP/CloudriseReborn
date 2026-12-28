@@ -82,7 +82,12 @@ sealed partial class Game
     {
         if (!c.Visit.RefreshLand) return;
         c.Visit.RefreshLand = false;
-        if (HomeHere(c) is { } home) await c.Send(stop, IslandAgain, home.Island, IslandView(home, c));
+        if (HomeHere(c) is { } home)
+        {
+            // The blueprint panel reads the personal slots, not the shared island snapshot.
+            if (Owns(c, home)) await SendOwnHome(c, stop);
+            await c.Send(stop, IslandAgain, home.Island, IslandView(home, c));
+        }
     }
 
     // actor_manager reads a big-endian zero followed by the literal custom path.
@@ -418,11 +423,38 @@ sealed partial class Game
     async Task<bool> ResidenceCommand(Connection c, string line, CancellationToken stop)
     {
         var command = line.Trim().ToLowerInvariant();
-        if (command is not ("!build" or "!relocate")) return false;
+        var words = line.Trim().Split(' ', 4, StringSplitOptions.RemoveEmptyEntries);
+        bool blueprint = words.Length > 0 && words[0].Equals("!blueprint", StringComparison.OrdinalIgnoreCase);
+        if (!blueprint && command is not ("!build" or "!relocate")) return false;
         if (!Allowed(c, c.Watch.Lines.Take(), "too many chat lines")) return true;
         await With(c, stop, async () =>
         {
             if (!c.InWorld || c.Selected is null || !Holds(c)) return;
+            if (blueprint)
+            {
+                if (!OnOwnPlot(c) || HomeHere(c) is not { } mine) { await Tell(c, "Stand on your own building plot.", stop); return; }
+                if (words.Length == 1)
+                {
+                    await SendOwnHome(c, stop);
+                    var slots = Enumerable.Range(1, PlanSlots).Select(i => $"{i}: {mine.Plans.GetValueOrDefault((0, i))?.Name ?? "-"}");
+                    await Tell(c, string.Join(" / ", slots), stop);
+                    return;
+                }
+                if (words.Length >= 3 && long.TryParse(words[2], out long slot) && slot is >= 1 and <= PlanSlots)
+                {
+                    int action = (words[1].ToLowerInvariant(), words.Length) switch
+                    {
+                        ("save", 3) => SavePlan, ("load", 3) => LoadPlan, ("name", 4) => NamePlan, _ => 0
+                    };
+                    if (action != 0)
+                    {
+                        await HomeMessage(c, action, action == NamePlan ? [slot, words[3]] : [slot], stop);
+                        return;
+                    }
+                }
+                await Tell(c, Help.First(h => h.Name == "blueprint").Text, stop);
+                return;
+            }
             if (command == "!build")
             {
                 if (OnOwnPlot(c))

@@ -35,7 +35,7 @@
 | 600 | Server | Recipe ID and code. Zero also occurs on refusal |
 | 116, 52, 403, 679 | Server | Shared name, music, builders and log |
 
-Travel via 11/714, 94/425 and 467 PlayerTransport leads to 772, frame 3 and island 392. OwnView and IslandView use account owner IDs. 392 creates a temporary plate, 586 refreshes the current island after 379 without recreating that plate. Fall recovery reuses normal arrival. Frame 7 sets property 242 true for self on map 4001. Grid size is 32 × 32 cells of 250 units.
+Travel via 11/714, 94/425 and 467 PlayerTransport leads to 772, frame 3 and island 392. OwnView and IslandView use account owner IDs. 392 creates a temporary plate, 586 refreshes the current island after 379 without recreating that plate. Fall recovery reuses normal arrival. Frame 7 sets property 242 true for self on map 4001. Grid size is 32 × 32 cells of 250 units. Request 475 takes version, zero-based cell and integer 0 or 1. Broadcast 162 only for a changed bit.
 
 AcceptGuideQuest requests 4875 and successors 4876/4877. Portal 11545 counts toward 4877. Handle quest dialog before housing UI. After submission to 11402 send 744 with pid, table, true, nil to fire PLAYER.EVENT_CUSTOM_VALUE_INIT. Prefix HomeSystem.HomeIntro (4), QuestIDs, QuestProgress and QuestFinished keys with two null bytes each and use the full HomeSystem prefix. Craft switch 1022 does not grant ownership. PlayerWaterSoil sends planet, island, field unlike 99. Validate both. ModifyQuest for 4869/4865/4968/4969 does not advance state. After 4877 the first callback (4869, 1, 1) refreshes 744 once per opening. Board request 46 is unanswered.
 
@@ -46,6 +46,6 @@ When the owner enters the plot square, send 714 HOME.OnTriggerEnter to establish
 ## Interpreting build and production traffic
 
 - 15 starts with the version and object template. 116 uses the piece UID instead of the template. Both read position (x, y, z, optional w), orientation (x, y, z), scale, wall flag and parent UID. Successful edits emit 444 or 89. Rejected changes can trigger a rate-limited 586 refresh. No packet 15 means the server did not receive a placement attempt.
-- 194 sends version, root transform, wall flag, parent and ordered piece list. Response 174 sends children then root. Blueprint save/load use slots 1–5. Template sizes 1–4 have separate limits.
+- 194 sends version, root transform, wall flag, parent and ordered piece list. Response 174 sends children then root. Blueprint save/load use slots 1–5. After 379 on the owner’s island and after saving, 21 refreshes plans_info including timestamps and names. A successful load broadcasts 586 and sends 136 to the owner. Template sizes 1–4 have separate limits.
 - 220 can return 600 with code 0 on both failure and success. Confirm 164 and the actual stock change, including 738 for observers. Inspect server feedback and ingredient balances. A progress bar alone cannot prove production.
 - In 744 the three parallel arrays use task IDs 1, 10 and 13 in order. CheckSendReward takes the **slot** 1, 2 or 3. QuestFinished represents claimed rewards, so reaching a target alone does not set it.

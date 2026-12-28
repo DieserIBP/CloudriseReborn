@@ -169,6 +169,8 @@ static partial class SelfTest
         var home = await Arrive(a);
         Expect(home.Said.Any(m => m is [636L, LuaTable start] && start["ID"] is 4875L), "Housing: eigene Insel startet die verfügbare Einführung ohne Fenster");
         var ready = await Do(a, 379, HomeRules.Map);
+        Expect(One(ready, 21) is [_, LuaTable readyHome, ..] && Sub(readyHome, "plans_info").Array.Count == 5,
+            "Housing: blueprint slots after scene initialization");
         Expect(One(ready, 586) is [_, (long)Island, LuaTable snapshot] && Sub(snapshot, "facilities").Array.All(v => v is LuaTable f && f["upgrade_level"] is long level && Equals(f["level"], level))
             && One(await Do(a, 379, HomeRules.Map), 586) is null, "Housing: Boden nach Szenenaufbau einmal neu laden, alle Ausbaustufen gesetzt");
         Expect(home.Copy == middle.Copy && One(home.Said, 392) is [_, (long)Island, LuaTable mineView] && mineView["owner"] is 1L && Sub(mineView, "base")["name"] is "Blauberg" && Sub(Sub(mineView, "decorations"), "water_grid").Array.Count == 16, "Housing: zur eigenen Insel gereist, sie gehört mir");
@@ -225,6 +227,16 @@ static partial class SelfTest
         await Task.Delay(100, all);
         Expect(One(await Do(a, 116, 1, 1L, Vector(5, 1, 2), Vector(1, 2, 3), 1.0, false, 3L), 89) is null && homes.Of("Hausherr")!.Pieces[1].Parent == 0, "Housing: nichts steht auf sich selbst");
         Expect(One(await Do(a, 475, 1, 70, 1), 162) is [_, 70L, 1L] && homes.Of("Hausherr") is { PondCells: 1 } && One(await Do(a, 475, 1, 70, 0), 162) is not null, "Housing: Teich");
+        foreach (int cell in new[] { 0, 1023 })
+        {
+            Expect(One(await Do(a, 475, 1, cell, 1), 162) is [_, long index, 1L] && index == cell
+                && One(await Do(a, 475, 1, cell, 1), 162) is null && homes.Of("Hausherr")!.PondCells == 1,
+                "Housing: water boundary and duplicate");
+            Expect(One(await Do(a, 475, 1, cell, 2), 162) is null && homes.Of("Hausherr")!.PondCells == 1
+                && One(await Do(a, 475, 1, cell, 0), 162) is [_, _, 0L], "Housing: water rejects unknown operations");
+        }
+        Expect(One(await Do(a, 475, 1, -1, 1), 162) is null && One(await Do(a, 475, 1, 1024, 1), 162) is null
+            && homes.Of("Hausherr")!.PondCells == 0, "Housing: water outside the grid");
         await Do(a, 475, 1, 63, 1);
         await Do(a, 475, 1, 64, 1);
         Expect(One(await Do(a, 475, 1, 65, 1), 162) is null && homes.Of("Hausherr") is { PondCells: 2 }, "Housing: nur so viel Wasser wie vorhanden");
@@ -246,7 +258,24 @@ static partial class SelfTest
         Expect(homes.Of("Hausherr")!.Placed(plain) == (2, 1), "Housing: als Modell zählt ein Stück nicht");
         Expect(One(await Do(a, 245, 1), 357) is [_, 1L, long] && homes.Of("Hausherr")!.Plans[(0, 1)].Pieces.Length == 5, "Housing: Bauplan gespeichert");
         Expect(One(await Do(a, 64, 1, 1L, true), 120) is [_, LuaTable { Array.Count: 4 }, true] && homes.Of("Hausherr")!.Pieces.Count == 1, "Housing: entfernt mit allem, was darauf steht");
-        Expect(Hears(await Do(a, 555, 1), "wait"), "Housing: Baupläne nur einmal in der Minute");
+        Expect(Hears(await Do(a, 245, 1), "wait") && One(await Do(a, 115, 0, "!blueprint save 2"), 357) is [_, 2L, long],
+            "Housing: slot cooldown does not block a different slot");
+        Expect(One(await Do(a, 115, 0, "!blueprint name 1 River Hall"), 502) is [_, 1L, "River Hall"]
+            && One(await Do(a, 115, 0, "!blueprint"), 21) is [_, LuaTable own, ..]
+            && Sub(own, "plans_info").Array is [LuaTable firstSlot, _, _, _, _] && firstSlot["name"] is "River Hall",
+            "Housing: blueprint names and all slots refresh");
+        await Do(a, 475, 1, 63, 0);
+        await Until(b);
+        var loaded = await Do(a, 555, 1);
+        var restored = homes.Of("Hausherr")!;
+        Expect(One(loaded, 136) is [_, 1L, 0L] && One(loaded, 586) is [_, _, LuaTable view]
+            && Sub(view, "decorations")["water_num"] is 2L && restored.Pond[0] == long.MinValue && restored.Pond[1] == 1
+            && restored.Plans[(0, 1)].Pieces.All(p => restored.Pieces[p.Uid] == p)
+            && restored.Pieces.Count == 5 && restored.Placed(plain) == (2, 1)
+            && One(await Until(b), 586) is [_, _, LuaTable observed] && Sub(observed, "decorations")["num"] is 5L,
+            "Housing: blueprint restores transforms, children, models and water for visitors");
+        Expect(Hears(await Do(a, 115, 0, "!blueprint load 2"), "wait"), "Housing: blueprint loads share a cooldown");
+        await Do(a, 64, 1, 1L, true);
         var kit = new LuaTable(
             new LuaTable().Set("tid", 1).Set("uid", 1).Set("parent", 0).Set("pos", Vector(0, 0, 0)).Set("ori", Vector(0, 0, 0)).Set("scale", 1).Set("wall", false),
             new LuaTable().Set("tid", plain).Set("uid", 2).Set("parent", 1).Set("pos", Vector(10, 0, 0)).Set("ori", Vector(0, 0, 0)).Set("scale", 1).Set("wall", false));
@@ -268,6 +297,25 @@ static partial class SelfTest
         long garden = homes.Buy("Verwalterin", 0, "Verwalterin", Planet, 4, "Garten")!.Id;
         await Say(d, Button("PlayerTransport", Planet, 4));
         await Arrive(d);
+        await Step(d, HomeRules.OnIsland(4, 300, up: 60));
+        homes.Change(garden, h => h with { Objects = h.Objects.SetItem(plain, 1).SetItem(HomeRules.Water, 500) });
+        // Seven full words plus 51 cells in the eighth word.
+        homes.Change(garden, h => h with { Pond = [.. Enumerable.Repeat(-1L, 7), (1L << 51) - 1, .. Enumerable.Repeat(0L, 8)],
+            Objects = h.Objects.SetItem(HomeRules.Water, 501) });
+        Expect(One(await Do(d, 475, 1, 499, 1), 162) is [_, 499L, 1L] && One(await Do(d, 475, 1, 500, 1), 162) is null
+            && homes.Of("Verwalterin")!.PondCells == 500, "Housing: water cap even with surplus stock");
+        await Do(d, Button("PlayerClearDecorations"));
+        Expect(homes.Of("Verwalterin")!.PondCells == 0, "Housing: pond cleared");
+        await Do(d, Put(plain, 100));
+        await Do(d, 475, 1, 1023, 1);
+        Expect(One(await Do(d, 245, 5), 357) is [_, 5L, long], "Housing: blueprint slot five");
+        await Do(d, Button("PlayerClearDecorations"));
+        homes.Change(garden, h => h with { Objects = h.Objects.Remove(plain).Remove(HomeRules.Water) });
+        Expect(One(await Do(d, 115, 0, "!blueprint load 5"), 136) is [_, 5L, 0L]
+            && homes.Of("Verwalterin") is { PondCells: 0 } partialHome && partialHome.Placed(plain) == (0, 1),
+            "Housing: blueprint uses permitted models and drops unaffordable water");
+        Expect(One(await Do(d, 194, 1, Vector(50, 50, 0), Vector(0, 0, 0), 1.0, false, 0L, kit), 174) is null
+            && homes.Of("Verwalterin")!.Pieces.Count == 1, "Housing: prefab rejected as a unit without stock");
         var field = HomeRules.OnIsland(4, -2523, 5572, -205);
         Expect(One(await Do(d, Claim(1)), 744) is null && One(await Do(d, Claim(4294967297)), 744) is null, "Housing: keine Belohnung vor Erfüllung oder mit ungültigem Index");
         await Do(d, 97, new LuaTable().Set("x", field.X).Set("y", field.Y).Set("z", field.Z));
@@ -316,6 +364,19 @@ static partial class SelfTest
             && produced == Math.Min(recipe.Count, HomeRules.Data.Tasks[13].Target)
             && Sub(reopenedTasks, "\0\0HomeSystem.QuestFinished").Array is [true, false, false],
             "Housing: reopening shows saved progress and claims without changing counters");
+        await Do(d, 115, 0, "!home grow");
+        Expect(One(await Do(d, 86, 1), 744) is [_, _, LuaTable harvest, true, null]
+            && Sub(harvest, "\0\0HomeSystem.QuestProgress").Array[1] is 2L, "Housing: second harvest completes slot two");
+        int batches = (HomeRules.Data.Tasks[13].Target + recipe.Count - 1) / recipe.Count;
+        for (int batch = 1; batch < batches; batch++)
+        {
+            var result = await Do(d, 220, recipeId);
+            if (One(result, 744) is null) await Get(d, 744).WaitAsync(TimeSpan.FromSeconds(10), all);
+        }
+        Expect(One(await Do(d, Claim(2)), 744) is not null && One(await Do(d, Claim(3)), 744) is [_, _, LuaTable complete, true, null]
+            && Sub(complete, "\0\0HomeSystem.QuestFinished").Array is [true, true, true]
+            && One(await Do(d, Claim(2)), 744) is null && One(await Do(d, Claim(3)), 744) is null,
+            "Housing: all daily rewards once");
         var lesson = HomeRules.Data.Lessons.First(l => l.Value is { Kind: 1, Home: <= 3 } && l.Value.Recipes.Any(r => HomeRules.Data.Recipes.ContainsKey(r) && r != recipeId));
         foreach (var need in lesson.Value.Items) await Do(d, 115, 0, $"!item {need[0]} {need[1]} Hausherr");
         await Until(a);
@@ -333,9 +394,11 @@ static partial class SelfTest
         using var reopened = new Database(dir);
         var after = reopened.Home(before.Id)!;
         var saved = Quests.State.From(reopened.Load("Verwalterin").Single()[IStorage.QuestKey] as LuaTable, 1);
-        Expect(saved.Residence[1] is { Count: 2, Claimed: true } && saved.Residence[10].Count == 1
-            && saved.Residence[13].Count == Math.Min(recipe.Count, HomeRules.Data.Tasks[13].Target) && reopened.Home(garden)!.Objects[recipe.Object] == recipe.Count,
+        Expect(saved.Residence[1] is { Count: 2, Claimed: true } && saved.Residence[10] is { Count: 2, Claimed: true }
+            && saved.Residence[13].Claimed && saved.Residence[13].Count == HomeRules.Data.Tasks[13].Target && reopened.Home(garden)!.Objects[recipe.Object] == batches * recipe.Count,
             "Housing: Aufgaben, Abholung und hergestelltes Möbel bleiben gespeichert");
+        Expect(after.Plans[(0, 1)].Name == "River Hall" && after.Plans[(0, 1)].Pond[0] == long.MinValue
+            && reopened.Home(garden)!.Plans[(0, 5)].Pond[15] == long.MinValue, "Housing: pond high bits survive restart in blueprints");
         Expect(after.Pieces.Count == before.Pieces.Count && before.Pieces.All(p => after.Pieces[p.Key] == p.Value) && after.Pond.SequenceEqual(before.Pond) && after.Objects.SequenceEqual(before.Objects) && after.Resources.SequenceEqual(before.Resources)
             && after.Recipes.SetEquals(before.Recipes) && after.Plans.Count == before.Plans.Count && after.Plans[(0, 1)].Pieces.SequenceEqual(before.Plans[(0, 1)].Pieces) && after.Soils.SequenceEqual(before.Soils)
             && (after.Level, after.Land, after.Music, after.Public, after.Island, after.LastPiece) == (before.Level, before.Land, before.Music, before.Public, before.Island, before.LastPiece), "Housing: nach dem Neustart steht alles wieder da");

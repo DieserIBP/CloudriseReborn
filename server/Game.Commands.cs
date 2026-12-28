@@ -13,6 +13,7 @@ sealed partial class Game
         ("guild", "!guild disband NAME: end your own guild for good. Every player may use this one"),
         ("leave", "!leave: leave the dungeon or the planet with the homes. Every player may use this one"),
         ("build", "!build: open build mode on your own plot"),
+        ("blueprint", "!blueprint: list slots, or use !blueprint save N, load N or name N TITLE on your plot"),
         ("relocate", "!relocate: open the relocation map next to the residence manager on the home planet"),
         ("who", "!who: players online"),
         ("where", "!where (player): map and position"),

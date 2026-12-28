@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- Improved: **Blueprints and ponds.** Saving a layout now leaves other slots and loading available.
+  Refresh personal slots after scene setup, support chat commands and ignore invalid water operations.
+
 - Improved: **Residence task tracking.** Reopening the residence overview refreshes your daily tasks and rewards.
   Request client initialization and offer eligible follow-ups at Lou before travel.
 
