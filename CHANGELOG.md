@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- Improved: **Boss encounter checks.** We now check the mounted charge separately from the return to melee range.
+  Verify the destination and stop frame before evaluating the server steps.
+
 - Fixed: **Building placement on the plot.** The server now reads the position sent when you confirm a building.
   Handle typed vectors and switch the local shortcut style alongside the build board. Real-client retest pending.
 

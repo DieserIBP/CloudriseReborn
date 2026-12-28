@@ -99,7 +99,7 @@ static partial class SelfTest
             long began = Environment.TickCount64;
             var casts = new ConcurrentQueue<(long Pid, long At, int Skill)>();
             var came = new ConcurrentQueue<Enemy>();
-            var steps = new ConcurrentQueue<(long Uid, int X)>();
+            var steps = new ConcurrentQueue<(long Uid, int X, long Destination, ushort Flags)>();
             var said = new ConcurrentQueue<object?[]>();
             var updates = new ConcurrentQueue<byte[]>();
             var forward = new ConcurrentQueue<long>(); // who has been told to walk forward
@@ -111,7 +111,8 @@ static partial class SelfTest
                 foreach (var (pid, p) in places) if (p.Scene == where && type == World.MoveCombat) casts.Enqueue((pid, Environment.TickCount64 - began, BinaryPrimitives.ReadInt32LittleEndian(frame.AsSpan(31))));
                 if (type == World.SyncUpdate) updates.Enqueue(frame);
                 if (type == World.MoveToPosition && BinaryPrimitives.ReadUInt16LittleEndian(frame.AsSpan(67)) is 6) forward.Enqueue(BinaryPrimitives.ReadInt64LittleEndian(frame));
-                if (type == World.MoveToPosition) steps.Enqueue((BinaryPrimitives.ReadInt64LittleEndian(frame), BinaryPrimitives.ReadInt32LittleEndian(frame.AsSpan(17))));
+                if (type == World.MoveToPosition) steps.Enqueue((BinaryPrimitives.ReadInt64LittleEndian(frame), BinaryPrimitives.ReadInt32LittleEndian(frame.AsSpan(17)),
+                    BinaryPrimitives.ReadInt64LittleEndian(frame.AsSpan(31)), BinaryPrimitives.ReadUInt16LittleEndian(frame.AsSpan(67))));
             }, (_, _, message) => said.Enqueue(message), (_, _) => Interlocked.Increment(ref rewards), pid => places.GetValueOrDefault(pid), (_, _, _) => { }, _ => strong, _ => null, (_, _, _) => { }, (_, _, _) => { },
                 at => [.. places.Where(p => at is null || p.Value.Scene == at).Select(p => p.Key)]);
             fight.Returned += came.Enqueue;
@@ -145,13 +146,25 @@ static partial class SelfTest
             Expect(rides is { Form.Model: "tiger", Rider.Tid: 615 } && bodies.IsEmpty, "ein Boss steht von Anfang an in seinem ersten Körper da");
             rides.Attackers.Add(1); rides.Threat[1] = 100;
             var way = new List<int>();
-            for (int i = 0; i < 52; i++) { await Task.Delay(50); way.Add((int)rides.Npc.X); }
-            Expect(rides.Npc.X > 1000 && casts.Any(x => x is { Pid: 1, Skill: 4100001 }), $"er stürmt zu seinem Ziel ({rides.Npc.X:0})");
-            Expect(way.Distinct().Count() > 5 && way.Zip(way.Skip(1)).All(p => p.First <= p.Second && p.Second - p.First < 400), $"für den Server in kleinen Schritten ({string.Join(' ', way.Distinct())})");
-            int[] path = [.. steps.Where(p => p.Uid == rides.Npc.Uid).Select(p => p.X).Skip(1)]; // the first is its walk there
-            Expect(path is [< 1000, var last] && last == (int)rides.Npc.X, $"für die Clients in einem Zug, damit nichts ruckelt ({string.Join(' ', path)})");
+            // The boss may walk back into melee range after the rush ends.
+            for (int i = 0; i < 52; i++)
+            {
+                await Task.Delay(50);
+                int x = (int)rides.Npc.X;
+                var motion = steps.Where(p => p.Uid == rides.Npc.Uid).SkipWhile(p => p.Flags != 0x20).ToArray();
+                if (motion.Length == 0) continue;
+                if (motion.Any(p => p.Flags == 4)) break;
+                way.Add(x);
+            }
+            var path = steps.Where(p => p.Uid == rides.Npc.Uid).SkipWhile(p => p.Flags != 0x20).Take(2).ToArray();
+            Expect(path is [{ X: < 1000, Destination: > 1000 }, { Flags: 4 }] && path[0].Destination == path[1].X
+                && path[1].Destination == path[1].X, $"One rush followed by a stop at its destination ({string.Join(", ", path)})");
+            way.Insert(0, path[0].X);
+            way.Add(path[1].X);
+            Expect(casts.Any(x => x is { Pid: 1, Skill: 4100001 }), "The rider casts the rush skill");
+            Expect(way.Distinct().Count() > 5 && way.Zip(way.Skip(1)).All(p => p.First <= p.Second && p.Second - p.First < 400), $"Server rush steps ({string.Join(' ', way.Distinct())})");
             Expect(said.Any(m => m[0] is World.ChatMessage && m[3] is "Come to me") && said.Any(m => m[0] is 630 && m[2] is "event:/voice/a_02"), "und spricht dabei");
-            await Task.Delay(1500);
+            await Task.Delay(2700);
             Expect(bodies.LastOrDefault() is ("mensch", false) && rides.Rider is null && said.Any(m => m is [World.ChatMessage, 59L, "", string words, null] && words.StartsWith("[duration 5000]", StringComparison.Ordinal) && words.Contains(">On foot now!<", StringComparison.Ordinal)), "steigt ab, und alle bekommen die Warnung dazu");
             await Task.Delay(4000);
             Expect(came.Count == 2, "und ruft nur Helfer, wenn wenige übrig sind");
