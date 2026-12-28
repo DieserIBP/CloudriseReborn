@@ -6,6 +6,8 @@
 
 H04 needs a real-client check. The reported blueprint issue had no matching save or load request in the sampled traffic. Compare the panel with !blueprint on a disposable plot. Automated peers covered separate timers, water boundaries, stock shortages and visitor refresh. Verify the pond visuals and relog in game.
 
+Export 68 turns the island 1 return portal from 241 to 331 degrees at the same position. Verify facing and travel in game (H01).
+
 The ground held on planet 101, island 1 in the 2026-12-28 real-client comparison. Other islands, visitors, ponds and placed objects are outside that result. See [Housing](03-Systems/Housing.md) and [wire sequence](04-Protocol/Housing.md). The regular server may be older than the checkout. Verify the running build before drawing conclusions. Export version alone cannot identify it.
 
 The 2026-12-28 documentation review used a separate Release build. Configuration validation and all eight self-test groups passed. No new client session. For furniture crafting, `600,0` also occurs on failure. Check the stock change in 164 before recording success. Flight boost, map offers and the green respawn marker still need follow-up. See [open work](05-Development/Task-Board.md).

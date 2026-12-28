@@ -4,6 +4,8 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- Improved: **Island one return portal.** The portal to Cloudrise now faces a quarter turn from its previous direction.
+
 - Improved: **Blueprints and ponds.** Saving a layout now leaves other slots and loading available.
   Refresh personal slots after scene setup, support chat commands and ignore invalid water operations.
 

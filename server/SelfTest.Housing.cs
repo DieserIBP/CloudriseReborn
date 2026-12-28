@@ -142,6 +142,8 @@ static partial class SelfTest
         Expect((await Do(d, 172, 4872)).Any(m => m is [636L, LuaTable next] && next["ID"] is 4871L), "Housing: next guide starts");
         var portal = HomeRules.Npcs.Single(n => n.Npc.Tid == HomeRules.WorldPortal && HomeRules.Of(n.Npc.Uid)?.Stand.Island == 1).Npc;
         Expect(Math.Abs(portal.X + 9263) < 0.1 && Math.Abs(portal.Y - 33594) < 0.1 && portal.Z == 96070, "Housing: Rückportal am gemessenen Platz");
+        Expect(portal.Face == 331 && HomeRules.Data.Stands.Where(s => s.Island > 1 && s.Tid == HomeRules.WorldPortal)
+            .All(s => s.Place[3] == HomeRules.OnIsland(s.Island).Face), "Housing: only island one turns its return portal");
         await Do(d, 97, Vector(-9263, 33594, 96070));
         await Say(d, 11, portal.Uid);
         var back = await Arrive(d);
