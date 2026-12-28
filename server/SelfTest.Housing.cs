@@ -58,13 +58,14 @@ static partial class SelfTest
 
         static Task Say(Peer p, params object?[] m) => p.Send(0xFF, Pickle.Pack(m));
         static async Task<object?[]> Get(Peer p, long id) { while (true) if (await p.Next() is var f && p.LastType == 0 && Pickle.Unpack(f) is var m && Equals(m[0], id)) return m; }
-        static async Task<List<object?[]>> Until(Peer p)
+        static async Task<List<object?[]>> Until(Peer p, List<byte[]>? updates = null)
         {
             var said = new List<object?[]>();
             await p.Send(World.ClientTimeSync, new byte[13]);
             while (true)
             {
                 var f = await p.Next();
+                if (p.LastType == World.SyncUpdate) updates?.Add(f);
                 if (p.LastType == World.TimeSync) return said;
                 if (p.LastType == 0) said.Add(Pickle.Unpack(f));
             }
@@ -184,18 +185,23 @@ static partial class SelfTest
         Expect(rescued.Copy == home.Copy && One(rescued.Said, 392) is [_, (long)Island, LuaTable], "Housing: Sturzrettung lädt die Figur und ihre Insel erneut");
         await Say(b, Button("PlayerTransport", Planet, Island));
         var visit = await Arrive(b);
-        async Task<List<object?[]>> Step(Peer peer, Place point)
+        async Task<List<object?[]>> Step(Peer peer, Place point, int? style = null)
         {
             await Task.Delay(550, all);
-            return await Do(peer, 97, Vector(point.X, point.Y, point.Z));
+            await Say(peer, 97, Vector(point.X, point.Y, point.Z));
+            List<byte[]> updates = [];
+            var messages = await Until(peer, updates);
+            if (style is int expected)
+                Expect(updates.Any(f => f.SequenceEqual(World.ShortcutStyle(pidA, expected))), "Housing: owner shortcut style " + expected);
+            return messages;
         }
         var grass = HomeRules.OnIsland(Island, 250, up: 60);
         Expect(!home.Said.Any(m => m is [567L, .., 3082L, _]) && One(await Do(a, 115, 0, "!build"), 714) is null, "Housing: no building at arrival");
-        var entered = await Step(a, grass);
+        var entered = await Step(a, grass, 134);
         var bar = entered.Single(m => m is [567L, .., 3082L, _]);
         Expect(One(entered, 714) is [_, "HOME", "OnTriggerEnter"] && Equals(bar[1], pidA)
             && One(await Do(a, 115, 0, "!build"), 714) is [_, "HOME", "ChangeToBuildHome"], "Housing: view before build on grass");
-        var left = await Step(a, arrival);
+        var left = await Step(a, arrival, 0);
         Expect(One(left, 714) is [_, "HOME", "OnTriggerLeave"] && One(left, 612) is [_, long who, long uid]
             && who == pidA && Equals(uid, bar[^1]), "Housing: restore skills off the plot");
         Expect(One(await Step(a, grass), 714) is [_, "HOME", "OnTriggerEnter"]
@@ -217,7 +223,21 @@ static partial class SelfTest
         Expect(One(await Do(a, Put(plain, 100)), 586) is not null && homes.Of("Hausherr")!.Pieces.Count == 0, "Housing: was man nicht besitzt, lässt sich nicht aufstellen");
         homes.Change(id, h => h with { Objects = h.Objects.SetItem(plain, 3).SetItem(chair, 1).SetItem(lamp, 1).SetItem(HomeRules.Water, 2) });
         Expect(One(await Do(a, Put(plain + (1L << 32), 100)), 444) is null && homes.Of("Hausherr")!.Pieces.Count == 0, "Housing: zu große Möbelnummer wird nicht auf eine gültige gekürzt");
-        Expect(One(await Do(a, Put(plain, 100)), 444) is [_, LuaTable first] && first["uid"] is 1L && One(await Until(b), 444) is not null, "Housing: aufgestellt, der Besucher sieht es");
+        // Synthetic client frame with two typed vectors and the shared-table header.
+        var position = new Float4(-125, 100, 30, 0);
+        var orientation = new Float4(90, 0, 0, 0);
+        byte[] place = [0x88, 0, 0, 2, .. Pickle.Pack(15, 1, plain, position, orientation, 1, false, 0)[1..]];
+        await a.Send(World.ClientScript, place);
+        Expect(One(await Until(a), 444) is [_, LuaTable first] && first["uid"] is 1L
+            && Equals(first["pos"], position) && Equals(first["ori"], orientation)
+            && homes.Of("Hausherr")!.Pieces[1] is { X: -125, Z: 30, Yaw: 90 }
+            && One(await Until(b), 444) is [_, LuaTable seen] && Equals(seen["ori"], orientation),
+            "Housing: typed placement reaches owner and visitor");
+        foreach (double invalid in new[] { double.NaN, double.PositiveInfinity })
+        {
+            try { Pickle.Unpack(Pickle.Pack(position with { X = invalid })); Expect(false, "Housing: invalid vector accepted"); }
+            catch (InvalidDataException) { }
+        }
         await Do(a, Put(plain, 200, 1));
         await Do(a, Put(chair, 300, 2));
         await Do(a, Put(lamp, 400));
@@ -225,7 +245,7 @@ static partial class SelfTest
         Expect(One(await Do(a, Put(plain, 20_000)), 586) is not null && One(await Do(a, Put(plain, 100, 77)), 586) is not null && homes.Of("Hausherr")!.Pieces.Count == 4, "Housing: zu weit weg oder auf nichts geht nicht");
         Expect(One(await Do(b, Put(plain, 100)), 586) is not null && One(await Do(b, 64, 1, 1L, true), 120) is null && homes.Of("Hausherr")!.Pieces.Count == 4, "Housing: der Besucher darf nicht bauen");
         await Until(a);
-        Expect(One(await Do(a, 116, 1, 4L, Vector(500, 1, 2), Vector(1, 2, 3), 1.0, true, 1L), 89) is [_, LuaTable moved] && moved["parent"] is 1L && moved["wall"] is true && Sub(moved, "pos")["x"] is 500.0, "Housing: verschoben");
+        Expect(One(await Do(a, 116, 1, 4L, Vector(500, 1, 2), Vector(1, 2, 3), 1.0, true, 1L), 89) is [_, LuaTable moved] && moved["parent"] is 1L && moved["wall"] is true && moved["pos"] is Float4 { X: 500 }, "Housing: verschoben");
         await Task.Delay(100, all);
         Expect(One(await Do(a, 116, 1, 1L, Vector(5, 1, 2), Vector(1, 2, 3), 1.0, false, 3L), 89) is null && homes.Of("Hausherr")!.Pieces[1].Parent == 0, "Housing: nichts steht auf sich selbst");
         Expect(One(await Do(a, 475, 1, 70, 1), 162) is [_, 70L, 1L] && homes.Of("Hausherr") is { PondCells: 1 } && One(await Do(a, 475, 1, 70, 0), 162) is not null, "Housing: Teich");

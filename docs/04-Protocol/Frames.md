@@ -21,7 +21,7 @@ Movement timestamps must be multiples of 16 ms. After the actor ID use time, xyz
 
 ## Pickle
 
-First byte counts values. High bit adds three shared-table count bytes. 0xFF indicates LZ4. Tags 0 nil, 1 true, 2 false, 3–6 integer widths 1/2/4/8, 7 double, 8–10 strings with u8/u16/u32 lengths, 11 table (u32 array length, elements, pairs until nil), 12 NULL, 13 object, 14–16 shared references. LString preserves localization.
+First byte counts values. High bit adds three shared-table count bytes. 0xFF indicates LZ4. Tags 0 nil, 1 true, 2 false, 3–6 integer widths 1/2/4/8, 7 double, 8–10 strings with u8/u16/u32 lengths, 11 table (u32 array length, elements, pairs until nil), 12 NULL, 13 object, 14–16 shared references. LString preserves localization. Float4 wraps a four-number array without named fields. Reject non-finite components and unknown object types.
 
 ## Property block
 

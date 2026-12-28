@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- Fixed: **Building placement on the plot.** The server now reads the position sent when you confirm a building.
+  Handle typed vectors and switch the local shortcut style alongside the build board. Real-client retest pending.
+
 - Improved: **Island one return portal.** The portal to Cloudrise now faces a quarter turn from its previous direction.
 
 - Improved: **Blueprints and ponds.** Saving a layout now leaves other slots and loading available.

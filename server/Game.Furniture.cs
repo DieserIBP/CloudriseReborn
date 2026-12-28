@@ -24,7 +24,7 @@ sealed partial class Game
         or SavePlan or LoadPlan or NamePlan or KeepPrefab or PrefabFromItem or PrefabToItem or ClearPrefab;
 
     static LuaTable PieceView(Home.Piece p, IEnumerable<long>? on = null) => new LuaTable().Set("uid", p.Uid).Set("tid", p.Object).Set("parent", p.Parent)
-        .Set("pos", new LuaTable().Set("x", p.X).Set("y", p.Y).Set("z", p.Z).Set("w", p.W)).Set("ori", new LuaTable().Set("x", p.Yaw).Set("y", p.Pitch).Set("z", p.Roll))
+        .Set("pos", new Float4(p.X, p.Y, p.Z, p.W)).Set("ori", new Float4(p.Yaw, p.Pitch, p.Roll, 0))
         .Set("scale", p.Scale).Set("wall", p.Wall).Set("children", Keyed((on ?? []).Select(u => KeyValuePair.Create(u, true)), u => u, _ => true))
         .Set("interactive", p.State).Set("white", p.White ? true : null).Set("links", Keyed(LinksOf(p).Select(u => KeyValuePair.Create(u, true)), u => u, _ => true));
     static IEnumerable<long> LinksOf(Home.Piece p) => p.Links.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(long.Parse);
@@ -90,7 +90,8 @@ sealed partial class Game
     static Stand? Standing(object?[] a, int from)
     {
         static double? Axis(LuaTable t, string name, int index) => Num(t[name] ?? t.Array.ElementAtOrDefault(index));
-        if (a.ElementAtOrDefault(from) is not LuaTable pos || a.ElementAtOrDefault(from + 1) is not LuaTable ori || Num(a.ElementAtOrDefault(from + 2)) is not { } scale) return null;
+        static LuaTable? Vector(object? v) => v is Float4 f ? new LuaTable(f.X, f.Y, f.Z, f.W) : v as LuaTable;
+        if (Vector(a.ElementAtOrDefault(from)) is not { } pos || Vector(a.ElementAtOrDefault(from + 1)) is not { } ori || Num(a.ElementAtOrDefault(from + 2)) is not { } scale) return null;
         if (Axis(pos, "x", 0) is not { } x || Axis(pos, "y", 1) is not { } y || Axis(pos, "z", 2) is not { } z) return null;
         if (Axis(ori, "x", 0) is not { } yaw || Axis(ori, "y", 1) is not { } pitch || Axis(ori, "z", 2) is not { } roll) return null;
         if (new[] { x, y, z }.Any(v => Math.Abs(v) > HomeRules.Reach) || new[] { yaw, pitch, roll }.Any(v => Math.Abs(v) > 10_000)) return null;

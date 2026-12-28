@@ -2,7 +2,7 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
-**Start with [HOU-002](05-Development/Tasks/HOU-002.md).** The grass retest via !build showed a house preview, overlapping skill bar and no rotation or placement. The sampled server traffic contained no request 15. After the introduction, cross the grass boundary on your own island and as a guest. Only the owner should see the build bar inside the square. Check the normal button, Q/E, left click, request 15, response 444, persistence and skill bar restoration on departure. Continue with H04 and H05. Ctrl+J was empty despite a recorded crafting increment. Retest task initialization, reopening, claims and the follow-up at Lou.
+**Start with [HOU-002](05-Development/Tasks/HOU-002.md).** The owner confirmed build toolbar entry and exit on grass and working rotation. Skills still overlapped and placement failed after selecting buildings with 3. Request 15 reached the server but the old decoder rejected Float4 before dispatch. Retest shortcut replacement, 3, rotation, confirmation (15 then 444), moving, visitor visibility, relog and skill restoration. Continue with H04 and H05. Ctrl+J was empty despite a recorded crafting increment. Retest task initialization, reopening, claims and the follow-up at Lou.
 
 H04 needs a real-client check. The reported blueprint issue had no matching save or load request in the sampled traffic. Compare the panel with !blueprint on a disposable plot. Automated peers covered separate timers, water boundaries, stock shortages and visitor refresh. Verify the pond visuals and relog in game.
 

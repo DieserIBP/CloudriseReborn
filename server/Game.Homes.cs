@@ -164,6 +164,8 @@ sealed partial class Game
         if (c.Visit.BuildBar == enter || c.Selected is not { } actor) return;
         c.Visit.BuildBar = enter;
         long pid = Pid(actor);
+        // Buff 3082 shows the build board. The shortcut style is a separate local actor property.
+        c.Post(World.SyncUpdate, World.ShortcutStyle(pid, enter ? 134 : 0));
         // The client binds build controls on the transition from view to build.
         c.Post(World.ScriptFrame, Pickle.Pack(World.InvokeClient, "HOME", enter ? "OnTriggerEnter" : "OnTriggerLeave"));
         c.Post(World.ScriptFrame, enter

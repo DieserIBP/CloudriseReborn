@@ -25,6 +25,8 @@ sealed class LuaTable
 /// <summary>A text in the client's own notation, such as L("…"). The client shows it in its language.</summary>
 sealed record LText(string Code);
 
+sealed record Float4(double X, double Y, double Z, double W);
+
 /// <summary>
 /// The client's "pickle" format. One byte with the value count (top bit set: three more bytes with
 /// the number of shared tables), then the tagged values. A leading 0xFF marks an LZ4-packed message.
@@ -67,6 +69,11 @@ static class Pickle
             case string str: WriteBytes(s, Utf8.GetBytes(str)); break;
             case byte[] raw: WriteBytes(s, raw); break;
             case LText l: s.WriteByte(13); WriteBytes(s, "LString"u8.ToArray()); WriteBytes(s, Utf8.GetBytes(l.Code)); break;
+            case Float4 vector:
+                s.WriteByte(13);
+                WriteBytes(s, "Float4"u8.ToArray());
+                Write(s, new LuaTable(vector.X, vector.Y, vector.Z, vector.W), depth + 1, most);
+                break;
             case LuaTable t:
                 b[0] = 11; BinaryPrimitives.WriteInt32LittleEndian(b[1..], t.Array.Count); s.Write(b[..5]);
                 foreach (var item in t.Array) Write(s, item, depth + 1, most);
@@ -146,13 +153,27 @@ static class Pickle
                     for (int i = 0; i < n; i++) t.Array.Add(Value(depth + 1));
                     while (Value(depth + 1) is { } key) t.Set(key, Value(depth + 1));
                     return t;
-                case 13: return Value(depth + 1) is "LString" && Value(depth + 1) is string code ? new LText(code) : throw new InvalidDataException("pickle: unknown object");
+                case 13:
+                    return Value(depth + 1) switch
+                    {
+                        "LString" when Value(depth + 1) is string code => new LText(code),
+                        "Float4" when Value(depth + 1) is LuaTable { Hash.Count: 0, Array: [var x, var y, var z, var w] }
+                            => new Float4(Component(x), Component(y), Component(z), Component(w)),
+                        _ => throw new InvalidDataException("pickle: unknown object")
+                    };
                 case 14: return Ref(Byte());
                 case 15: return Ref(BinaryPrimitives.ReadUInt16LittleEndian(Take(2)));
                 case 16: return Ref(BinaryPrimitives.ReadInt32LittleEndian(Take(4)));
                 default: throw new InvalidDataException($"pickle: unsupported tag {tag}");
             }
         }
+
+        static double Component(object? v) => v switch
+        {
+            long n => n,
+            double d when double.IsFinite(d) => d,
+            _ => throw new InvalidDataException("pickle: invalid Float4 component")
+        };
 
         object Str(int n)
         {
