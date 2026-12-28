@@ -8,6 +8,18 @@ launcher.cmd opens the PowerShell/XAML UI. start.cmd and start.ps1 build, locate
 
 Connection, Crypto, Oodle and Pickle handle transport. Game dispatches frames to Game.* partials. Game.Rules, Limits, account permissions and handler-specific checks protect state. Check ordinary users separately. Never infer identity from a proxy source address. Game.Commands maps to [commands](../COMMANDS.md). ShopAdmin and ShopArt serve server/shopadmin through a separate loopback listener. shop.cmd can run it independently.
 
+## Message routing and ownership
+
+Game.HandleNative serializes native frames through the connection gate, trying WorldFrame before FightFrame. Script traffic follows a different path in Game.cs. Trade handling and chat commands run before the ordinary gate because they can affect another player. Selected expensive requests from ordinary password users wait for the work budget. Dispatch stops at the first matching handler. GestureMessage precedes MountMessage because both accept 85.
+
+When a packet appears to have no effect, check the direction, frame type, handler order, in-world state and role before adding a handler. A recognized request may intentionally do nothing. Check Game.Windows.Buttons for 467, then the matching system page. Only unknown messages reach the generic unanswered-message log.
+
+## Startup diagnostics
+
+The server publishes a process-specific status record in the selected data directory. The starter uses this to detect a running instance. The address in ServerStatus is for the local starter and can read 127.0.0.1 even when Config.ListenOn uses all interfaces. Check the mode separately.
+
+Content.Prepare compares the export version and installed index length and UTC write time against the source marker. Without an installed client, Content.IsReady checks only the version prefix of that marker. A matching marker alone cannot prove every catalog is intact. Transfer the complete generated directory together and keep it outside version control.
+
 ## World and persistence
 
 ClientFolder → ClientTables and Lzma → Content and Ground → local data/content → Travel, Areas, Quests, Combat and feature catalogs. On export changes increment Content.Version. Check the source marker and actual binary separately. See [tools](../TOOLS.md).

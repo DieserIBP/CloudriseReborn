@@ -23,6 +23,6 @@
 | 706 | Server | Peer confirmed |
 | 505 | Client | Cancel |
 | 685 / 29 / 774 | Server | Cancelled, success or failure |
-| 584 | Server | Maximum distance |
+| 584 | Server | Client range setting, not emitted by this server |
 
 243 echoes the peer's money and slot map (uid, loc, slot, count). Compare the locked offer before committing. Only bind below 2 can trade. The client default request range without 584 is 5 m, separate from the server limit.

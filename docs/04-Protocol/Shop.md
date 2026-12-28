@@ -6,7 +6,7 @@
 |---|---|---|
 | 177 → 778 | Client | Catalog on entry |
 | 266, 268 → 368 | Client | Balance, periodic poll every 30 s |
-| 28, 31, 90, 317, 339 | Client | Coupons, banners and front page |
+| 28, 31, 90, 317, 339 | Client | Optional queries recognized without a reply. Active banners accompany catalog request 177 |
 | 34 → 306 | Client | Order including total and items |
 | 745 | Server | Purchase counter |
 | 102 | Server | Wardrobe by ID |

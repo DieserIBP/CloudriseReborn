@@ -31,13 +31,14 @@ An invitation looks like `cloudrise:<address>:<game port>:<login port>:<fingerpr
 The host manages accounts on the PC with the server:
 
 ```powershell
+.\server\bin\Release\net10.0\CloudriseReborn.exe --create-admin <name> --data data
 .\server\bin\Release\net10.0\CloudriseReborn.exe --list-accounts --data data
 .\server\bin\Release\net10.0\CloudriseReborn.exe --set-password <name> --data data
 .\server\bin\Release\net10.0\CloudriseReborn.exe --grant-admin <name> --data data
 .\server\bin\Release\net10.0\CloudriseReborn.exe --revoke-admin <name> --data data
 ```
 
-`--set-password` helps with forgotten passwords. The last administrator keeps their role. For connected players a new role takes effect the next time they sign in.
+`--create-admin` creates a new account and exits with code 3 if that name already exists. Use `--grant-admin` for an existing account and `--set-password` to reset a password. A new administrator must sign in again. Revocation blocks administrator chat commands starting with the next command. The last administrator cannot be demoted.
 
 Other switches: start only the server, use another port, name the game folder.
 
@@ -65,10 +66,21 @@ The running server decides how to log in. The starter reads its mode and ports. 
 
 Use `start.cmd -Accounts -Account <name>` to require a password on your own PC. The account name determines which characters you see. Characters from the default local start belong to `local`.
 
-Hosting for other computers requires `start.cmd -Lan` or `CloudriseReborn.exe --lan`. With `lan` set to `true` in the file, starting without that flag keeps passwords mandatory and connections local. Stop the running server before switching modes.
+Choose `start.cmd -Lan` for LAN hosting or `start.cmd -Internet` for Internet hosting. The executable accepts `--lan` or `--internet`, never both. With `lan` set to `true` in the file, starting without that flag keeps passwords mandatory and connections local. Stop the running server before switching modes.
 
 Save `server.example.json` as `data\server.json` and change it: names of server and realm, ports, LAN, rates for experience, money and
 drops. The file explains every entry. Then restart the server. Options such as `-Port` on the command line win.
+
+Use the exact camelCase keys from the example. Unknown settings are rejected. Put each `//` comment on its own line. After a Release build, run these checks from the project folder without starting a second server.
+
+```powershell
+.\server\bin\Release\net10.0\CloudriseReborn.exe --check-config --data data
+.\server\bin\Release\net10.0\CloudriseReborn.exe --start-info --data data
+```
+
+The first command validates server.json (exit 0 on success, 4 on configuration error). The second prints the planned mode and ports for the supplied flags. Use `--status` for the running process. A login port of 0 means game port plus 100. Both effective ports must be different and within 1024–65535.
+
+Under `housing`, `firstPrice` defaults to 200000 silver per account and `nextPrice` to 50000 after releasing a plot. Each accepts 0–1000000000. The game still displays its own prices and may require the default balance even when you lower the charge.
 
 The auction house is set under `auction` in `server.json`: on or off, deposit, tax, the most offers per character, how much a late bid extends an
 offer and how long what it sends waits in the mailbox. Deposit, tax and the most offers are the values the game shows to players, so other values
@@ -83,15 +95,15 @@ character. These are rules of this server. Prices, materials and limits come fro
 Guilds are set under `guild`: factors for the experience and the tokens they get, and the most experience of a day (the game itself shows 5000).
 
 Dungeons are set under `dungeons`: how long an empty one stays as it is, when somebody who left the group is brought out, how many there can be
-at the same time and whether the smallest group size of the game counts. Set `fullGroups` to `false` to enter every difficulty alone.
+at the same time and whether the smallest group size of the game counts. Setting `fullGroups` to `false` removes the minimum party size for direct entry. Level and difficulty checks remain. `mostCopies` includes active housing planets.
 `groups` (0 to 6) and `groupSize` (1 to 5) say how many ordinary enemies wait before each boss. `finderPlayers` is how many players the group finder
-puts together: 0 means the numbers of the game (10, or 20 for the large dungeons), a small server may want 2 to 5.
+puts together: 0 means the numbers of the game (10, or 20 for the large dungeons), a small server may want 2 to 5. A positive override can reduce the target but cannot exceed the queue's original size.
 
 Bosses are set under `bosses`: `health` is a factor for all of them, `world` turns the bosses of the open world on or off and `returnMinutes` is how long
 those stay away after a defeat.
 
 What enemies drop is set in `data\loot.json`, made at the first start: the chance and amount for enemies for which the game lists loot, the same
-for all other enemies (healing potions, none below level 5), and your own lists by enemy number. `drops` in `server.json` multiplies every
+for all other enemies (healing potions, none below level 5), and your own lists by enemy number. `rates.drops` in `server.json` multiplies every
 chance. In a group whose leader has set "need before greed" or "leader assigns", finds from the chosen quality on wait for that decision;
 `rollSeconds` (60) and `assignSeconds` (120) set how long. Restart the server after a change.
 

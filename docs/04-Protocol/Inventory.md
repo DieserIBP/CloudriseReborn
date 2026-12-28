@@ -17,3 +17,5 @@
 | 69 | Client | Identify gear (research) |
 
 Template = class shifted left 24 bits plus number. Classes 5–8 are weapon, armor, jewelry and bag extension. Records include ver, uid, tid, count, level, bind (2 bound), equip_prop. Locations 1–8 are equipment, bag, bank, bag/bank expansions, quest, currency and map items. 9–18 are equipment sets, 19 bonus, 20 map equipment, 24 virtual.
+
+Game.Items checks the source UID, location and slot for 502. It tries a recipe scroll first, then [home stock](../03-Systems/Housing.md), then ordinary bag use including mount unlocks. A refused mount unlock leaves the item intact. For 198 the second UID precedes destination location and slot. For 258 the destination follows the source slot directly.

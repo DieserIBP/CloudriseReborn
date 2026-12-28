@@ -10,6 +10,6 @@ tests: [S06]
 ---
 # Trading
 
-Two clients lock, unlock, relock and confirm. Request within 10 m, expire after 30 seconds, cancel beyond 20 m. Clear reservations on disconnect, distance and map changes. Confirm item and silver conservation on both sides.
+Each side may offer six item slots. Two clients lock, unlock, relock and confirm. Request within 10 m, expire after 30 seconds, cancel beyond 20 m. Clear reservations on disconnect, distance and map changes. Confirm item and silver conservation on both sides.
 
 [Client checks](../CLIENT-TESTS.md) · [Wire reference](../04-Protocol/Trading.md)

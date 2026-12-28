@@ -66,12 +66,13 @@ Never delete `players.db-wal` or `players.db-shm` while they are there. They bel
 
 ## Backups
 
-- `data/backup/<date>` has a copy from each start of the server, the newest ten stay. `data/backup/stuendlich` has one from the last hour with changes, made while the server runs.
+- `data/backup/<date>` holds startup backups when a database or legacy saves exist. The server keeps the ten newest dated folders. These cover saves only. Back up other data separately. `data/backup/stuendlich` has one from the last hour with changes, made while the server runs.
 - If `players.db` is damaged or missing, the server uses the newest good copy, keeps the damaged file as `players.db.defekt-…` and writes a warning to the log.
+  If the database is damaged and no readable backup exists, preparation stops and leaves the file intact.
   To really start from nothing, move the folder `data/backup` and the old files away as well.
 - To go back to a copy: stop the server, move `players.db`, `players.db-wal` and `players.db-shm` away, copy the file from the backup folder to `data`.
 - The files from before the database (`actors_….bin`, `accounts.json`) are read once and then left alone.
-- A newer server updates the database at its start. The copy from before is in `data/backup/vor-version-<number>`. An older server does not open a newer database.
+- Opening the database can trigger upgrades even from a console command before server startup. Each migration commits its changes and `PRAGMA user_version` in one transaction. The copy from before is in `data/backup/vor-version-<number>`. An older server does not open a newer database.
 
 ---
 
@@ -141,9 +142,10 @@ Es geht auch bei laufendem Server, mit zwei Regeln:
 
 ## Sicherungen
 
-- `data/backup/<Datum>` enthält eine Kopie von jedem Serverstart, die neuesten zehn bleiben. `data/backup/stuendlich` enthält eine aus der letzten Stunde mit Änderungen, im laufenden Betrieb gemacht.
+- `data/backup/<Datum>` enthält Startsicherungen, sofern eine Datenbank oder alte Spielstände vorhanden sind. Die zehn neuesten datierten Ordner bleiben erhalten. Weitere Daten außerhalb der Spielstände separat sichern. `data/backup/stuendlich` enthält eine aus der letzten Stunde mit Änderungen, im laufenden Betrieb gemacht.
 - Ist `players.db` beschädigt oder fehlt sie, nimmt der Server die neueste gute Kopie, hebt die beschädigte Datei als `players.db.defekt-…` auf und schreibt eine Warnung ins Protokoll.
+  Ist die Datenbank beschädigt und keine lesbare Sicherung vorhanden, bricht die Vorbereitung ab und lässt die Datei unangetastet.
   Wer wirklich bei null anfangen will, muss auch den Ordner `data/backup` und die alten Dateien wegräumen.
 - Zurück zu einer Kopie: Server beenden, `players.db`, `players.db-wal` und `players.db-shm` wegräumen, die Datei aus dem Sicherungsordner nach `data` kopieren.
 - Die Dateien aus der Zeit vor der Datenbank (`actors_….bin`, `accounts.json`) werden einmal gelesen und bleiben danach unverändert liegen.
-- Ein neuerer Server bringt die Datenbank beim Start auf seinen Stand. Die Kopie davor liegt in `data/backup/vor-version-<Nummer>`. Ein älterer Server öffnet eine neuere Datenbank nicht.
+- Schon ein Konsolenbefehl, der die Datenbank öffnet, kann vor dem Serverstart ein Upgrade auslösen. Jeder Schritt schreibt seine Änderungen und `PRAGMA user_version` gemeinsam in einer Transaktion. Die Kopie davor liegt in `data/backup/vor-version-<Nummer>`. Ein älterer Server öffnet eine neuere Datenbank nicht.

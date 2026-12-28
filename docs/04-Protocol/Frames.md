@@ -2,7 +2,7 @@
 
 [Protocol index](../PROTOCOL.md)
 
-The project login service uses TLS on game port + 100 and a pinned certificate. One JSON line carries op (register/login), account and password. Success returns ok, ticket, account and TLS mode. The game port requires TLS in Internet mode via tunnel.ps1. See [hosting](../HOSTING.md).
+In password modes the login service uses TLS and a pinned certificate. The default login port is the game port plus 100 unless loginPort overrides it. One JSON line carries op (register/login), account and password. Success returns ok, ticket, account and TLS mode. The game port requires TLS in Internet mode via tunnel.ps1. See [hosting](../HOSTING.md).
 
 Connection handles a 64-byte greeting, length-prefixed packets, ping replies and optional Oodle compression. Equal compressed and raw lengths indicate uncompressed data (Linux). Four-byte frame headers encode a 24-bit length and type. Type 0 carries Pickle, 0xFF routes to login and 2 synchronizes time.
 
@@ -14,6 +14,8 @@ Connection handles a 64-byte greeting, length-prefixed packets, ping replies and
 | Server | 7 | i64 ID, u8 kind 1 player or 2 NPC, 255, u32 template and properties |
 | Server | 8, 9, 10 | Complete ID, remove IDs, update ID and properties |
 | Server | 13–19 | Direction, destination, cast, jump, stop, turn, charge end |
+
+The table includes client formats beyond the implemented handlers. WorldFrame takes facing from client frame 8. Position comes from script message 97. HandleNative routes frames to WorldFrame and FightFrame. Current movement broadcasts use 14, 15 and 19.
 
 Movement timestamps must be multiples of 16 ms. After the actor ID use time, xyz and facing. Frame 14 adds destination, yaw, speed, flags and route (−1 none). Replay landing after 0.5 s because a jump can suppress frame 14. Stationary turns use equal endpoints. Switches 975–978 and 982 gate jump, dodge, double/triple jump and falling.
 
@@ -33,7 +35,7 @@ Each u16 combines ID with type shifted left 12 bits. Types 1 false, 2 true, 3–
 | 227 | Up to five area keys packed in 12-bit parts, zero for whole map |
 | 304, 300, 299 | Max health, health fraction, total shield |
 | 305, 301, 768, 785 | Maximum Qi, Qi, KP, maximum KP |
-| 466, 468 | Mount list, unlocked travel points |
+| 466, 468 | Favorite mount IDs, unlocked travel points |
 | 427, 428, 430 | Appearance lists and shortcut bars |
 | 490, 493 | Active and passive skill levels |
 | 7, 491, 492, 494, 496 | Mastery, glyph pages, points, choices and configuration names |

@@ -3,13 +3,19 @@ id: SYS-MOVEMENT
 type: system
 implementation: partial
 reviewed_at: 2026-12-28
-source_digest: b3bbfe57c55df1f6dd6bbccc39b50a8dbfab37a8427d4100d66de54a603a4c2e
+source_digest: 7ad28b1b436c0e5afc49232f4e2fdace83e47dff2e57abe523439bfa6945772e
 review_interval_days: 30
-sources: [server/World.cs, server/Game.World.cs, server/Game.Sight.cs, server/Fight.Sprint.cs, server/Game.Rules.cs, server/Travel.cs, server/Areas.cs]
+sources: [server/World.cs, server/Game.World.cs, server/Game.Sight.cs, server/Fight.Sprint.cs, server/Game.Rules.cs, server/Travel.cs, server/Areas.cs, server/Game.Fight.cs]
 tests: [K01, K08, W02]
 ---
 # Movement
 
 Use 100 as normal running speed. Up to 60 walks. Sight enters at 100 m and leaves beyond 120 m in 3D. NPCs remain map-wide. Map 5 blocks flight. Submaps use the smallest containing rectangle ignoring elevation. Compare stationary turns, late arrival, landing, target updates and healing on two clients. Test the wall cutscene after LiftTo for music and input. A 50-peer split and reunite is a short self-test only.
+
+## Sprint and glide
+
+Skill 1000001 starts sprint buff 1090002 for a living, unmounted player. During a sprint, requests 1000060 and 1000065 can start a glide if the player is still eligible and is not already descending. Viewers receive skill 1000065 in frame 15. The player receives buff 1090017 and a gravity update.
+
+The server restores gravity after three seconds or when `Fight.Sprint` processes another skill. Landing skill 1000061 during the glide also grants buff 1090040. Check the owner's fall speed and a second player's view separately.
 
 [Client checks](../CLIENT-TESTS.md) · [Protocol index](../PROTOCOL.md)

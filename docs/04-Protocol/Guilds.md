@@ -5,8 +5,8 @@
 | ID or exchange | Starts at | Meaning |
 |---|---|---|
 | 554 | Client | Create for 10000 silver |
-| 534 / 56 | Client | Invite |
-| 433 | Client | Answer |
+| 534 / 56 | Client | Invite by character ID or name |
+| 433 | Client | Inviter ID, 1 to accept or 0 to decline, prompt ID |
 | 37 / 450 | Client | Apply or decide |
 | 470 / 20 / 155 | Client | Leave, remove or transfer to rank 2 |
 | 539 / 55 | Client | Rank or note up to 20 characters |
@@ -20,6 +20,7 @@
 | 176 | Client | Withdraw with expected uid/count, destination -1 for any |
 | 148 | Client | Move, split, merge or swap with both expected states |
 | 33 / 12 | Client | Page rights bits 1 deposit, 2 withdraw or close |
+| 675 | Server | Open guild office with NPC UID after interaction 11 |
 | 683 | Server | Own guild |
 | 161 | Server | Members |
 | 193 | Server | Clear state |

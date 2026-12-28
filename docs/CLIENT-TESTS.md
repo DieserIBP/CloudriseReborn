@@ -6,13 +6,13 @@ Read [test strategy](06-Testing/Strategy.md) first. Each ID owns its latest scop
 |---|---|---|---|
 | H01 | partial | Buy and rename, check silver, second character and both portals. Walk and jump beyond 20 seconds. | 2026-12-27 purchase, name, shared house, travel confirmed. 2026-12-28 empty plot on planet 101 island 1 held with 242 after relog, jump and about 50 m. Return at new coordinates, ponds and other islands open. |
 | H02 | partial | Use !home resources, !home furniture, !home recipes and inspect board, storage, fields, bench and workshops. | Building windows and resource grant seen. Verify reachability. |
-| H03 | partial | Use normal build button, place Yellow Tree 4, rotate, move, stack, remove support, check refund, pond edges and invalid placements. | Grid and preview via !build. No request 15 from edge before ground fix. Retry on grass. |
-| H04 | open | Save, modify and restore blueprint. Apply template. Compare transforms, costs and inventory. |  |
-| H05 | open | Plant, water, !home grow, harvest, upgrade workshop, learn and craft. Compare supplies. | Earlier attempt locked before introduction. Retest after completion. |
+| H03 | partial | Use normal build button, place Yellow Tree 4, rotate, move, stack, remove support, check free stock and total ownership, pond edges and invalid placements. | Grid and preview via !build. No request 15 from edge before ground fix. Retry on grass. |
+| H04 | open | Save, modify and restore blueprint. Apply template. Compare transforms and stock. Test partial blueprint restoration versus whole-prefab rejection. Check the shared save/load cooldown on a non-admin account. |  |
+| H05 | open | Plant, water, !home grow, harvest, upgrade workshop, learn and craft. Compare supplies and actual stock. For watering wait five minutes from planting or the previous watering. | Earlier attempt locked before introduction. Retest after completion. |
 | H06 | open | Operate doors and lamps, sit and stand. !leave then !home, relog and restart. Compare layout, name, resources, upgrades and crops. |  |
-| H07 | open | Visit from B. Check live updates, deny editing, grant, revoke, block visitors and confirm account isolation. |  |
-| H08 | open | Disposable house last. Move, release, rebuy for 50000 versus 200000 initially. Check furniture and ownership. |  |
-| H09 | partial | Complete 4875–4877. Ctrl+J should list three tasks. Plant twice, harvest twice, craft three, claim once each. Check relog and 06:00 reset. | Introduction through Lou confirmed 2026-12-27. Daily UI open. |
+| H07 | open | Visit from a separate non-admin account B. Local administrators can bypass rule checks. Check live updates, deny editing, grant, revoke, block visitors and confirm account isolation. |  |
+| H08 | open | Disposable house last. Move, release, compare both charges with the configured prices. Check furniture and ownership. |  |
+| H09 | partial | Complete 4875–4877. Ctrl+J should list three tasks. For export 67 plant twice, harvest twice, produce three units, check a full bag and claim once each. Check relog and 06:00 reset. | Introduction through Lou confirmed 2026-12-27. Daily UI open. |
 | K01 | partial | Map 2 sprint, jump, Shift, glide, land and jump again. Map 5 wall cutscene, sound and controls. | Glide confirmed 2026-12-27. Double jump and dodge seen. Music after revised teleport open. |
 | K02 | partial | Map 2 fish 2528, !fly on, Space, double forward or Shift. Check 1000115, stamina, braking, cooldown and B joining late. | Ground riding and flight in housing and map 2 seen. Boost absent in prior run. Retest. |
 | K03 | partial | Map 2 or 5 !enemy. Evade an area before impact. Check chase, reset, health, skill variety, telegraphs and damage. | Basic combat with 615 on map 5 seen. New enemy patterns open. |
@@ -47,7 +47,7 @@ Read [test strategy](06-Testing/Strategy.md) first. Each ID owns its latest scop
 | W04 | partial | Enable disposable banners in Settings. Upload, restart, click preview, disable, change price and restore settings. | Live price change confirmed. Raw PNG failed. Recheck Base64. |
 | W05 | partial | Launcher This PC and Manage shop. Restart and compare character, money, position, gear, bars, shop and house. | Launcher, saved position, level and silver observed. Combined restart pending. |
 | W06 | partial | Check !help, !who, !where, !tp, !summon, !announce and !kick. Ban only a disposable password account. | Some commands observed without individual coverage. |
-| N01 | partial | Local -Konten -Account TestAdmin. Register ordinary user. Verify movement, NPCs, trading, bank, combat and denied commands. Inspect Rule lines. | Valid ticket and invalid login tested. Ordinary player coverage open. |
+| N01 | partial | Local -Accounts -Account TestAdmin. Register ordinary user. Verify movement, NPCs, trading, bank, combat and denied commands. Inspect Rule lines. | Valid ticket and invalid login tested. Ordinary player coverage open. |
 | N02 | open | Authorized LAN session on two PCs with passwords. Check names, movement, chat and return to local default. |  |
 | N03 | open | Authorized separate networks only. Check TLS tunnel, fingerprint, relog, Linux long packets and real multiplayer. | Loopback bot to WSL tested separately. |
 | N04 | open | Fresh clone on another PC. Build, run self-tests, locate installed client and log in. |  |

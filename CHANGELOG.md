@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## Unveröffentlicht
 
+- Improved: **Housing and party guides.** Learn how blueprints handle missing furniture, how to check daily rewards and how parties share loot.
+  Checked commands, configuration, packet references and client test criteria against the server implementation.
+
 - Improved: **Project guides.** The new English dashboard shows which features have been tested in the game and what still needs checking.
   Open docs as an Obsidian vault or browse the linked pages on GitHub.
 

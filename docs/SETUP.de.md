@@ -31,13 +31,14 @@ Das ist allein spielen, LAN eröffnen, Internet eröffnen und beitreten. Ab dem 
 Konten verwaltet der Betreiber auf dem PC mit dem Server:
 
 ```powershell
+.\server\bin\Release\net10.0\CloudriseReborn.exe --create-admin <Name> --data data
 .\server\bin\Release\net10.0\CloudriseReborn.exe --list-accounts --data data
 .\server\bin\Release\net10.0\CloudriseReborn.exe --set-password <Name> --data data
 .\server\bin\Release\net10.0\CloudriseReborn.exe --grant-admin <Name> --data data
 .\server\bin\Release\net10.0\CloudriseReborn.exe --revoke-admin <Name> --data data
 ```
 
-`--set-password` hilft bei vergessenen Passwörtern. Das letzte Verwalterkonto behält seine Rolle. Bei laufenden Spielverbindungen gilt eine neue Rolle nach der nächsten Anmeldung.
+`--create-admin` legt ein neues Verwalterkonto an und endet bei einem vergebenen Namen mit Code 3. Für vorhandene Konten verwende `--grant-admin`, für ein neues Passwort `--set-password`. Neue Verwalter melden sich erneut an. Ein Entzug greift ab dem nächsten Verwalterbefehl im Chat. Das letzte Verwalterkonto behält seine Rolle.
 
 Weitere Schalter: nur den Server starten, einen anderen Port nehmen, den Spielordner angeben.
 
@@ -65,10 +66,21 @@ Der laufende Server entscheidet über die Anmeldung. `start.cmd` fragt seinen Mo
 
 Mit `start.cmd -Konten -Account <Name>` verlangst du auch auf dem eigenen PC ein Passwort. Der Kontoname bestimmt, welche Charaktere du siehst. Deine bisherigen Figuren aus dem Standardstart gehören zu `local`.
 
-Nur `start.cmd -Lan` oder direkt `CloudriseReborn.exe --lan` startet den Server für andere Rechner. Wenn `lan` in der Datei auf `true` steht, bleiben bei einem Start ohne diesen Schalter die Passwörter Pflicht und die Verbindung lokal. Vor einem Wechsel der Betriebsart den laufenden Server beenden.
+Verwende `start.cmd -Lan` für das Heimnetz oder `start.cmd -Internet` für das Internet. Die EXE akzeptiert `--lan` oder `--internet`, jeweils einzeln. Wenn `lan` in der Datei auf `true` steht, bleiben bei einem Start ohne diesen Schalter die Passwörter Pflicht und die Verbindung lokal. Vor einem Wechsel der Betriebsart den laufenden Server beenden.
 
 `server.example.json` als `data\server.json` speichern und ändern: Name von Server und Realm, Ports, LAN, Raten für Erfahrung, Geld und
 Beute. Die Datei erklärt jeden Eintrag. Danach den Server neu starten. Angaben beim Start wie `-Port` gehen vor.
+
+Übernimm die Schreibweise der Schlüssel aus der Vorlage. Unbekannte Einträge werden abgelehnt. Schreibe jeden Kommentar mit `//` in eine eigene Zeile. Nach einem Release-Build kannst du im Projektordner die Einstellungen prüfen, ohne einen zweiten Server zu starten.
+
+```powershell
+.\server\bin\Release\net10.0\CloudriseReborn.exe --check-config --data data
+.\server\bin\Release\net10.0\CloudriseReborn.exe --start-info --data data
+```
+
+Der erste Befehl prüft server.json (Code 0 bei Erfolg, 4 bei Konfigurationsfehler). Der zweite zeigt die für die angegebenen Startschalter geplante Betriebsart und Ports. Den laufenden Prozess zeigt `--status`. Bei Anmeldeport 0 gilt Spielport plus 100. Beide effektiven Ports müssen verschieden sein und zwischen 1024 und 65535 liegen.
+
+Unter `housing` kostet das erste Grundstück je Konto standardmäßig 200000 Silber (`firstPrice`), nach Rückgabe kostet ein neues 50000 (`nextPrice`). Beide Werte dürfen zwischen 0 und 1000000000 liegen. Das Spiel zeigt weiterhin seine eigenen Preise an und kann auch bei gesenktem Preis das ursprüngliche Guthaben verlangen.
 
 Das Auktionshaus steht in `server.json` unter `auction`: an oder aus, Pfand, Steuer, höchste Zahl an Angeboten je Figur, wie weit ein spätes Gebot
 ein Angebot verlängert und wie lange seine Post im Briefkasten wartet. Pfand, Steuer und die Zahl der Angebote zeigt das Spiel den Spielern mit
@@ -84,15 +96,15 @@ gebunden sind. Das sind Regeln dieses Servers. Preise, Material und Grenzen komm
 Gilden stehen unter `guild`: Faktoren für ihre Erfahrung und ihre Gildenmarken und die höchste Erfahrung je Tag (das Spiel selbst zeigt 5000).
 
 Dungeons stehen unter `dungeons`: wie lange ein leerer bleibt, wie er ist, wann jemand hinausgebracht wird, der die Gruppe verlassen hat, wie viele
-es gleichzeitig geben darf und ob die kleinste Gruppengröße des Spiels gilt. Mit `fullGroups` auf `false` kommt man in jede Schwierigkeit allein.
+es gleichzeitig geben darf und ob die kleinste Gruppengröße des Spiels gilt. Mit `fullGroups` auf `false` entfällt die Mindestgruppengröße beim direkten Eintritt. Stufe und Schwierigkeit werden weiterhin geprüft. `mostCopies` zählt auch aktive Housing-Planeten.
 `groups` (0 bis 6) und `groupSize` (1 bis 5) bestimmen, wie viele gewöhnliche Gegner vor jedem Boss warten. `finderPlayers` ist die Zahl der Spieler, die
-die Gruppensuche zusammenbringt: 0 heißt wie im Spiel (10, große Dungeons 20), für einen kleinen Server passen 2 bis 5.
+die Gruppensuche zusammenbringt: 0 heißt wie im Spiel (10, große Dungeons 20), für einen kleinen Server passen 2 bis 5. Ein positiver Wert kann die Zielgröße der Warteschlange nur verkleinern.
 
 Bosse stehen unter `bosses`: `health` ist ein Faktor für die Lebenspunkte aller Bosse, `world` schaltet die Bosse der offenen Welt an oder aus und
 `returnMinutes` sagt, wie lange diese nach einer Niederlage wegbleiben.
 
 Was Gegner fallen lassen, steht in `data\loot.json`, die beim ersten Start entsteht: Chance und Menge für Gegner, für die das Spiel Beute
-nennt, dasselbe für alle anderen (Heiltränke, unter Stufe 5 keine) und eigene Listen je Gegnernummer. `drops` in `server.json` vervielfacht jede
+nennt, dasselbe für alle anderen (Heiltränke, unter Stufe 5 keine) und eigene Listen je Gegnernummer. `rates.drops` in `server.json` vervielfacht jede
 Chance. Hat der Gruppenleiter „Bedarf vor Gier“ oder „Leiter verteilt“ eingestellt, warten Funde ab der gewählten Güte auf diese Entscheidung.
 Wie lange, stellen `rollSeconds` (60) und `assignSeconds` (120) ein. Nach einer Änderung den Server neu starten.
 

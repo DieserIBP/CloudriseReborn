@@ -3,17 +3,31 @@ id: SYS-HOUSING
 type: system
 implementation: partial
 reviewed_at: 2026-12-28
-source_digest: 145c43630dd3dc2042a3cf39f2d48ff9b6b67ead1da902af511f906c17d87375
+source_digest: a7fe4f792189bf19f90d72072eeaded824b142ffdc0532a247080e1540d92c79
 review_interval_days: 30
-sources: [server/HomeRules.cs, server/Homes.cs, server/Game.Homes.cs, server/Game.Furniture.cs, server/Game.HomeWork.cs, server/World.cs, server/SelfTest.Housing.cs]
+sources: [server/HomeRules.cs, server/Homes.cs, server/Game.Homes.cs, server/Game.Furniture.cs, server/Game.HomeWork.cs, server/World.cs, server/SelfTest.Housing.cs, server/Game.Items.cs, server/Game.Windows.cs, server/Config.cs]
 tests: [H01, H02, H03, H04, H05, H06, H07, H08, H09]
 ---
 # Housing
 
-One residence per account. Map 4001 has twenty islands per planet, each planet in its own instance. Lou (11402) offers purchase or travel depending on ownership. First purchase costs 200000 silver, subsequent purchase 50000. Check the Cloudrise entrance at (-32294,6900,39680) and the island 1 return at (-9263,33594,96070). Other return portals use relative offsets. Distinguish entrance, residence travel and return. The ground fix belongs to World, while fall recovery belongs to Game.Homes.
+One residence per account. Map 4001 has twenty islands per planet, each planet in its own instance. Lou (11402) offers purchase or travel depending on ownership. The default account prices are 200000 silver for a first purchase and 50000 after release. See [settings](../SETUP.md) for overrides. Relocation uses a separate operation near Lou. Check the Cloudrise entrance at (-32294,6900,39680) and the island 1 return at (-9263,33594,96070). Other return portals use relative offsets. Distinguish entrance, residence travel and return. The ground fix belongs to World, while fall recovery belongs to Game.Homes.
 
-Use !home, !home resources, !home furniture, !home recipes and board 11384 on disposable accounts. !build opens the grid, Residence Items is a catalog. Check version, plot, ownership, permissions, bounds and support relationships on every edit. Removing a support removes its children. The server allows five blueprints and up to 50 co-builders. Visitors can operate lamps and doors. Furniture, supplies and recipes survive release. Itemized templates, essences 1–5, board messages, house currency and resident characters remain gaps.
+Use !home, !home resources, !home furniture, !home recipes and board 11384 on disposable accounts. !build opens the grid, Residence Items is a catalog. The server advertises build version 1. Placement uses the current island, account ownership or a character-specific building grant, available stock, coordinate and size limits, parent links and the land's piece and render budgets. The handler skips the incoming version field. A successful edit does not establish that the client and server compared revisions. Removing a support removes its children. The server allows five blueprints and up to 50 co-builders. Visitors can operate lamps and doors. Furniture, supplies and recipes survive release. Template-to-item exchange, the extra effects of essences 1–5, board messages, house currency and resident characters remain gaps.
 
 Introduction 4875–4877 and repeatable tasks are distinct. Visit 2005 and 13264 in Cloudrise, use the portal and submit to Lou. After completion, daily IDs 1, 10 and 13 track planting, harvesting and crafting per character with a 06:00 server reset. Read targets from HomeRules. Action and progress persist together. Validate reward claims once per slot.
 
 [Client checks](../CLIENT-TESTS.md) · [Wire reference](../04-Protocol/Housing.md)
+
+## Stock, templates and blueprints
+
+Using a recognized bag item can add furniture, an essence or a recipe lesson to an active home. Game.HomeWork.UseForHome consumes one item and updates the home in the same storage operation. An owned object stays in stock while placed. Count real placements when calculating the free quantity. Removing a piece frees capacity without adding a second copy.
+
+- A prefab is a group of pieces. Parents must precede children. Placement checks the entire group before applying it. Root bases 1–4 are free models. Insufficient stock for another real piece rejects the group.
+- A blueprint replaces the layout. Saves and loads share a 60-second cooldown per home for ordinary accounts. Restoration walks parents before children, can use permitted models when stock is short and skips unsupported or over-budget pieces and children of omitted parents. If water stock is short the pond is cleared. Editing one cell requires object 100 and allows at most 500 wet cells.
+- House upgrades use facility levels, placement points, learned recipes and resources. Land and facility upgrades have their own requirements. Verify all three independently.
+
+## Crops and rewards
+
+Plots 1–2 are fields and 3–4 are veins. The base growth time is 23 hours, modified by workshop level and essence. Harvesting early removes the crop and prorates the yield. Each of up to five waterings adds 2% to the yield, with at least five minutes since planting or the last watering. Export 67 gives essence 6 a 20% time reduction and essence 7 a 10% yield bonus.
+
+A helper with an active home can earn resources from up to ten waterings per account per UTC day. This counter lives in memory and restarts with the process. Residence tasks instead persist by character. The 06:00 boundary uses server local time. Counts are capped at target. Task 13 counts output units. A full bag prevents a claim without consuming it. See [storage](../DATABASE.md) and [test cases](../CLIENT-TESTS.md).

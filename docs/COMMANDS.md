@@ -1,10 +1,9 @@
 # Admin commands
 
 Type them into the game's chat line. They start with `!`. The server checks administrator rights except for the player commands below.
-Answers are shown to the administrator only, as chat lines starting with `Server:`.
+Private command feedback goes to the caller. Some commands only change game state. `!announce` broadcasts to world chat.
 
-Checked with the automated self-test. Apart from `!map`, `!start`, `!npc`, `!level`, `!item`, `!enemy` and `!buff`, the commands
-have not been tried in the real game client yet.
+For real-client observations see [the test matrix](CLIENT-TESTS.md), especially W06 and H01–H03. For example, `!build` opened a preview. Successful placement is a separate check.
 
 ## Becoming an administrator
 
@@ -21,7 +20,7 @@ Players who register themselves are never administrators.
 
 `!guild disband NAME` ends your own guild for good. Only its leader can do that, and the name has to be typed in full. The client has no button for it.
 
-`!leave` brings you out of a dungeon, in front of its entrance, or away from the planet with the homes.
+`!leave` exits a dungeon or housing planet. It prefers the saved outside position. With no saved position it tries the dungeon travel point, then the class start. Housing falls back directly to the class start.
 
 `!build` asks the client to enter build mode on an island where you have building rights. Stand on the plot and save any open prefab first. The on-screen build button also handles the prefab save prompt.
 
@@ -44,7 +43,7 @@ Parts in parentheses are optional.
 | `!coins AMOUNT (player)` | Give shop coins, a negative amount takes them away. The coins belong to the account, so all its characters share them |
 | `!heal (player)` | Full health, qi and class points |
 | `!kit (player)` | Silver, material and an enchantment for the weapon that is worn. If it cannot be strengthened, a better one for the class comes along: put it on. Best tried at level 73 |
-| `!wear PERCENT (player)` | Wears out the equipment that is worn, to try repairs at a merchant |
+| `!wear PERCENT (player)` | Adds 1–100 percent wear to equipped gear for repair tests |
 | `!fly (on or off) (player)` | Allow flying without the quest for it, for good. `off` takes that back, whoever has done the quest still flies |
 | `!tp player` or `!tp city` | Travel to an online player or a map by name. An online player with the same name takes priority. |
 | `!summon player` | Bring a player to you |
@@ -55,15 +54,19 @@ Parts in parentheses are optional.
 | `!boss (NUMBER)` | Without anything the list of bosses in the open world, with a number to one of them |
 | `!dungeon (ID) (difficulty)` | Without anything the list of dungeons, with an ID to its entrance, with a difficulty straight into it |
 | `!home` | Travel to your own home, without one to the planet where plots are sold |
-| `!home resources (N)`, `furniture`, `recipes`, `level N`, `facilities N`, `grow` | For testing the own home: fill the resources, get a choice of furniture and water, know all recipes, set the level of the home (1 to 10) or of all workshops and fields (1 to 5), let everything planted ripen |
+| `!home resources (N)` | Replaces all 12 resource balances with their limits or the requested amount clamped to 0–100000. Use only on test homes |
+| `!home furniture (ID)` | Tops up a sample selection and pond water. An optional object ID includes that object in the selection |
+| `!home recipes` | Learn all housing recipes |
+| `!home level N`, `!home facilities N` | Set home level (1–10 in export 67) or all seven facility levels (1–5) |
+| `!home grow` | Backdate all plantings by 23 hours and reset their last watering timestamps |
 | `!announce text` | Message to everybody, in the world chat |
 | `!kick player` | Disconnect a player |
 | `!ban player-or-account` | Lock the account and disconnect it. A player who is offline has to be named by the account. Needs accounts with passwords |
 | `!unban account` | Unlock the account |
-| `!enemy ID` | Put an enemy at your position, for testing (default 615) |
+| `!enemy (ID)` | Put an enemy at your position, for testing (default 615) |
 | `!buff ID` | Give yourself a buff, for testing |
 | `!learn ID-or-all (player)` | Learn a recipe without teacher and price, for testing |
-| `!material ID COUNT (player)` | Put materials into the pocket, up to what it holds; a negative count takes them out |
+| `!material ID COUNT (player)` | Put materials into the pocket, limited by capacity and a change of at most 1000 per command. Use a negative count to remove materials |
 | `!life LEVEL (player)` | Set the profession level (1 to 12), for testing |
 
 The German forms `!karte`, `!stufe`, `!gegner` and `!hilfe` work too, `!goto` is the same as `!tp`.

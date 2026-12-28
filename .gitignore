@@ -15,5 +15,6 @@ publish/
 # Arbeitskopien für parallele Aufgaben
 .worktrees/
 # Local vault preferences, plugins and deleted notes
+/.obsidian/
 docs/.obsidian/
 docs/.trash/
