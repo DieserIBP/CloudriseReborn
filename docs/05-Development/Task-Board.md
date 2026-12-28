@@ -6,9 +6,9 @@
 | Priority | Task | Status | Cases |
 |---|---|---|---|
 | 1 | [CMB-001 · Run boss skills with their own programs](Tasks/CMB-001.md) | backlog | D08 |
-| 1 | [HOU-002 · Place furniture on the building plot](Tasks/HOU-002.md) | ready | H03, H06 |
-| 1 | [HOU-003 · Restore a blueprint](Tasks/HOU-003.md) | backlog | H04 |
-| 1 | [HOU-004 · Verify workshops and daily rewards](Tasks/HOU-004.md) | backlog | H05, H09 |
+| 1 | [HOU-002 · Place furniture on the building plot](Tasks/HOU-002.md) | done | H03, H06 |
+| 1 | [HOU-003 · Restore a blueprint](Tasks/HOU-003.md) | done | H04 |
+| 1 | [HOU-004 · Verify workshops and daily rewards](Tasks/HOU-004.md) | done | H05, H09 |
 | 2 | [AST-001 · Switch between saved star maps](Tasks/AST-001.md) | backlog | K14 |
 | 2 | [EQP-001 · Review gem and socket recovery](Tasks/EQP-001.md) | backlog | B04, B05 |
 | 2 | [MOV-001 · Investigate missing boost](Tasks/MOV-001.md) | review | K02 |

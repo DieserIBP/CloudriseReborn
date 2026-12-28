@@ -4,6 +4,8 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-28
 
+- Fixed: **Island portals.** The island travel portal now stands beside the Cloudrise portal and both face the same way.
+
 - Fixed: **Furniture crafting progress.** The workshop now receives the completion signal for each piece.
 
 - Improved: **Dated changelog.** Changes are grouped by day.

@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 72; // raise it when the exported files change, then they are created again
+    public const int Version = 74; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
@@ -193,9 +193,10 @@ static partial class Content
             fields["tid"] = JsonSerializer.SerializeToElement(tid);
             if (map == HomeRules.Map && tid == HomeRules.WorldPortal)
                 fields["prop_base_name"] = JsonSerializer.SerializeToElement("L(\"Cloudrise\")");
-            if (island == 1 && tid == HomeRules.WorldPortal) face += 90;
-            // Both ends of the route use measured heights. The central gate still uses the waypoint mesh.
-            float height = tid == HomeRules.WorldPortal && (island > 0 || map == HomeRules.CloudrisePortal.Map) ? (float)z :
+            // Keep the measured portal heights. Central gates still use the waypoint mesh.
+            bool measured = island > 0 && tid is HomeRules.Portal or HomeRules.WorldPortal
+                || map == HomeRules.CloudrisePortal.Map && tid == HomeRules.WorldPortal;
+            float height = measured ? (float)z :
                 from.GroundOf(map)?.At((float)x, (float)y) is { } g && Math.Abs(g[2] - z) < 200 ? g[2] : (float)z;
             stands.Add(new(map, island, tid, [(float)x, (float)y, height, (float)((face % 360 + 360) % 360)], fields));
         }

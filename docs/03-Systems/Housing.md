@@ -3,14 +3,14 @@ id: SYS-HOUSING
 type: system
 implementation: partial
 reviewed_at: 2026-12-28
-source_digest: e918e73ea020584a6ac56cf94f0f8211b69e24cdd6ed7b5b9853eac1264efc5f
+source_digest: ab54cad95e4eabff004a08639eddfc992a86a1677c487b412e6a3127bc2b6f93
 review_interval_days: 30
 sources: [server/HomeRules.cs, server/Homes.cs, server/Game.Homes.cs, server/Game.Furniture.cs, server/Game.HomeWork.cs, server/Game.Crafting.cs, server/World.cs, server/SelfTest.Housing.cs, server/Game.Items.cs, server/Game.Windows.cs, server/Config.cs]
 tests: [H01, H02, H03, H04, H05, H06, H07, H08, H09]
 ---
 # Housing
 
-One residence per account. Map 4001 has twenty islands per planet, each planet in its own instance. Lou (11402) offers purchase or travel depending on ownership. The default account prices are 200000 silver for a first purchase and 50000 after release. See [settings](../SETUP.md) for overrides. Relocation uses a separate operation near Lou. Check the Cloudrise entrance at (-32294,6900,39680) and the island 1 return at (-9263,33594,96070) facing 331 degrees. Other return portals use relative offsets. Distinguish entrance, residence travel and return. The ground fix belongs to World, while fall recovery belongs to Game.Homes.
+One residence per account. Map 4001 has twenty islands per planet, each planet in its own instance. Lou (11402) offers purchase or travel depending on ownership. The default account prices are 200000 silver for a first purchase and 50000 after release. See [settings](../SETUP.md) for overrides. Relocation uses a separate operation near Lou. Check the Cloudrise entrance at (-32294,6900,39680) and the island 1 return at (-9263,33594,96070) facing 331 degrees. Each island has one direct return portal, turned 90 degrees from the arrival direction. Island 14 keeps the gate at (46306,-29720,99070) facing 51 degrees. The island travel menu gate on island 1 is at (-8708,33940,96055), also facing 331 degrees. All islands use the same local offsets and quarter turn for both gates. The central gates remain. Distinguish entrance, residence travel and return. The ground fix belongs to World, while fall recovery belongs to Game.Homes.
 
 Use !home, !home resources, !home furniture, !home recipes and board 11384 on disposable accounts. The server requests the build toolbar in view mode only for the owning account inside the rotated 32 × 32 plot, using the same footprint and lower cutoff as fall recovery. !build enters grid mode from there. Residence Items is a catalog. The owner confirmed build toolbar transitions and rotation. Verify the separate shortcut style and typed placement in game. The server advertises build version 1. Placement uses the current plot, account ownership, available stock, coordinate and size limits, parent links and the land's piece and render budgets. The handler skips the incoming version field. A successful edit does not establish that the client and server compared revisions. Removing a support removes its children. The server allows five blueprints and up to 50 listed guests with private access only. Visitors can operate lamps and doors. Furniture, supplies and recipes survive release. Template-to-item exchange, the extra effects of essences 1–5, board messages, house currency and resident characters remain gaps.
 
