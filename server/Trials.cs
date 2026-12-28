@@ -7,7 +7,7 @@ namespace CloudriseReborn;
 static class Trials
 {
     public sealed record Trial(string Title, string[] Commands, string[] Words, string Question, bool Together);
-    public sealed record Result(string Answer, string Note);
+    public sealed record Result(string Answer, string Note, DateTime At);
 
     const string OwnList = "tests.txt", Usual = "GUIDED-TEST.txt", ResultFile = "test-results.txt";
     static readonly Lock Gate = new();
@@ -40,12 +40,19 @@ static class Trials
     /// <summary>The words of the test itself, which must not start another one.</summary>
     public static bool IsOwn(string line) => line.TrimStart('!').Split(' ')[0].ToLowerInvariant() is "test" or "yes" or "ja" or "no" or "nein" or "skip" or "weiter";
 
+    static string? List() => _dir == "" ? null : new[] { Path.Combine(_dir, OwnList), Path.Combine(Path.GetDirectoryName(_dir) ?? "", "docs", Usual) }.FirstOrDefault(File.Exists);
+
     public static Trial[] All()
     {
-        if (_dir == "") return [];
-        string own = Path.Combine(_dir, OwnList), usual = Path.Combine(Path.GetDirectoryName(_dir) ?? "", "docs", Usual);
-        try { return File.Exists(own) ? Read(File.ReadAllText(own)) : File.Exists(usual) ? Read(File.ReadAllText(usual)) : []; }
+        try { return List() is { } list ? Read(File.ReadAllText(list)) : []; }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return []; }
+    }
+
+    /// <summary>What still has to be tried: nobody has answered it, or it did not work and the list has been changed since, as every new version does.</summary>
+    public static Func<Trial, bool> IsOpen(Dictionary<string, Result> results)
+    {
+        var changed = List() is { } list ? File.GetLastWriteTime(list) : DateTime.MinValue;
+        return t => !results.TryGetValue(t.Title, out var r) || r.Answer != "yes" && r.At.AddSeconds(1) < changed;
     }
 
     /// <summary>The last answer to each test.</summary>
@@ -57,7 +64,8 @@ static class Trials
             {
                 if (_dir != "" && File.Exists(Path.Combine(_dir, ResultFile)))
                     foreach (var line in File.ReadLines(Path.Combine(_dir, ResultFile)))
-                        if (line.Split(" | ") is [_, var answer, var title, .. var rest]) r[title] = new(answer, string.Join(" | ", rest));
+                        if (line.Split(" | ") is [var at, var answer, var title, .. var rest])
+                            r[title] = new(answer, string.Join(" | ", rest), DateTime.TryParse(at, System.Globalization.CultureInfo.InvariantCulture, out var time) ? time : DateTime.MinValue);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         return r;

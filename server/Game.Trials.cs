@@ -13,8 +13,9 @@ sealed partial class Game
         if (all.Length == 0) { await Say("There is no list of tests, it should be in docs/GUIDED-TEST.txt"); return true; }
         var results = Trials.Results();
         bool pair = SignedIn().Count(o => o.InWorld) > 1;
-        // First what nobody has answered, those for two only while there are two.
-        Trials.Trial? Next() => all.FirstOrDefault(t => !results.ContainsKey(t.Title) && (pair || !t.Together));
+        var open = Trials.IsOpen(results);
+        // Those for two only while there are two.
+        Trials.Trial? Next() => all.FirstOrDefault(t => open(t) && (pair || !t.Together));
         int NumberOf(Trials.Trial t) => Array.IndexOf(all, t) + 1;
 
         string word = w[0].ToLowerInvariant();
@@ -23,10 +24,10 @@ sealed partial class Game
             if (all.FirstOrDefault(t => t.Title == c.Trial) is not { } done) { await Say("No test is running. !test begins one"); return true; }
             string answer = word switch { "yes" or "ja" => "yes", "no" or "nein" => "no", _ => "skipped" }, note = string.Join(' ', w.Skip(1));
             Trials.Note(done.Title, answer, note);
-            results[done.Title] = new(answer, note);
+            results[done.Title] = new(answer, note, DateTime.Now);
             c.Trial = "";
             c.Log($"Test \"{done.Title}\": {answer} {note}");
-            await Say(Next() is { } then ? $"Noted. !test goes on with number {NumberOf(then)}: {then.Title}" : $"Noted. {(all.All(t => results.ContainsKey(t.Title)) ? "That was the last one" : "The others need a second player")}. The answers are in data/test-results.txt");
+            await Say(Next() is { } then ? $"Noted. !test goes on with number {NumberOf(then)}: {then.Title}" : $"Noted. {(!all.Any(open) ? "That was the last one" : "The others need a second player")}. The answers are in data/test-results.txt");
             return true;
         }
 

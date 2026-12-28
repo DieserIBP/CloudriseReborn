@@ -31,11 +31,14 @@ static partial class SelfTest
         var first = await Shown("!test");
         Expect(first.Contains("Test 1 of 3: Eins / zwei") && first.Contains("Tu etwas.") && first[^1].StartsWith("Geht es?", StringComparison.Ordinal) && first.Any(l => l.StartsWith("No item", StringComparison.Ordinal)), "Geführter Test: er bereitet vor, sagt, was zu tun ist, und fragt: " + string.Join(" / ", first));
         Expect((await Shown("!test")).Contains("Test 1 of 3: Eins / zwei"), "Geführter Test: noch einmal zeigen");
-        Expect((await Do("!no  bleibt   hängen")).Any(l => l.Contains("number 2: Zu zweit", StringComparison.Ordinal)) && Trials.Results()["Eins / zwei"] == new Trials.Result("no", "bleibt hängen"), "Geführter Test: die Antwort steht in der Datei, danach kommt der nächste");
+        Expect((await Do("!no  bleibt   hängen")).Any(l => l.Contains("number 2: Zu zweit", StringComparison.Ordinal)) && Trials.Results()["Eins / zwei"] is { Answer: "no", Note: "bleibt hängen" }, "Geführter Test: die Antwort steht in der Datei, danach kommt der nächste");
         Expect((await Shown("!test")).Contains("Test 2 of 3: Zu zweit") && (await Do("!skip")).Any(l => l.Contains("number 3: Drei", StringComparison.Ordinal)), "Geführter Test: überspringen");
         await Shown("!test");
         Expect((await Do("!ja")).Any(l => l.Contains("the last one", StringComparison.Ordinal)) && (await Do("!test")).Any(l => l.StartsWith("Nothing is open", StringComparison.Ordinal)), "Geführter Test: alle beantwortet");
         Expect(await Do("!test list") is [var one, var two, var three] && one == "1 Eins / zwei: no bleibt hängen" && two.StartsWith("2 Zu zweit (two players): skipped", StringComparison.Ordinal) && three.StartsWith("3 Drei: yes", StringComparison.Ordinal), "Geführter Test: die Liste mit den Antworten");
+        File.SetLastWriteTime(Path.Combine(dir, "tests.txt"), DateTime.Now.AddMinutes(1));
+        Expect((await Shown("!test")).Contains("Test 1 of 3: Eins / zwei") && (await Do("!no immer noch")).Any(l => l.Contains("number 1: Eins", StringComparison.Ordinal)), "Geführter Test: eine neue Liste fragt noch einmal nach allem, was nicht ging");
+        File.SetLastWriteTime(Path.Combine(dir, "tests.txt"), DateTime.Now.AddMinutes(-1));
         Expect((await Shown("!test 1")).Contains("Test 1 of 3: Eins / zwei") && (await Do("!test 9")).Any(l => l.Contains("!test 1 to !test 3", StringComparison.Ordinal)) && (await Do("!yes")).Length > 0 && Trials.Results()["Eins / zwei"].Answer == "yes", "Geführter Test: einen wiederholen, die letzte Antwort zählt");
         Expect(Lines((await send(b, [115, 0, "!test"])).Said).All(l => !l.StartsWith("Test ", StringComparison.Ordinal)), "Geführter Test: nur für Verwalter");
         File.Delete(Path.Combine(dir, "tests.txt"));

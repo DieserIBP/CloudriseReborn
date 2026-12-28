@@ -36,7 +36,7 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
   `!dummy`, seen in the client.
 
 - New: **Guided test.** Administrators can type `!test` and are led through everything that is new.
-  Cases in `docs/GUIDED-TEST.txt`, answers in `data/test-results.txt`. Used in the client.
+  Cases in `docs/GUIDED-TEST.txt`, answers in `data/test-results.txt`. After an update it asks again for what did not work. Used in the client.
 
 - New: **Look at other players.** See their equipment, skills, glyphs and stars, and click items they show in the chat.
   Not yet seen in the client.
