@@ -3,7 +3,7 @@ id: SYS-QUESTS
 type: system
 implementation: partial
 reviewed_at: 2026-12-28
-source_digest: 63a38a8d11225d71545dd305f767b8a75819fd7331e405cb2f0278f2a892473a
+source_digest: 694b25e4cce73676b0e3bbe930e0ea361e353cdbc5cdf741dcb9b2b253a7a241
 review_interval_days: 30
 sources: [server/Content.cs, server/Quests.cs, server/Crowd.cs, server/Game.Quests.cs, server/Levels.cs, server/Travel.cs, server/SelfTest.Quests.cs]
 tests: [W01, W02, W10]
