@@ -18,6 +18,8 @@ The client holds neither the arrival nor the places of ordinary enemies. RouteCo
 
 Yemo City (1028) has hand-set data in Routes. The way leads from the entrance area to Wu Yeyu. Her portal leads in front of the palace, where cutscene cg_d55_03 shows the player, because no way on foot connects both halves. From Mengdu (5665) one walks to the last three. Ordinary enemies are 5712 to 5717, then 5718 to 5720. The neighbouring numbers used before were pirates and terracotta warriors of other places.
 
+The minimap needs the picture of the right half in property 227. Areas knows both halves of 1028, and those of 1002 and 2525. In 1009 and 1033 such pictures lie above each other, there the first one stays.
+
 ## Cutscenes and map changes
 
 Game.Scenes plays the four cutscenes of Yemo City once per copy: 01 near Wu Yeyu, 02 after her defeat, 03 for each player in front of the palace, 04 after the last fight. No enemy notices a player during one. Afterwards and on every entry the zones follow: banners `bai` until 02 and `hei` after it, the dragon `binglong` and `texiao` until 04 and `binglong01` after it. The moments and the meaning of the zones are inferred from actors and places. The floor `diban`, hidden in 02, is always restored, since portal and chest stand there. The mutated Wu Yeyu (5666) of the higher difficulties has no known place and is missing. Other dungeons have cutscenes too, their moments are unknown.

@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 83; // raise it when the exported files change, then they are created again
+    public const int Version = 84; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -687,6 +687,12 @@ static partial class Content
     /// The parts of a map that have their own picture on the minimap: the area number the client knows them by and the rectangle
     /// of the picture. The picture's name carries it: "g10_left_top_width_height", top is the largest y.
     /// </summary>
+    /// <summary>
+    /// Dungeons with a picture for each half, the names of those pictures end with a number of their own. Only those whose halves lie side by side: there the
+    /// rectangles name the same half as the client's book of bosses. Elsewhere such pictures lie above each other and a rectangle cannot tell them apart.
+    /// </summary>
+    static readonly int[] Halves = [1002, 1028, 2525];
+
     static SortedDictionary<int, Areas.Part[]> AreaContent(Table areas, Table submaps)
     {
         var numbers = new Dictionary<(int, int), int>(); // (map, submap) to area
@@ -697,14 +703,22 @@ static partial class Content
         {
             int map = Int(s, "map_id"), sub = Int(s, "submap_id");
             var name = Str(s, "mapResoure").Split('_');
-            if (sub == 0 || s.GetValueOrDefault("isShow") is not true || name.Length != 5 || !numbers.TryGetValue((map, sub), out int area)) continue;
-            var at = name[1..].Select(n => double.TryParse(n, System.Globalization.CultureInfo.InvariantCulture, out double d) ? d : double.NaN).ToArray();
+            bool halved = name.Length is 5 or 6 && Halves.Contains(map);
+            if (sub == 0 && !halved || s.GetValueOrDefault("isShow") is not true || name.Length != 5 && !halved || !numbers.TryGetValue((map, sub), out int area)) continue;
+            var at = name[1..5].Select(n => double.TryParse(n, System.Globalization.CultureInfo.InvariantCulture, out double d) ? d : double.NaN).ToArray();
             if (at.Any(double.IsNaN)) continue;
             if (!parts.TryGetValue(map, out var list)) parts[map] = list = [];
             list.Add(new(area, at[0], at[1], at[2], at[3]));
         }
         Program.Log($"{parts.Values.Sum(p => p.Count)} map sections on {parts.Count} maps");
-        return new(parts.ToDictionary(p => p.Key, p => p.Value.OrderBy(x => x.Width * x.Height).ToArray()));
+        var sorted = new SortedDictionary<int, Areas.Part[]>(parts.ToDictionary(p => p.Key, p => p.Value.OrderBy(x => x.Width * x.Height).ToArray()));
+        // The pictures of Yemo City overlap. The waypoint net shows which half the ground in between belongs to: the palace side reaches up to 8000, in the east further.
+        if (sorted.TryGetValue(1028, out var yemo) && yemo.MaxBy(p => p.Width * p.Height) is { } palace)
+        {
+            double right = palace.Left + palace.Width, bottom = palace.Top - palace.Height;
+            sorted[1028] = [new(palace.Number, 12000, palace.Top, right - 12000, palace.Height), new(palace.Number, -13000, 8000, right + 13000, 8000 - bottom), .. yemo];
+        }
+        return sorted;
     }
 
     static void WriteTravel(Source from)

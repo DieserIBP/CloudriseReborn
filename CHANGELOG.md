@@ -7,6 +7,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 - New: **Revive command.** Administrators can now bring fallen players, themselves or their whole group back to their feet on the spot, even inside dungeons.
   - `!revive`, `!revive NAME` and `!revive all`. The wait of "Revive here" is neither checked nor restarted. `!heal` no longer shows a fallen player as healthy. Self-test only, see K16.
 
+- Fixed: **Minimap in Yemo City.** After the portal behind Wu Yeyu the minimap now shows the palace, so your arrow is on the map again.
+  - The client has a picture for each half and shows the one named in property 227. Pictures whose names end with a number were skipped. Also for 1002 and 2525. Export 84. Automated tests only, see D12.
+
 - Fixed: **Damage numbers.** Normal hits now show their own damage number and can be told apart from critical hits.
   - Message 348 sent 0 for `super_number` and the process, which Lua reads as true. The damage itself was always taken. Not seen in the real client yet, see K15.
 
