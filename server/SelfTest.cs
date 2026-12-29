@@ -11,12 +11,13 @@ namespace CloudriseReborn;
 /// </summary>
 static partial class SelfTest
 {
-    /// <summary>The parts do not touch each other and run at the same time. "spiel", "schutz", "post", "auktion", "gilden", "schmiede", "dungeons", "housing", "sterne", "dinge" or "fortschritt" runs only one.</summary>
+    /// <summary>The parts do not touch each other and run at the same time. "spiel", "schutz", "post", "auktion", "gilden", "schmiede", "dungeons", "housing", "sterne", "dinge", "biografien", "geschichten" or "fortschritt" runs only one.</summary>
     public static async Task<bool> Run(string part)
     {
         Config.Now = Config.Now with { Bosses = new() { Health = 0.05 }, Enemies = new() { Attack = false, Stroll = false } }; // the fights should not take minutes
+        Loot.Now = new() { Field = Loot.FieldRules.Off };
         var parts = new List<Task<bool>>();
-        bool Wanted(string name) => part == name || part is not ("spiel" or "schutz" or "post" or "auktion" or "gilden" or "schmiede" or "dungeons" or "housing" or "sterne" or "dinge" or "fortschritt");
+        bool Wanted(string name) => part == name || part is not ("spiel" or "schutz" or "post" or "auktion" or "gilden" or "schmiede" or "dungeons" or "housing" or "sterne" or "dinge" or "biografien" or "geschichten" or "fortschritt");
         if (Wanted("spiel")) parts.Add(Playing());
         if (Wanted("schutz")) parts.Add(Task.Run(Protection));
         if (Wanted("post")) parts.Add(Task.Run(Post));
@@ -27,6 +28,8 @@ static partial class SelfTest
         if (Wanted("schmiede")) parts.Add(Task.Run(Smithy));
         if (Wanted("sterne")) parts.Add(Task.Run(StarPart));
         if (Wanted("fortschritt")) parts.Add(Task.Run(ProgressPart));
+        if (Wanted("geschichten")) parts.Add(Task.Run(StoryPart));
+        if (Wanted("biografien")) parts.Add(Task.Run(BiographyPart));
         if (Wanted("dinge")) parts.Add(Task.Run(ThingPart));
         bool ok = (await Task.WhenAll(parts)).All(x => x);
         Console.WriteLine(ok ? "Selbsttest bestanden" : "Selbsttest FEHLGESCHLAGEN, siehe oben");
@@ -83,11 +86,12 @@ static partial class SelfTest
             MapParts();
             Spots();
             Looting(dir);
+            FieldLooting();
             Professions(dir);
             CombatRules();
             await Programs(stop.Token);
             // No loot by chance in the steps below, they do not expect new items. The group step sets its own.
-            Loot.Now = new() { Listed = new(), Common = new() };
+            Loot.Now = new() { Listed = new(), Common = new(), Field = Loot.FieldRules.Off };
             await Quest(c);
             await Travelling(c, (long)actor["pid"]!);
             await Preferences(c, (long)actor["pid"]!);
@@ -98,6 +102,7 @@ static partial class SelfTest
             await EnemiesAndTalents(c, (long)actor["pid"]!);
             await Carrying(c);
             await Trading(c);
+            await CoinTrading(c);
             await c.Send(2, new byte[13]);
             byte[] sync;
             do { sync = await c.Next(); } while (c.LastType == World.SyncUpdate || c.LastType == 0 && Id(sync) == Buffs.End);

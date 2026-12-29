@@ -45,7 +45,7 @@ static partial class SelfTest
         bool back = false;
         double hurt = 1;
         long self = 0;
-        while (damage < Stats.EnemyHealth(enemy.Level))
+        while (damage < Stats.EnemyHealth(enemy.Level) * enemy.Size)
         {
             await c.Send(9, cast);
             var hit = await Get(348);

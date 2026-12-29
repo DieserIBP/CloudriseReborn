@@ -6,6 +6,30 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 - Improved: **Rock-paper-scissors check.** Win, draw and loss were confirmed in the game chat.
 
+- Improved: **Original dungeon routes** The plan requires the original way into every dungeon and raid.
+  Verify all 31 routes against version-specific sources and keep unknown ones open.
+
+- Improved: **Gameplay roadmap** The plan now starts with class skills, combat timing, flight and playing together.
+  Added 50 tasks with client checks, a focused queue and views by area and work state.
+
+- New: **Merchants for Dew coins.** Five merchants in the hall on Buyunzhou take Dew coins and the currencies of the world bosses for recipes, clothes, enchantments and mounts.
+  - Shops 51, 37, 11, 506 and 540 on map 14. Places, currencies and most goods from the client, a few goods from public notes, all prices are estimates (`merchants` in server.json). Items for clothes now fill the wardrobe. Export 94. Self-test only, see B09.
+  - The merchants that are still missing are planned as task VND-001.
+
+- New: **Loot in the open world.** Enemies outside of dungeons now drop packages with materials and equipment, and elites, bosses and world bosses are worth hunting.
+  - Packages, bounties and world boss gifts from the client, resets and shares from public notes, chances are estimates under `field` in loot.json. World bosses pay once a week, their mounts are rare finds now. Experience and money three and ten times for elites and bosses. Export 93. Self-test only, see K20.
+
+- Improved: **Stronger bosses in the open world.** Elite enemies and bosses outside of dungeons now have much more health, also in the main story.
+  - Three and ten times, by the rank `prop_npc_intensity` of the client. Estimates, `enemies.elite` and `enemies.boss` in server.json. Export 92. Self-test only, see K19.
+
+- Fixed: **Biographies to the end.** Two side stories that could get stuck or begin with their last chapter can now be played through.
+  - Biography 69: a step for another class no longer opens the ones behind it. Biography 40: the secret enemy of 1028 stands there for its quest at difficulties without a secret encounter. New test group geschichten plays all 94. Self-test only, see W14.
+
+- New: **Biographies.** Open the window with Ctrl+L and play dozens of side stories with their own rewards and cutscenes, as often as you like.
+  - Table `biography`, messages 87, 490, 228, 226, 152, 335, 488, 419 and 730. One at a time, reward once, up to three of the day a week. Conditions the server does not have are waived. `!biography` leads back to places without a travel point. Export 91, database step 20. Estimates are in the note on quests. Self-test only, see W14.
+  - Reputation, collections, achievements, friendship and time online are planned as tasks, BIO-001 then applies them here.
+  - New rule for contributors: check public sources before building a new mechanic.
+
 - Fixed: **Journey to the next map.** If you leave the game during the farewell scene of a map, the journey continues when you come back.
   - Scenes of quests 2956 and 943 count as seen only at their end and come again until a later quest is done. This also helps characters who finished them earlier. Self-test only, see W12.
 

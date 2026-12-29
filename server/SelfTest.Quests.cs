@@ -25,6 +25,9 @@ static partial class SelfTest
                 // No quest left at this level: the player fights until the next one
                 if (!more && s.Level < Levels.Last) { bag.SetLevel(s.Level + 1); s.Level = bag.Level; alone[vocation]++; more = true; }
             }
+            // The biographies come from their window, see SelfTest.Biographies.cs
+            foreach (var (id, b) in Biographies.List) if ((b.Vocations & 1 << vocation) != 0) { Biographies.Begin(s, id); Tell(s); }
+            foreach (var (id, q) in Quests.All) if (s.CanAccept(id) && q.Pre.Any(s.Done.Contains)) s.Done.Add(id); // two quests follow one of a biography without being part of it
             reached.UnionWith(s.Done);
         }
         Console.WriteLine($"     {Quests.All.Count} Quests geladen, {reached.Count} davon spielbar, {first} zu Beginn offen");

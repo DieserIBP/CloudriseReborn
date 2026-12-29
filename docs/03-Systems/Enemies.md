@@ -3,7 +3,7 @@ id: SYS-ENEMIES
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: c06a012f4476e79c6a110cf96c88fdbc9f7c9cb2781a3a32d9f2b3f445504df0
+source_digest: 34eddb4ac208e262667cf0f2d0a62a90a55b5e5f4c4474c3335e0314b364a516
 review_interval_days: 30
 sources: [server/Fight.cs, server/Fight.Enemies.cs, server/Fight.Threat.cs, server/Content.Enemies.cs, server/Content.Attacks.cs, server/Crowd.cs, server/Walkways.cs, server/Floor.cs, server/HeightMap.cs]
 tests: [K03, K11, K12, K13]
@@ -13,6 +13,10 @@ tests: [K03, K11, K12, K13]
 ## Who attacks
 
 An enemy notices players from as far as its `ai_data` row says. Without a row its faction decides: 15 attacks on its own, 16 and all others only fight back. Property 323 carries the same number, the client colors the name by it (red above 0, yellow at 0). Enemies standing among people never start a fight. `enemies` in `data/server.json` turns attacking and strolling off or scales the sight.
+
+## Strength
+
+The client ranks each enemy (`prop_npc_intensity`): ordinary, elite or boss, not by how much. Outside of dungeons 135 kinds are elite and 67 are bosses. Elite ones have three times the health, bosses ten times, `elite` and `boss` under `enemies` in `data/server.json` change that. Both numbers are estimates chosen with the owner on 2026-12-29, a search of public sources gave none. Damage is that of ordinary enemies. Experience and money are three and ten times as much, what they leave is described in [Loot](Loot.md). Inside dungeons the rules of the [bosses](Bosses.md) count.
 
 ## Threat
 

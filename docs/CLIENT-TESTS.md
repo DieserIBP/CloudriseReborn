@@ -20,6 +20,8 @@ Read [test strategy](06-Testing/Strategy.md) first. Each ID owns its latest scop
 | K16 | open | As an administrator use Unstuck, choose Revive here, use Unstuck again at once and type !revive. Repeat in a dungeon after a defeat, for another player by name and with !revive all in a group. The window closes, the character stands where it fell and can move and use skills. |  |
 | K17 | open | Two clients in a dungeon, one over the internet. Watch your own and the other player's ordinary attacks, then a skill with a cast bar. The number appears as the blow lands. The other one runs without stopping for a moment and does not slide on when it halts. | 2026-12-29 the owner reported a slight lag during attacks, before the change. |
 | K18 | open | !level 73, !dummy, stand about 15 m away. As class 4 use the basic orb, as class 3 and 2 the area skills with a target. The post loses health and shows numbers. Two enemies side by side are both hit, beyond the range nothing is. Repeat in a dungeon with !scripts off. |  |
+| K19 | open | With a character of matching level fight an ordinary enemy, an elite and a quest boss outside of dungeons, such as 狼千刃 on map 2 or 武装狼王 on map 17. The elite takes about three times, the boss about ten times as long. Neither is too hard alone, also for a new character on map 5. |  |
+| K20 | open | At a matching level defeat ordinary enemies, an elite outside of dungeons and 狼千刃 (4792) on map 2. The boss gives a package, a blue piece and 10 Dew coins the first time, a second time on the same day no coins. Open the package in the bag. As an administrator call a world boss with !boss: 14 gold and its gifts once, nothing the second time in the week. |  |
 | K04 | open | Compare shield 1013069, 1022007 or 1043055 by class, absorb, damage and healing ticks, resource rejection and cooldowns. | Earlier buff 1034052 and charge refill seen separately. |
 | K05 | partial | Swap mastery, change choices and glyphs, compare costs and cooldowns across five configurations and relog. | Contributor saw Bard choices and glyphs on 2026-12-26 and working skills after several map changes on 2026-12-27. Other classes limited. |
 | K06 | partial | Drag, replace and clear shortcuts, item slots and mouse bindings. Switch mastery and restart. | Chat tabs, timestamps, HUD and populated bars persisted on map 3006. 2026-12-27 own keys, stars and bars were still there after a relog. Manual drag open. |
@@ -50,6 +52,7 @@ Read [test strategy](06-Testing/Strategy.md) first. Each ID owns its latest scop
 | B02 | partial | !learn 6012, !material 4011 10, !material 2021 10, !money 5000. Check table costs and repeat cooking. | 2026-12-28 the workbench on map 3006 could not be opened because somebody stood inside it, spread since. Stew and two learned vegetable portions confirmed 2026-12-26 with supplied ingredients. Table open. |
 | B03 | open | Use !life 11 and craft. Compare XP, material capacity and vendor scroll learning. |  |
 | B08 | open | !item 16837316 1, eat it and compare buff, tooltip and character values, end it by hand. Check the new scrolls at the food merchant and !life 4, 7, 10 mail. |  |
+| B09 | open | As an administrator !npc 2836, then !item 33554449 1000. Compare the place in the hall, the direction it looks, prices with the coin icon and the balance. Buy a recipe, an enchantment and a piece of clothing, use the clothing and find it in the wardrobe. Repeat at 7589 (33554450), 2072 and 2074 (33554490) and 21055 (33554511). |  |
 | B04 | partial | !level 73, !kit and !npc 2044. Enhance and enchant. Check progress, value, binding and persistence through transfers. | 2026-12-27 the smith opens the window and a charm went onto the weapon. !kit gave too little material to strengthen, more since. |
 | B05 | open | !wear 50. Compare repair one/all, icon, quoted cost, actual debit and broken equipment. |  |
 | B06 | partial | Stack, split, move, sort, discard, expand, change sets and relog. Check invalid moves. | Bank deposit, withdrawal and sort on map 2, bag 24 to 32 and set switching seen. |
@@ -77,7 +80,65 @@ Read [test strategy](06-Testing/Strategy.md) first. Each ID owns its latest scop
 | W11 | open | Map 5. After the cliff scene the dark building must be gone and the terrace free. Take quest 2939, touch the shard, then play 2941 to 2948 inside the mausoleum. Walk on its floor, reach every enemy, fall once, relog once. Afterwards the terrace is back. |  |
 | W12 | open | New character on map 5. Scenes play at the mausoleum door (2938), at the swords (2952 to 2954), after 2955 and after 2956. The last one leads to map 1, where the flight ends next to the taker of 791. Then 943 leads to map 14. Relog once: no scene repeats. Leave the game during the farewell scene after 2956: it comes again and leads on. |  |
 | W13 | open | Follow the main story on maps 1 and 2 for some quests with a place to reach. The mark on the map lies where the text says and the place counts on arrival. An older character gets no early quest again. |  |
+| W14 | open | !level 38, then Ctrl+L and the tab for biographies. Unlocked ones can be started. Start 夜魍婚俗: the first quest appears by itself, the window marks each step, the end brings a hint and the reward. Start it again: all steps are open, no second reward. Start another one meanwhile, then give it up. Start 当她陨落时·上: later steps lead to a map without a travel point, leave it with the map and type !biography. Look at the list of the day. |  |
 | N01 | partial | Local -Accounts -Account TestAdmin. Register ordinary user. Verify movement, NPCs, trading, bank, combat and denied commands. Inspect Rule lines. | Valid ticket and invalid login tested. Ordinary player coverage open. |
 | N02 | open | Authorized LAN session on two PCs with passwords. Check names, movement, chat and return to local default. |  |
 | N03 | open | Authorized separate networks only. Check TLS tunnel, fingerprint, relog, Linux long packets and real multiplayer. | Loopback bot to WSL tested separately. |
 | N04 | open | Fresh clone on another PC. Build, run self-tests, locate installed client and log in. |  |
+
+## Planned gameplay checks
+
+These scenarios describe acceptance goals. Confirm version support and rules before implementation. Existing results above retain their original scope.
+
+| ID | Result | Procedure | Evidence and limits |
+|---|---|---|---|
+| T01 | open | CMB-003 — Play a rotation in each mastery, switch back and relog. Check bars, cooldowns and resource costs against tooltips. |  |
+| T02 | open | CMB-004 — On two clients compare release and impact, interrupt before release and move out of an area. Check for early or duplicate damage. |  |
+| T03 | open | CMB-005 — Use each effect against a valid and immune target near terrain. Verify position, visibility and damage on both clients after expiry. |  |
+| T04 | open | BAL-001 — Repeat comparable ordinary, elite and boss fights solo and in a party. Compare roles and document tuning ranges and outliers. |  |
+| T05 | open | PRG-001 — With a fresh ordinary character finish the tutorial, story, skill unlocks, profession introduction, first dungeon and an endgame upgrade. Relog between milestones. Flag every intervention. |  |
+| T06 | open | DNG-001 — Compare each of the 31 maps with its cited original route and prerequisites. Keep unresolved routes open. Check permitted and refused entry without commands. Follow the original route, finish objectives, claim the chest, exit and reenter each supported map. Record exceptions and reset behavior. |  |
+| T07 | open | DNG-002 — Enter solo and as a pair with allies. Check threat, healing, death, party limits, player loot and cleanup on exit. |  |
+| T08 | open | GRP-001 — Form a party, transfer threat, heal, revive, reconnect and finish together. Compare rolls, separate chests and return positions on both clients. |  |
+| T09 | open | ECO-001 — With two accounts list, bid, withdraw, buy and expire goods. Reconcile fees, deposits and delivery after relog, including a full bag and repeated collection. |  |
+| T10 | open | ACT-001 — Complete one daily and one weekly activity. Check progress, relog, repeated claims and independent reset boundaries. |  |
+| T11 | open | EXP-001 — Obtain a map, follow its marker, try digging out of range, then recover the reward once and check marker removal after relog. |  |
+| T12 | open | EXP-002 — Complete objectives in two areas, revisit a location and claim one threshold. Check separate totals and persistence. |  |
+| T13 | open | EXP-003 — Enter a supported room, change rooms, disconnect and return. Verify progress and exit without duplicate rewards. |  |
+| T14 | open | EXP-004 — Join midway with a second player, leave the area and return. Check shared counters and individual eligibility at completion. |  |
+| T15 | open | EXP-005 — Visit a trigger before and after eligibility, complete the encounter and revisit after relog. Check repeat behavior. |  |
+| T16 | open | WBO-001 — Find a live boss from the map, defeat it with a second player and compare tracker state, respawn and reward eligibility after relog. |  |
+| T17 | open | BNT-001 — Track a target, defeat it twice and cross a reset. Compare visible counts and currency with actual awards. |  |
+| T18 | open | FSH-001 — Try invalid water, interrupt a bite and land a catch. Check costs, inventory and a full bag. |  |
+| T19 | open | FSH-002 — Catch the same species twice and a different one once. Compare FishBook entries before and after relog. |  |
+| T20 | open | FSH-003 — With two entrants compare eligible and late catches, final standings and a repeated reward request. |  |
+| T21 | open | DYE-001 — Craft pigment from a catch, cancel a preview and apply a dye. Verify cost, appearance to a peer and persistence. |  |
+| T22 | open | PET-001 — Feed a valid and invalid item, change appearance and relog. Check consumption, progress and limits. |  |
+| T23 | open | PET-002 — Rename a pet, try a rejected name and use an unlocked ability twice. Check peer display, effect and cooldown. |  |
+| T24 | open | BOOK-001 — Acquire and read a volume, obtain a duplicate and relog. Check the shelf and locked entries. |  |
+| T25 | open | MIN-001 — For a supported game enter, play a round, cancel a second and check the result and any currency. Document unsupported leads separately. |  |
+| T26 | open | ACT-002 — Compare the displayed day, availability and next reset with a completed activity before and after the boundary. |  |
+| T27 | open | ACT-003 — Claim, reconnect and retry on the same day. Check the next day and a missed day against the recorded rule. |  |
+| T28 | open | EQP-002 — Preview, cancel and confirm dismantling. Check an equipped item, a full bag and a repeated request for loss or duplication. |  |
+| T29 | open | EQP-003 — Earn, socket and recover a higher gem through normal play. Reconcile every remaining source gap by tier. |  |
+| T30 | open | EQP-004 — Equip quest rewards, repair, enhance and replace them with dungeon and endgame drops without commands. Check stats and binding after relog. |  |
+| T31 | open | TTL-001 — Earn a title, select it, clear it and relog. Compare another player's view and reject a locked title. |  |
+| T32 | open | RANK-001 — Compare two scores, a tie and a period change. Check order and personal placement. |  |
+| T33 | open | BNK-001 — Deposit and withdraw with different characters of one account. Verify a second account cannot see the contents and retry a full-bag withdrawal. |  |
+| T34 | open | TUT-001 — Finish one prompt, interrupt another and relog. Compare a new character and verify that required introductions remain reachable. |  |
+| T35 | open | GRP-002 — Post a listing, filter, apply, decline and accept. Check full parties, leader changes and removal on disband. |  |
+| T36 | open | GRP-003 — Lose a member mid-run, fill the vacancy and check copy identity, spawn safety and earlier boss rewards. |  |
+| T37 | open | SOC-001 — Invite, decline, accept, relog and end the relationship. Verify both lists and repeated reward handling. |  |
+| T38 | open | SOC-002 — Edit and cancel, then save and relog. Inspect from another account and check ownership. |  |
+| T39 | open | SOC-003 — Unlock a portrait, select it and switch back. Compare peer views after relog and try a locked choice. |  |
+| T40 | open | GLD-001 — Compare officer and member starts, join together and check guild progress, rewards and repeat limits. |  |
+| T41 | open | GLD-002 — Visit as a member and outsider, change rank and leave the guild. Check access and safe return. |  |
+| T42 | open | GLD-003 — Enroll two eligible guilds, contest an objective and check results, departure and cleanup. |  |
+| T43 | open | PVP-002 — Form opposing teams, decline and restart, cross a boundary and finish. Check victory and restored states. |  |
+| T44 | open | PVP-003 — Accept an arena match, finish and spend an award. Check forfeit and duplicate settlement. |  |
+| T45 | open | PVP-004 — Cancel once, join opposing teams and complete an objective. Check scoring, exit and return to the original map. |  |
+| T46 | open | PVP-005 — Compare a win, a loss and a weekly reset. Claim once and retry after relog. |  |
+| T47 | open | EVT-001 — Fly a valid route, skip a checkpoint and retry. Compare times, finish and restored flight controls. |  |
+| T48 | open | EVT-002 — Fall, resume and finish in order. Check skipped checkpoints and controls after leaving. |  |
+| T49 | open | EVT-003 — Start a race, miss a gate and finish a valid run. Check standings and dismount on exit. |  |
+| T50 | open | EVT-004 — Compare closed and open entry in a test schedule. Finish a round and verify reward limits and restored skills. |  |

@@ -3,16 +3,16 @@ id: SYS-LOOT
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: 1d6c9f6a920166701a68a5dc25d797678750267e910133d5ce0f619726d7e871
+source_digest: 75aa99c8dd4520527993b25a8b8dc28fb2262a096929abe93cb08c4fe33ad4cb
 review_interval_days: 30
-sources: [server/Loot.cs, server/Drops.cs, server/Game.Loot.cs, server/Game.Chests.cs, server/Content.Chests.cs, server/Teams.cs, server/Items.cs, server/Equips.cs, server/Content.cs, server/Database.cs]
-tests: [D06, D11, D13, D14]
+sources: [server/Loot.cs, server/Drops.cs, server/Game.Loot.cs, server/Game.Chests.cs, server/Content.Chests.cs, server/Teams.cs, server/Items.cs, server/Equips.cs, server/Content.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Database.cs, server/SelfTest.FieldLoot.cs]
+tests: [D06, D11, D13, D14, K20]
 ---
 # Loot
 
 ## Ordinary enemies and party distribution
 
-Operator file data/loot.json supplies probabilities. Default fallback is a healing potion. Use the closest lower difficulty when needed. Up to 20 stacks wait for room. The server rolls once per party using the sum of share weights times rates.drops. World boss gifts are separate and filtered per character. Below the quality threshold, one randomly selected eligible member receives the drop. Leader assignment falls back to rolls if the leader did not participate. Need requires usability and beats greed. Highest roll wins, with a random tie break. When nobody answers, an eligible present member can receive the item. Explicit passes with no winning roll leave it unawarded. Pending rolls are volatile. Check max_own and individual loot semantics before promising original behavior.
+Operator file data/loot.json supplies probabilities. Default fallback is a healing potion. Use the closest lower difficulty when needed. Up to 20 stacks wait for room. The server rolls once per party using the sum of share weights times rates.drops. Below the quality threshold, one randomly selected eligible member receives the drop. Leader assignment falls back to rolls if the leader did not participate. Need requires usability and beats greed. Highest roll wins, with a random tie break. When nobody answers, an eligible present member can receive the item. Explicit passes with no winning roll leave it unawarded. Pending rolls are volatile. Check max_own and individual loot semantics before promising original behavior.
 
 ## Dungeon bosses and reward chests
 
@@ -49,12 +49,32 @@ In raids a group can set need before greed or leader assignment. Then the equipm
 
 The completion chest needs 100 percent progress, see [Dungeons](Dungeons.md).
 
+## Outside of dungeons
+
+What an enemy leaves comes from the client where it says so. How often it falls is an estimate under `field` in loot.json, a search of public sources gave no chances. An own list under `enemies` replaces all of it for that enemy. An older loot.json without the section takes the defaults.
+
+| Part | Ordinary | Elite | Boss | Basis |
+|---|---|---|---|---|
+| Package with food or materials | 10% | 30% | 100% | Contents, maps and levels from `item_source` and `itemdrop_source`. Maps without a rule borrow one of the same level, an estimate |
+| Green or blue equipment up to item level 50 | 0.5% | 8% | 100% | Kind documented for the time before 2.1. Boss pieces are personal, blue and once a day, then green at the elite chance |
+| Material of map 2526 | 3% | 3% | 3% | Client list, chance estimated |
+| Experience and money | 1 | 3 | 10 | Factors estimated to match the health |
+
+Bounties: the client lists 91 bosses with 5, 10 or 20 Dew coins (one player, group, raid). They pay again daily, on Thursday and Sunday, or on Sunday. The first defeat ever pays double. In a week the first 5, 6 or 1 pay one and a half times, as many again pay in full, later ones `lateBounty` (50%, an estimate).
+
+World bosses pay each participant once a week for each boss, from Sunday: 14 gold and the guaranteed gifts of `world_boss`. The rare find such as a mount (2%) and equipment up to item level 230 (10%) are documented as chances without numbers.
+
+Claims share `character_dungeon_loot`, with the enemy as source. Queued drops are volatile until the next position update.
+
+Differences from the original: opening a package cost 3 points of fortune there, which the server does not have, so it is free. Box 16779274 gives one random item in place of a choice. Box 16789315 has no effect yet. The currencies are spent at the merchants on map 14, see [Vendors](Vendors.md). 十洲令 (33554600, one world boss) has no shop yet. The reputation of bounties waits for [REP-001](../05-Development/Tasks/REP-001.md).
+
 ## Coverage
 
 Export 89 has 311 personal reward routes across 31 maps and 83 modes, including token-only encounters. Fourteen item_source lists have no matching enabled encounter. Four refer to mode 5 of maps 1008, 1013, 1014 and 1026, eight to mode 6 of maps 1033 and 1034, and two to source 15012 on map 1048. Do not mix these into a lower difficulty.
 
 ## Historical evidence
 
+- Outside of dungeons: [field drops before and since 2.1](https://wiki.biligame.com/gjqtwiki/野外掉落), [fortune](https://wiki.biligame.com/gjqtwiki/福泽系统), [world bosses](https://wiki.biligame.com/gjqtwiki/妖魔试炼), [bounty resets and shares, July 2020](https://gjol.wangyuan.com/2020/07/15/016266.shtml), [Dew coins of bounties](https://ol.gamersky.com/news/201808/1089287.shtml). Western players of 2021 [found almost nothing on ordinary enemies](https://steamcommunity.com/app/1418100/discussions/0/3056239973536828997/).
 - [Personal chests](https://www.reddit.com/r/SwordsOfLegends/comments/nh3k00), [party sizes and hard completion](https://www.reddit.com/r/SwordsOfLegends/comments/nyms58) and [2022 player account](https://www.reddit.com/r/MMORPG/comments/xuj559) support individual rewards. The early 50% estimate is anecdotal. The extra chance is a project choice.
 - [Extreme dungeons](https://gameforge.com/el-GR/play/swords_of_legends_online/news/2e69c2f1-6608-4bf7-8edd-838caac7864a) describe Sunday resets and tokens. [Sparkwood Garden](https://gameforge.com/en-GB/play/swords_of_legends_online/news/c2237d41-d36c-4327-8cce-40188e449a31) and [Langquan Bridge](https://gameforge.com/cs-CZ/play/swords_of_legends_online/news/1318c718-dafd-4372-aa7a-26d774ba6f58) exclude progression in practice.
 - [Patch 2.0.6](https://store.steampowered.com/news/posts/?enddate=1649251070&feed=steam_community_announcements) moved hard-mode Lucky Soul Crystals to the completion chest. [Heart Demon](https://store.steampowered.com/news/posts/?enddate=1661955362&feed=steam_community_announcements) distinguishes normal boxes from hard gear. [2.1.16](https://gameforge.com/en-GB/play/swords_of_legends_online/news/ae11dc1d-5311-4b8c-a142-3583f4e22551) confirms the 270 tier and separate extreme token rewards.

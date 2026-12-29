@@ -23,7 +23,30 @@ sealed class Database : IStorage
     /// The steps from an empty file to the tables of today. The file knows how many it has (PRAGMA user_version), the rest runs at the start after a copy
     /// was made. A step that has been published is never changed, a new one goes to the end.
     /// </summary>
-    internal static readonly string[] Steps = [First, Second, Third, Fourth, Fifth, Sixth, Seventh, Eighth, Ninth, Tenth, Eleventh, Twelfth, Thirteenth, Fourteenth, Fifteenth, Sixteenth, Sockets, DungeonClaims, Cutscenes];
+    internal static readonly string[] Steps = [First, Second, Third, Fourth, Fifth, Sixth, Seventh, Eighth, Ninth, Tenth, Eleventh, Twelfth, Thirteenth, Fourteenth, Fifteenth, Sixteenth, Sockets, DungeonClaims, Cutscenes, BiographyTables];
+
+    // The biographies played to the end or running, the quests done in the current run, and those of the day in this week.
+    const string BiographyTables = """
+        CREATE TABLE character_biographies (
+            character_id INTEGER NOT NULL REFERENCES characters (id) ON DELETE CASCADE ON UPDATE CASCADE,
+            biography_id INTEGER NOT NULL,
+            finished     INTEGER NOT NULL DEFAULT 0 CHECK (finished >= 0),
+            running      INTEGER NOT NULL DEFAULT 0 CHECK (running IN (0, 1)),
+            PRIMARY KEY (character_id, biography_id)
+        ) STRICT;
+        CREATE TABLE character_biography_steps (
+            character_id INTEGER NOT NULL REFERENCES characters (id) ON DELETE CASCADE ON UPDATE CASCADE,
+            quest_id     INTEGER NOT NULL,
+            PRIMARY KEY (character_id, quest_id)
+        ) STRICT;
+        CREATE TABLE character_biography_weeks (
+            character_id INTEGER NOT NULL REFERENCES characters (id) ON DELETE CASCADE ON UPDATE CASCADE,
+            week         INTEGER NOT NULL,
+            finished     INTEGER NOT NULL CHECK (finished >= 0),
+            last_day     INTEGER NOT NULL,
+            PRIMARY KEY (character_id, week)
+        ) STRICT;
+        """;
 
     const string Cutscenes = """
         CREATE TABLE character_cutscenes (
@@ -502,7 +525,7 @@ sealed class Database : IStorage
     static object?[] Columns(CloudriseReborn.Upgrade? u) => [(long)(u?.Strength ?? 0), (long)(u?.Wear ?? 0), (long)(u?.Enchant ?? 0), u?.Gems ?? ""];
     static CloudriseReborn.Upgrade Upgraded(object?[] row, int from) => CloudriseReborn.Upgrade.From(new LuaTable(row[from], row[from + 1], row[from + 2], row[from + 3]));
 
-    static readonly string[] Children = ["character_dungeon_loot", "character_cutscenes", "home_guests", "guild_members", "guild_applications", "guild_ability_votes", "character_items", "character_waiting_items", "character_equipment_sets", "character_quests", "character_properties", "character_outfits", "character_favourite_mounts", "character_contacts",
+    static readonly string[] Children = ["character_dungeon_loot", "character_cutscenes", "character_biographies", "character_biography_steps", "character_biography_weeks", "home_guests", "guild_members", "guild_applications", "guild_ability_votes", "character_items", "character_waiting_items", "character_equipment_sets", "character_quests", "character_properties", "character_outfits", "character_favourite_mounts", "character_contacts",
         "character_recipes", "character_materials", "character_residence_tasks"];
 
     readonly string _dir;
@@ -955,6 +978,9 @@ sealed class Database : IStorage
             Sync("character_residence_tasks", pid, ["task_id"], ["day_number", "progress", "claimed"],
                 List(q["residence"]).OfType<LuaTable>().Select(a => a.Array.ToArray()));
             Sync("character_cutscenes", pid, ["cutscene_id"], [], List(q["seen"]).Select(id => new object?[] { N(id) }));
+            Sync("character_biographies", pid, ["biography_id"], ["finished", "running"], List(q["biographies"]).OfType<LuaTable>().Select(b => b.Array.ToArray()));
+            Sync("character_biography_steps", pid, ["quest_id"], [], List(q["round"]).Select(id => new object?[] { N(id) }));
+            Sync("character_biography_weeks", pid, ["week"], ["finished", "last_day"], List(q["weekly"]).OfType<LuaTable>().Select(w => w.Array.ToArray()));
             Sync("character_quests", pid, ["quest_id"], ["status", "goals_reached"],
                 List(q["done"]).Select(id => new object?[] { N(id), "done", 0L })
                 .Concat(List(q["active"]).OfType<LuaTable>().Select(a => new object?[] { N(a.Array[0]), N(a.Array[1]) == 4 ? "ready" : "accepted", a.Array.Count > 2 ? N(a.Array[2]) : 0L }))
@@ -1451,6 +1477,9 @@ sealed class Database : IStorage
         return actor.Set(IStorage.PlaceKey, new LuaTable(r[8..13]))
             .Set(IStorage.QuestKey, new LuaTable()
                 .Set("seen", new LuaTable([.. Of("cutscene_id", "character_cutscenes").Select(row => row[0])]))
+                .Set("biographies", Lines("biography_id, finished, running", "character_biographies"))
+                .Set("round", new LuaTable([.. Of("quest_id", "character_biography_steps").Select(row => row[0])]))
+                .Set("weekly", Lines("week, finished, last_day", "character_biography_weeks"))
                 .Set("residence", new LuaTable([.. Of("task_id, day_number, progress, claimed", "character_residence_tasks").Select(row => (object?)new LuaTable(row))]))
                 .Set("done", new LuaTable([.. quests.Where(q => q[1] is "done").Select(q => q[0])]))
                 .Set("active", new LuaTable([.. quests.Where(q => q[1] is not "done").Select(q => (object?)new LuaTable(q[0], q[1] is "ready" ? 4L : 3L, q[2]))])))

@@ -92,6 +92,9 @@ come and how many spots of a kind a map has. These are rules of this server. Rec
 Equipment is set under `gear`: the chance when strengthening, how much durability a defeat costs and whether upgraded pieces are bound to the
 character. These are rules of this server. Prices, materials and limits come from the game.
 
+The merchants who take Dew coins and the currencies of the world bosses are set under `merchants`: `enabled` and `prices`, a factor for all their
+prices. Goods and places come from the game, the prices are estimates.
+
 Guilds are set under `guild`: factors for the experience and the tokens they get, and the most experience of a day (the game itself shows 5000).
 
 Dungeons are set under `dungeons`: how long an empty one stays as it is, when somebody who left the group is brought out, how many there can be
@@ -99,13 +102,15 @@ at the same time and whether the smallest group size of the game counts. Setting
 `groups` (0 to 6) says how many groups of ordinary enemies wait on each 100 meters of the way to a boss, or before the boss where the way is unknown. `groupSize` (1 to 5) is how many are in one. `finderPlayers` is how many players the group finder
 puts together: 0 means the numbers of the game (10, or 20 for the large dungeons), a small server may want 2 to 5. A positive override can reduce the target but cannot exceed the queue's original size.
 
+Enemies are set under `enemies`: `attack` and `stroll` say whether they attack on their own and walk about, `sight` is a factor for how far they see. `elite` (3) and `boss` (10) say how many times the health of an ordinary enemy those have outside of dungeons.
+
 Bosses are set under `bosses`: `health` is a factor for all of them, `world` turns the bosses of the open world on or off and `returnMinutes` is how long
 those stay away after a defeat. `music` is played in the fights whose file in `data\bosses` names none, for example `event:/bgm/2_2/bgm_temp_swhx_judabosszhandou`.
 `!music` in the game lists more names.
 
 The server creates `data\loot.json` on first start. Dungeon rewards are personal. Every eligible player opens their own chest. A boss can drop a material or token (`boss`, 100%), listed gear or a box (`gear`, 50%) and another item (`extra`, 5%). The completion chest uses `completion` (100%) instead of the gear roll. Under `progress` stands what counts for 100 percent of a dungeon and how long the secret enemy can be reached and when missing enemies come to the last boss's place, under `fairness` the raids with certain equipment, the guarantee after bad luck, the class limits and the preference for new pieces, under `tokens` the number of tokens. Defaults are estimates, one item per successful roll where listed. Existing settings override them. Claims reset at 06:00 server time daily, Thursday or Sunday depending on the difficulty. Resetting a dungeon leaves the claims in place.
 
-Other enemies use `listed` or `common` (healing potions from level 5). For shared loot, `rollSeconds` (60) and `assignSeconds` (120) control need before greed and leader assignment. Custom lists override the rules for their source. `rates.drops` in `server.json` multiplies all chances. Restart after a change.
+Other enemies use `listed` or `common` (healing potions from level 5). For shared loot, `rollSeconds` (60) and `assignSeconds` (120) control need before greed and leader assignment. Under `field` stands what enemies outside of dungeons leave: the chances of `packages` and `gear` for ordinary enemies, elites and bosses, `specials`, `mostItemLevel`, the factors `worthElite` and `worthBoss` for experience and money, `lateBounty` for bounties and `worldRare`, `worldGear` and `worldItemLevel` for world bosses. Custom lists override the rules for their source. `rates.drops` in `server.json` multiplies all chances. Restart after a change.
 
 ## What happens to your game
 

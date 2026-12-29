@@ -61,6 +61,12 @@ static partial class SelfTest
         quests.Got[some[2]] = 1;
         quests.Active[some[3]] = 4;
         quests.Seen.UnionWith([7, 12]);
+        var (story, told) = Biographies.List.First(b => b.Value.Playable.Length > 2 && Quests.All[b.Value.Playable[0]].Pre.Length == 0);
+        (quests.Biography, quests.Weekly) = (story, (739000, 2, 739001));
+        quests.Told[story] = 1;
+        quests.Told[Biographies.List.Keys.Last()] = 3;
+        quests.Round.Add(told.Playable[0]);
+        quests.Done.Add(told.Playable[0]);
         var full = Actor("Alt", 1001).Set("prop_base_lv", 56L).Set(IStorage.QuestKey, quests.Save()).Set(IStorage.ItemKey, bag.Save()).Set(IStorage.PlaceKey, new Place(5, 1.5, -2, 3, 90).Save());
         var early = Actor("Früh", 1001).Set(IStorage.QuestKey, new LuaTable().Set("done", new LuaTable([.. Quests.All.Keys.Take(40).Select(q => (object?)(long)q)])));
         SafeFile.Write(Old("local"), Pickle.Pack(new LuaTable(full)));

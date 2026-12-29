@@ -82,6 +82,22 @@ static class Equips
         return choices.Length == 0 ? 0 : choices[Random.Shared.Next(choices.Length)];
     }
 
+    /// <summary>The highest item level an enemy of the open world has. Grows with the level and ends where the dungeons begin, our own rule.</summary>
+    public static int FieldLevel(int level, int most) => (int)Math.Min(most, 10 + 40.0 * (Math.Clamp(level, Levels.First, 73) - Levels.First) / (73 - Levels.First));
+
+    /// <summary>Green (2) or blue (3) equipment that the character can wear, close to the highest item level for the enemy. The other colour if there is none. 0 if there is nothing.</summary>
+    public static int FieldPiece(int vocation, int level, int enemy, int quality, int most)
+    {
+        int top = FieldLevel(Math.Min(level, enemy), most);
+        int[] can = [.. ByLevel.Value.Where(l => l.Key <= top).SelectMany(l => l.Value).Where(k => Data.Kinds[k].Quality is 2 or 3 && Items.For(k, vocation) && Items.Of(k)!.Level is >= Levels.First and var need && need <= level)];
+        if (can.Any(k => Data.Kinds[k].Quality == quality)) can = [.. can.Where(k => Data.Kinds[k].Quality == quality)];
+        if (can.Length == 0) return 0;
+        int best = can.Max(k => Data.Kinds[k].Level);
+        var slots = can.Where(k => Data.Kinds[k].Level > best - 10).GroupBy(k => Items.Of(k)!.Slots).ToArray();
+        int[] slot = [.. slots[Random.Shared.Next(slots.Length)]];
+        return slot[Random.Shared.Next(slot.Length)];
+    }
+
     static int Pick<T>(List<T> from, Func<T, int> weight)
     {
         int at = Random.Shared.Next(Math.Max(1, from.Sum(weight))), i = 0;

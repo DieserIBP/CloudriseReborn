@@ -148,7 +148,7 @@ static partial class SelfTest
         Expect((long)given[2]! == otherPid && (long)((LuaTable)given[1]!)["uid"]! == uid, "der Anführer teilt zu");
         await Script(boss, 55);
         await Say(boss, 181, 1);
-        Loot.Now = new() { Listed = new(), Common = new() };
+        Loot.Now = new() { Listed = new(), Common = new(), Field = Loot.FieldRules.Off };
 
         // map change: the group stays, the player hears about it again
         await Say(b, 115, 0, "!start");

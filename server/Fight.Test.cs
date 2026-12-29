@@ -2,6 +2,15 @@ namespace CloudriseReborn;
 
 sealed partial class Fight
 {
+    /// <summary>A living enemy of one of these kinds. Only for the self-test, like the rest here.</summary>
+    internal Enemy? Find(int scene, int[] tids) { lock (_lock) return _enemies.Values.FirstOrDefault(e => e.Scene == scene && !e.Dead && tids.Contains(e.Npc.Tid)); }
+
+    /// <summary>As if this player had scratched the enemy.</summary>
+    internal void Provoke(Enemy e, long pid) { lock (_lock) if (!e.Dead) { e.Attackers.Add(pid); Fighting(pid, Environment.TickCount64); } }
+
+    /// <summary>Nobody fights this player any more, and it is calm at once.</summary>
+    internal void Appease(long pid) { lock (_lock) { foreach (var e in _enemies.Values) if (e.Attackers.Remove(pid)) e.Threat.Remove(pid); _players.Remove(pid); } }
+
     /// <summary>Ends enemies of a map at once, as if these players had fought them. Only for the self-test.</summary>
     internal int Finish(int scene, Func<Enemy, bool> which, params long[] by)
     {

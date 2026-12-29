@@ -205,6 +205,7 @@ sealed partial class Game
                             ReleaseScene(copy, scene.Name);
                 }
                 WatchProgress(c, copy);
+                BringWanted(c, copy);
                 if (copy.HasSeen("finale-ready") && !copy.HasSeen("finale-started")) StartFinale(copy);
                 if (Belongs(c, copy)) { c.StrangerSince = null; continue; }
                 if (c.StrangerSince is null)

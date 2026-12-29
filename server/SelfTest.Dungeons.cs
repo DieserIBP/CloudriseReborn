@@ -481,6 +481,27 @@ static partial class SelfTest
         }
         Expect(struck, "Boss: er schlägt zurück");
         Expect(got, "Boss: nach dem Sieg liegt die Belohnung in der Tasche");
+        Expect(Ask(dir, $"SELECT count(*) FROM character_dungeon_loot WHERE character_id = {pidHero} AND map = {big.Map} AND difficulty = 2 AND source = {big.Tid}") == 1
+            && Ask(dir, $"SELECT money FROM characters WHERE id = {pidHero}") >= big.Money && big.Money > 0, "Boss: Geld und Anspruch der Woche sind gespeichert");
+
+        // A boss with a bounty, on its map since the quests ask for it. Twice the coins for the first time
+        const int Wanted = 4792, Coins = 33554449;
+        var wolf = Quests.Enemies[2].First(n => n.Tid == Wanted);
+        await Say(hero, 115, 0, "!level 73");
+        await Say(hero, 115, 0, "!map 2");
+        Expect((await Arrive(hero)).Map == 2, "Kopfgeld: Reise zum Boss");
+        bool paid = false;
+        for (int i = 0; i < 150 && !paid; i++)
+        {
+            await Say(hero, 97, new LuaTable().Set("x", (double)wolf.X - 150).Set("y", (double)wolf.Y).Set("z", (double)wolf.Z));
+            await hero.Send(8, new byte[27]);
+            await hero.Send(9, cast);
+            await Task.Delay(120, all);
+            await Until(hero);
+            paid = i % 5 == 4 && Ask(dir, $"SELECT count(*) FROM character_items WHERE character_id = {pidHero} AND item_id = {Coins}") > 0;
+        }
+        Expect(paid && Ask(dir, $"SELECT sum(count) FROM character_items WHERE character_id = {pidHero} AND item_id = {Coins}") == 2 * WorldBosses.BountyOf(2, Wanted)!.Gifts.Single().Count
+            && Ask(dir, $"SELECT count(*) FROM character_dungeon_loot WHERE character_id = {pidHero} AND map = 2 AND source = {Wanted}") == 3, "Kopfgeld: beim ersten Mal doppelt, mit allen Ansprüchen gespeichert");
 
         // A dungeon with a single boss: with him the way out appears, also for who comes in later
         const int Small = 1007;

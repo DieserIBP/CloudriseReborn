@@ -44,6 +44,8 @@ sealed partial class Game
                         await WatchMausoleum(c, stop);
                         await WatchStory(c, stop);
                         await WatchScenes(c, stop);
+                        await WatchBiography(c, stop);
+                        if (!c.InWorld) break; // it can lead to another map
                     }
                     while (c.Quests is { } mine && c.Defeated.TryDequeue(out var won))
                     {
@@ -117,6 +119,7 @@ sealed partial class Game
                 foreach (var flag in _fight.FlagsOn(c.Place.Scene)) PutUp(c, flag);
                 (c.Watching, c.Telling) = (null, null);
                 await Quests.Enter(c, c.Quests, stop, n => !IsAwaited(c.Place, n.Uid));
+                await Biographies.Send(c, c.Quests, stop);
                 PresentExits(c);
                 await SaveQuests(c, stop); // some begin and end on arrival
                 await EnterMausoleumMap(c, stop);
@@ -164,6 +167,7 @@ sealed partial class Game
         c.HideAll();
         c.Selected = null;
         c.Quests = null;
+        c.Brought = null;
         c.Items = null;
         c.Mall = null;
         c.Mounts = null;
@@ -173,6 +177,7 @@ sealed partial class Game
         c.Resources = null;
         c.Visit.Clear();
         c.Defeated.Clear();
+        c.FieldDrops.Clear();
     }
 
     /// <summary>Loads a map on the client. It answers with "client enter", then the player appears there.</summary>

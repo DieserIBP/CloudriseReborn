@@ -153,6 +153,9 @@ static class Dungeons
             { Boss = true, Size = BossHealth * group * Config.Now.Bosses.Health, Power = group > 1 ? 1.5 : 1, Mode = difficulty };
     }
 
+    /// <summary>An enemy only a quest asks for, on a copy. Its rank counts in the open world only.</summary>
+    public static Quests.Npc Wanted(Quests.Npc n, int difficulty) => n with { Uid = Interlocked.Increment(ref _nextUid), Mode = difficulty, Size = 1 };
+
     /// <summary>
     /// Everybody to fight on a new copy: the bosses of this difficulty, the enemies the quests ask for there and groups of ordinary ones on the way to each boss,
     /// so many and so large as the settings say. The groups of one dungeon take turns through its kinds of enemies.
@@ -164,7 +167,7 @@ static class Dungeons
         var bosses = d.Stops.SelectMany(s => s.Bosses).Where(b => b.Difficulties.Contains(difficulty)).ToArray();
         foreach (var b in bosses) yield return Spawn(d.Modes[difficulty], difficulty, b);
         foreach (var n in Quests.Enemies.GetValueOrDefault(map, []))
-            if (bosses.All(b => b.Tid != n.Tid) && d.Hidden?.Bosses.Any(b => b.Tid == n.Tid) != true) yield return n with { Uid = Interlocked.Increment(ref _nextUid), Mode = difficulty };
+            if (bosses.All(b => b.Tid != n.Tid) && d.Hidden?.Bosses.Any(b => b.Tid == n.Tid) != true) yield return Wanted(n, difficulty);
         int kind = 0;
         foreach (var stop in d.Stops.Where(s => s.Bosses.Any(bosses.Contains)))
             foreach (var pack in stop.Groups(packs))

@@ -93,6 +93,9 @@ aus dem Spiel.
 Ausrüstung steht unter `gear`: die Chance beim Verstärken, wie viel Haltbarkeit eine Niederlage kostet und ob aufgewertete Stücke an die Figur
 gebunden sind. Das sind Regeln dieses Servers. Preise, Material und Grenzen kommen aus dem Spiel.
 
+Die Händler für Taumünzen und die Währungen der Weltbosse stehen unter `merchants`: `enabled` und `prices`, ein Faktor für alle ihre Preise.
+Waren und Plätze kommen aus dem Spiel, die Preise sind Schätzungen.
+
 Gilden stehen unter `guild`: Faktoren für ihre Erfahrung und ihre Gildenmarken und die höchste Erfahrung je Tag (das Spiel selbst zeigt 5000).
 
 Dungeons stehen unter `dungeons`: wie lange ein leerer bleibt, wie er ist, wann jemand hinausgebracht wird, der die Gruppe verlassen hat, wie viele
@@ -100,13 +103,15 @@ es gleichzeitig geben darf und ob die kleinste Gruppengröße des Spiels gilt. M
 `groups` (0 bis 6) bestimmt, wie viele Gruppen gewöhnlicher Gegner auf je 100 Metern Weg zu einem Boss warten, oder vor dem Boss, wo der Weg unbekannt ist. `groupSize` (1 bis 5) ist die Zahl der Gegner in einer Gruppe. `finderPlayers` ist die Zahl der Spieler, die
 die Gruppensuche zusammenbringt: 0 heißt wie im Spiel (10, große Dungeons 20), für einen kleinen Server passen 2 bis 5. Ein positiver Wert kann die Zielgröße der Warteschlange nur verkleinern.
 
+Gegner stehen unter `enemies`: `attack` und `stroll` sagen, ob sie von selbst angreifen und umherlaufen, `sight` ist ein Faktor für ihre Sichtweite. `elite` (3) und `boss` (10) sagen, wie viel mal so viel Leben diese außerhalb der Dungeons haben wie normale Gegner.
+
 Bosse stehen unter `bosses`: `health` ist ein Faktor für die Lebenspunkte aller Bosse, `world` schaltet die Bosse der offenen Welt an oder aus und
 `returnMinutes` sagt, wie lange diese nach einer Niederlage wegbleiben. `music` spielt in allen Kämpfen, deren Datei in `data\bosses` keine nennt, zum
 Beispiel `event:/bgm/2_2/bgm_temp_swhx_judabosszhandou`. Weitere Namen nennt im Spiel `!music`.
 
 Der Server erstellt beim ersten Start `data\loot.json`. Im Dungeon öffnet jeder berechtigte Spieler seine eigene Truhe. Pro Boss gibt es eine Chance auf Material oder Marken (`boss`, 100 %), auf gelistete Ausrüstung oder eine Kiste (`gear`, 50 %) und auf einen weiteren Gegenstand (`extra`, 5 %). Für die Abschlusstruhe gilt statt der Ausrüstungschance `completion` (100 %). Unter `progress` steht, was für 100 Prozent eines Dungeons zählt und wie lange der versteckte Gegner erreichbar ist und wann fehlende Gegner zum Platz des letzten Bosses kommen, unter `fairness` die Raids mit sicherer Ausrüstung, die Garantie nach Pech, die Klassengrenzen und der Vorzug für neue Teile, unter `tokens` die Zahl der Marken. Die Standardwerte sind Schätzungen. Pro erfolgreichem Wurf gibt es einen Gegenstand, sofern die Liste ihn vorsieht. Vorhandene Einstellungen haben Vorrang. Je nach Schwierigkeit gibt es täglich, donnerstags oder sonntags um 6 Uhr Serverzeit erneut Beute. Ein Zurücksetzen des Dungeons ändert daran nichts.
 
-Für andere Gegner gelten `listed` und `common` (Heiltränke ab Stufe 5). Bei gemeinsamer Beute bestimmen `rollSeconds` (60) und `assignSeconds` (120) die Dauer für „Bedarf vor Gier“ und „Leiter verteilt“. Eigene Listen ersetzen die Regeln der jeweiligen Quelle. `rates.drops` in `server.json` multipliziert alle Chancen. Nach Änderungen den Server neu starten.
+Für andere Gegner gelten `listed` und `common` (Heiltränke ab Stufe 5). Bei gemeinsamer Beute bestimmen `rollSeconds` (60) und `assignSeconds` (120) die Dauer für „Bedarf vor Gier“ und „Leiter verteilt“. Unter `field` steht, was Gegner außerhalb der Dungeons hinterlassen: die Chancen für `packages` und `gear` bei normalen Gegnern, Elite und Bossen, `specials`, `mostItemLevel`, die Faktoren `worthElite` und `worthBoss` für Erfahrung und Geld, `lateBounty` für Kopfgelder und `worldRare`, `worldGear` und `worldItemLevel` für Weltbosse. Eigene Listen ersetzen die Regeln der jeweiligen Quelle. `rates.drops` in `server.json` multipliziert alle Chancen. Nach Änderungen den Server neu starten.
 
 ## Was mit deinem Spiel passiert
 
