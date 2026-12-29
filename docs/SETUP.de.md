@@ -104,7 +104,7 @@ Bosse stehen unter `bosses`: `health` ist ein Faktor für die Lebenspunkte aller
 `returnMinutes` sagt, wie lange diese nach einer Niederlage wegbleiben. `music` spielt in allen Kämpfen, deren Datei in `data\bosses` keine nennt, zum
 Beispiel `event:/bgm/2_2/bgm_temp_swhx_judabosszhandou`. Weitere Namen nennt im Spiel `!music`.
 
-Was Gegner fallen lassen, steht in `data\loot.json`, die beim ersten Start entsteht: Chance und Menge für Gegner, für die das Spiel Beute
+Was Gegner fallen lassen, steht in `data\loot.json`, die beim ersten Start entsteht: Chance und Menge für Dungeonbosse und ihre Kisten (`boss`, 100 Prozent, wenn die Datei nichts anderes sagt), für andere Gegner, für die das Spiel Beute
 nennt, dasselbe für alle anderen (Heiltränke, unter Stufe 5 keine) und eigene Listen je Gegnernummer. `rates.drops` in `server.json` vervielfacht jede
 Chance. Hat der Gruppenleiter „Bedarf vor Gier“ oder „Leiter verteilt“ eingestellt, warten Funde ab der gewählten Güte auf diese Entscheidung.
 Wie lange, stellen `rollSeconds` (60) und `assignSeconds` (120) ein. Nach einer Änderung den Server neu starten.

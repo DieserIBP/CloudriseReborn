@@ -17,32 +17,42 @@ sealed partial class Game
     /// </summary>
     void Spoils(Enemy enemy, IReadOnlyDictionary<long, double> shares)
     {
-        // The groups first: their lock must not be taken while holding the list of players.
-        var groups = shares.ToDictionary(s => s.Key, s => _teams!.LootRules(s.Key));
         int difficulty = _instances.DifficultyOf(enemy.Scene); // 0 outside of dungeons
         lock (_world)
-        {
             // A boss of the open world has something for everybody.
             foreach (var gift in WorldBosses.GiftsOf(enemy.Npc.Uid))
                 foreach (long pid in shares.Keys)
                     if (_online.TryGetValue(pid, out var lucky) && lucky.Items is { } bag && Items.For(gift.Item, bag.Vocation)) lucky.Looted.Enqueue((gift.Item, gift.Count));
+        // The loot of most dungeon bosses lies in a chest. An own list of the owner of the server still counts for the boss itself.
+        if (PutChests(enemy, shares, difficulty) && !Loot.Now.Enemies.ContainsKey(enemy.Npc.Tid)) return;
+        ShareLoot(enemy.Map, enemy.Npc.Tid, enemy.Npc.Level, shares, difficulty, enemy.Npc.Boss && difficulty != 0);
+    }
+
+    /// <summary>Rolls what an enemy or a chest holds and shares it. Sure: a dungeon boss or its chest, see <see cref="Loot.Boss"/>.</summary>
+    void ShareLoot(int map, int tid, int level, IReadOnlyDictionary<long, double> shares, int difficulty, bool sure)
+    {
+        // The groups first: their lock must not be taken while holding the list of players.
+        var groups = shares.ToDictionary(s => s.Key, s => _teams!.LootRules(s.Key));
+        lock (_world)
+        {
             foreach (var party in shares.Where(s => _online.GetValueOrDefault(s.Key)?.Items is not null)
                 .GroupBy(s => groups[s.Key]?.Team ?? -s.Key, s => (Pid: s.Key, Conn: _online[s.Key], Share: s.Value)))
             {
                 var members = party.ToList();
                 var rules = groups[members[0].Pid];
                 bool Usable(int tid) => members.Any(m => Items.For(tid, m.Conn.Items!.Vocation));
-                foreach (var (tid, count) in Loot.Now.Roll(enemy.Map, enemy.Npc.Tid, enemy.Npc.Level, Usable, members.Sum(m => m.Share) * Config.Now.Rates.Drops, difficulty))
+                double share = members.Sum(m => m.Share);
+                foreach (var (item, count) in Loot.Now.Roll(map, tid, level, Usable, (sure ? Math.Max(1, share) : share) * Config.Now.Rates.Drops, difficulty, sure))
                 {
-                    var can = members.Where(m => Items.For(tid, m.Conn.Items!.Vocation)).ToList();
-                    if (rules is { Way: Teams.NeedFirst or Teams.LeaderAssigns } g && members.Count > 1 && Goods.QualityOf(tid) >= g.Grade)
+                    var can = members.Where(m => Items.For(item, m.Conn.Items!.Vocation)).ToList();
+                    if (rules is { Way: Teams.NeedFirst or Teams.LeaderAssigns } g && members.Count > 1 && Goods.QualityOf(item) >= g.Grade)
                     {
-                        Decide(g, tid, count, members.ConvertAll(m => (m.Pid, m.Conn)), [.. can.Select(m => m.Pid)]);
+                        Decide(g, item, count, members.ConvertAll(m => (m.Pid, m.Conn)), [.. can.Select(m => m.Pid)]);
                         continue;
                     }
                     var winner = can[Random.Shared.Next(can.Count)];
-                    winner.Conn.Looted.Enqueue((tid, count));
-                    var notice = Pickle.Pack(LootNotice, winner.Pid, new LuaTable().Set("uid", 0L).Set("tid", tid).Set("num", count));
+                    winner.Conn.Looted.Enqueue((item, count));
+                    var notice = Pickle.Pack(LootNotice, winner.Pid, new LuaTable().Set("uid", 0L).Set("tid", item).Set("num", count));
                     foreach (var m in members)
                         if (m.Pid != winner.Pid && m.Conn.InWorld) m.Conn.Post(World.ScriptFrame, notice);
                 }

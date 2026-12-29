@@ -65,6 +65,12 @@ Go to the first boss and fight for a while. Also hit until her golden bar is emp
 Fight Huang Chenshui, Gui Langjun and Gua Dazhuang.
 ? Does Huang Chenshui keep his distance, does Gui Langjun attack often, and does Gua Dazhuang glide evenly? Add what looks wrong.
 
+# Reward chest
+!level 73
+!dungeon 1001 1
+Defeat a boss, then click the chest beside the place where it stood.
+? Did a chest appear, did it open with one click, and was something in your bag afterwards?
+
 # Bosses of Chou Prison
 !dungeon 1003 2
 Fight Zi Sanqian and then Li Xiaotang. If it takes too long, !phase 2 jumps to the second phase.

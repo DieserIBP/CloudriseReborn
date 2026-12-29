@@ -31,6 +31,8 @@ sealed class Loot
 
     /// <summary>Enemies for which the client lists loot: one item of the list.</summary>
     public Rule Listed { get; init; } = new() { Chance = 30 };
+    /// <summary>The bosses of dungeons and their chests: one item of the list. A file from before this rule has it too.</summary>
+    public Rule Boss { get; init; } = new() { Chance = 100 };
     /// <summary>All other enemies: a healing potion that fits their level.</summary>
     public Rule Common { get; init; } = new() { Chance = 10 };
     /// <summary>Own lists by enemy number. They replace both rules above, every line is rolled by itself.</summary>
@@ -50,7 +52,7 @@ sealed class Loot
     /// What one defeated enemy leaves. Only items that somebody can use (<paramref name="usable"/>).
     /// The factor is the rate of the server, and the bonus of a group.
     /// </summary>
-    public List<(int Tid, int Count)> Roll(int map, int enemy, int level, Func<int, bool> usable, double factor, int difficulty = 0)
+    public List<(int Tid, int Count)> Roll(int map, int enemy, int level, Func<int, bool> usable, double factor, int difficulty = 0, bool boss = false)
     {
         List<(int, int)> result = [];
         if (Enemies.TryGetValue(enemy, out var own))
@@ -59,8 +61,8 @@ sealed class Loot
                 if (usable(e.Item) && Happens(e.Chance, factor)) result.Add((e.Item, Many(e.Min, e.Max)));
             return result;
         }
-        var listed = Items.LootOf(map, enemy, difficulty);
-        var (rule, pool) = listed.Length > 0 ? (Listed, listed) : (Common, Items.CommonLoot(level));
+        var listed = Items.LootOf(boss ? Items.LootMap(map, enemy) : map, enemy, difficulty);
+        var (rule, pool) = listed.Length > 0 ? (boss ? Boss : Listed, listed) : (Common, Items.CommonLoot(level));
         int[] can = [.. pool.Where(usable)];
         if (can.Length > 0 && Happens(rule.Chance, factor)) result.Add((can[Random.Shared.Next(can.Length)], Many(rule.Min, rule.Max)));
         return result;
@@ -75,7 +77,7 @@ sealed class Loot
         try { loot = JsonSerializer.Deserialize<Loot>(Regex.Replace(text, @"(?m)^\s*//.*$", ""), Format) ?? throw new JsonException("empty"); }
         catch (JsonException e) { throw new InvalidDataException($"{FileName} cannot be read{(e.LineNumber is { } line ? $", line {line + 1}" : "")}: {e.Message}"); }
         static bool Fine(double chance, int min, int max) => chance is >= 0 and <= 100 && min >= 1 && max >= min && max <= 1000;
-        if (loot.Listed is not { } a || loot.Common is not { } b || loot.Enemies is null || !Fine(a.Chance, a.Min, a.Max) || !Fine(b.Chance, b.Min, b.Max)
+        if (loot.Listed is not { } a || loot.Common is not { } b || loot.Boss is not { } c || !Fine(c.Chance, c.Min, c.Max) || loot.Enemies is null || !Fine(a.Chance, a.Min, a.Max) || !Fine(b.Chance, b.Min, b.Max)
             || loot.Enemies.Values.Any(l => l is null || l.Any(e => e is null || !Fine(e.Chance, e.Min, e.Max))))
             throw new InvalidDataException($"{FileName}: chance must be between 0 and 100, min at least 1 and max between min and 1000");
         if (loot.RollSeconds is < 5 or > 600 || loot.AssignSeconds is < 5 or > 600)
@@ -96,7 +98,10 @@ sealed class Loot
         // Loot of the enemies. Change it and restart the server. "drops" under rates in server.json multiplies every chance.
         // These amounts and chances are our own rules: the client of the game does not contain them.
         {
-            // Enemies for which the client lists loot (mostly bosses): one item of that list.
+            // The bosses of dungeons and their reward chests: one item of the list the client has for them.
+            "boss": { "chance": 100, "min": 1, "max": 1 },
+
+            // Other enemies for which the client lists loot: one item of that list.
             "listed": { "chance": 30, "min": 1, "max": 1 },
 
             // All other enemies: a healing potion that fits their level (none below level 5). Chance 0 switches it off.

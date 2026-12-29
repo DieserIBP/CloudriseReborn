@@ -57,6 +57,10 @@ static class Items
         return lists[best];
     }
 
+    /// <summary>The map whose list counts for a boss. Some dungeons are the harder half of another one, the client lists their loot there.</summary>
+    public static int LootMap(int map, int enemy) => Data.Drops.GetValueOrDefault(map)?.ContainsKey(enemy) == true ? map
+        : Data.Drops.Where(m => Dungeons.All.ContainsKey(m.Key) && m.Value.ContainsKey(enemy)).Select(m => m.Key).FirstOrDefault(map);
+
     /// <summary>The healing potions for an enemy of this level: the best ones it reaches.</summary>
     public static int[] CommonLoot(int level)
     {

@@ -28,6 +28,19 @@ static partial class SelfTest
         var own = new Loot { Listed = new() { Chance = 100 }, Enemies = new() { [Boss] = [new() { Item = Potion, Chance = 100, Min = 2, Max = 3 }, new() { Item = Potion, Chance = 0 }] } };
         Expect(own.Roll(Map, Boss, 50, All, 1) is [var mine] && mine.Tid == Potion && mine.Count is 2 or 3, "eine eigene Liste ersetzt die Regeln");
 
+        Expect(new Loot { Listed = new(), Common = new() }.Roll(Map, Boss, 50, All, 1, 4, true) is [var certain] && easy.Contains(certain.Tid) && Loot.Parse("{\"listed\":{\"chance\":30}}").Boss.Chance == 100
+            && new Loot { Boss = new() }.Roll(Map, Boss, 50, All, 1, 4, true).Count == 0 && Refused("{\"boss\":{\"chance\":101}}"), "Dungeonbosse geben sicher etwas, auch mit einer älteren loot.json");
+        foreach (var (id, d) in Dungeons.All)
+            foreach (int mode in d.Modes.Keys)
+            {
+                bool Gives(int tid) => new Loot().Roll(id, tid, 50, _ => true, 1, mode, true) is [var one] && Items.LootOf(Items.LootMap(id, tid), tid, mode).Contains(one.Tid);
+                foreach (var s in d.Stops.Where(s => s.Bosses.Any(b => b.Difficulties.Contains(mode))))
+                    Expect(Dungeons.ChestAt(s.Chests, mode) is { } box ? Gives(box.Tid) && s.ChestAt.Length == 4 : s.Bosses.Any(b => Gives(b.Tid)), $"Dungeon {id}, Schwierigkeit {mode}: Boss {s.Bosses[0].Tid} hat Beute");
+                if (Dungeons.ChestAt(d.Rewards, mode) is { } last) Expect(Gives(last.Tid), $"Dungeon {id}, Schwierigkeit {mode}: Kiste für den Abschluss");
+            }
+        Expect(Dungeons.All[1001].Stops.Select(s => Dungeons.ChestAt(s.Chests, 1)!.Tid).SequenceEqual([10000167, 10000168, 10000169]) && Dungeons.ChestAt(Dungeons.All[1001].Rewards, 1)!.Tid == 10000170
+            && Dungeons.ChestAt(Dungeons.All[1028].Stops[0].Chests, 3)!.Tid == 10000273 && Dungeons.ChestAt(Dungeons.All[1010].Stops[0].Chests, 2)!.Tid == 10000185, "Kisten gehören zum Boss ihres Namens");
+
         var bag = Bag.From(null, 1);
         int stack = Items.Of(Potion)!.Stack;
         Expect(bag.Loot(Potion, 1) == true, "Beute liegt in der Tasche");

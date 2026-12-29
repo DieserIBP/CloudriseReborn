@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 79; // raise it when the exported files change, then they are created again
+    public const int Version = 80; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -504,7 +504,10 @@ static partial class Content
                 taken.AddRange(stops[i].Packs.Select(p => p[0]));
             }
             foreach (var at in stops.SelectMany(s => s.Bosses.Select(b => b.Place).Concat(s.Packs.SelectMany(p => p)))) from.Lives(id, at);
-            all[id] = new(Str(d, "name"), modes, door, exit, [.. stops], [.. kinds.Select(k => Template(k))], Int(scene, "is_raid") == 1);
+            var rewards = ChestContent(from, id, stops, tid => Template(tid));
+            for (int i = 0; i < stops.Count; i++)
+                stops[i] = stops[i] with { ChestAt = Beside(stops[i].Bosses[0].Place, 300, 90), RewardAt = Beside(stops[i].Bosses[0].Place, 600, 90) };
+            all[id] = new(Str(d, "name"), modes, door, exit, [.. stops], [.. kinds.Select(k => Template(k))], Int(scene, "is_raid") == 1) { Rewards = rewards };
         }
         Program.Log($"{all.Count} dungeons, {all.Values.Count(d => d.Door is not null)} of them with an entrance, {all.Values.Sum(d => d.Stops.Sum(s => s.Bosses.Length))} bosses, ordinary enemies in {all.Values.Count(d => d.Stops.Any(s => s.Packs.Length > 0))} of them");
         return new(all, Template(Passage), Template(Exit));

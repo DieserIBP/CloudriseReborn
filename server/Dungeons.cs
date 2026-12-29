@@ -20,12 +20,22 @@ static class Dungeons
     public sealed record Queue(int Id, int Map, int Difficulty, int Level, int Players, int Patience);
     public sealed record Stand(int Map, float[] Place, Dictionary<string, JsonElement> Template);
     public sealed record Boss(int Tid, float[] Place, int[] Difficulties, Dictionary<string, JsonElement> Template);
+    /// <summary>A reward chest and the difficulties for which the client lists loot in it.</summary>
+    public sealed record Chest(int Tid, int[] Difficulties, Dictionary<string, JsonElement> Template);
     /// <summary>One or more bosses who stand together, where one arrives, the portal that leads on and the spots for groups of ordinary enemies.</summary>
     public sealed record Stop(float[] Arrive, float[] Gate, Boss[] Bosses)
     {
         public float[][][] Packs { get; init; } = [];
+        /// <summary>The chests of these bosses, where one of them stands, and where the one for the whole dungeon stands if these were the last bosses.</summary>
+        public Chest[] Chests { get; init; } = [];
+        public float[] ChestAt { get; init; } = [];
+        public float[] RewardAt { get; init; } = [];
     }
-    public sealed record Dungeon(string Name, SortedDictionary<int, Mode> Modes, Stand? Door, float[] Exit, Stop[] Stops, Dictionary<string, JsonElement>[] Ordinary, bool Raid = false);
+    public sealed record Dungeon(string Name, SortedDictionary<int, Mode> Modes, Stand? Door, float[] Exit, Stop[] Stops, Dictionary<string, JsonElement>[] Ordinary, bool Raid = false)
+    {
+        /// <summary>The chests for a cleared dungeon.</summary>
+        public Chest[] Rewards { get; init; } = [];
+    }
     public sealed record File(SortedDictionary<int, Dungeon> Dungeons, Dictionary<string, JsonElement> Gate, Dictionary<string, JsonElement> Exit);
 
     static readonly File Data = Content.Load<File>("dungeons.json");
@@ -37,6 +47,10 @@ static class Dungeons
         .Select(m => new Queue(m.Value.Search!.Id, d.Key, m.Key, m.Value.Level, m.Value.Search.Players, m.Value.Search.Patience))).ToDictionary(q => (long)q.Id);
     public static IReadOnlyCollection<Queue> Searches => Queues.Values;
     public static Queue? QueueOf(long id) => Queues.GetValueOrDefault(id);
+
+    /// <summary>The chest for a difficulty. As with all loot the nearest easier one counts if there is none.</summary>
+    public static Chest? ChestAt(Chest[] chests, int difficulty) =>
+        chests.Where(c => c.Difficulties.Any(d => d <= difficulty)).MaxBy(c => c.Difficulties.Where(d => d <= difficulty).Max());
 
     const long FirstDoor = 4_000_000, FirstGate = 4_100_000;
     /// <summary>The number of the way out in the list of the gates of a dungeon, the others are the stops.</summary>
