@@ -3,7 +3,7 @@ id: SYS-DUNGEONS
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: 0400d638a558f087e13f7179ebb0a2a5f43cff9506965e1fa99a2ca8b9d76714
+source_digest: 58a71199043cce5256d65510f7bc6adeecc3d99bd91fc7c7532ce5e740668bbb
 review_interval_days: 30
 sources: [server/Instances.cs, server/Dungeons.cs, server/Game.Dungeons.cs, server/Game.Scenes.cs, server/Content.Packs.cs, server/Content.Routes.cs, server/Content.Chests.cs]
 tests: [D01, D02, D04, D12]
@@ -19,6 +19,8 @@ The client holds neither the arrival nor the places of ordinary enemies. RouteCo
 Yemo City (1028) has hand-set data in Routes. The way leads from the entrance area to Wu Yeyu. Her portal leads in front of the palace, where cutscene cg_d55_03 shows the player, because no way on foot connects both halves. From Mengdu (5665) one walks to the last three. Ordinary enemies are 5712 to 5717, then 5718 to 5720. The neighbouring numbers used before were pirates and terracotta warriors of other places.
 
 The minimap needs the picture of the right half in property 227. Areas knows both halves of 1028, and those of 1002 and 2525. In 1009 and 1033 such pictures lie above each other, there the first one stays.
+
+The two portals out, at the start and next to the last bosses, appear when every boss of the difficulty is defeated. In 1028 the last fight is Yi Siwen, Mona and Yi Jiatuo. Before that !leave, the third death button and the travel points of the map lead out.
 
 ## Cutscenes and map changes
 

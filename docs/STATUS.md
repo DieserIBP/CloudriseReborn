@@ -2,7 +2,9 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
-Area skills from afar only hit what stood next to the attacker, because the server put every circle around the attacker. In the dungeon runs of 2026-12-29 the bosses lost only about a fifth to a quarter of what the casts of both players would have done if all had hit. Such skills now strike around their target. Self-test only, export 85, retest in the client, see [K17](CLIENT-TESTS.md). The server does not log damage, so the share of one player in a group cannot be told afterwards.
+Area skills from afar only hit what stood next to the attacker, because the server put every circle around the attacker. In the dungeon runs of 2026-12-29 the bosses lost only about a fifth to a quarter of what the casts of both players would have done if all had hit. Such skills now strike around their target. Self-test only, export 86, retest in the client, see [K17](CLIENT-TESTS.md). The server does not log damage, so the share of one player in a group cannot be told afterwards.
+
+Dungeon bosses and their chests now also leave equipment for the class and level of the group, of the item level the entrance window shows, and the boxes that promise equipment open. How many pieces is our own rule `gear` in loot.json. Bars for opening, gathering and crafting now close, the old end message was ignored by the client. Self-test only, retest [D11](CLIENT-TESTS.md). Export 85.
 
 Administrators can raise a fallen player, themselves or their group on the spot with `!revive`, also in a dungeon and while "Revive here" still waits. Self-test only, it is open whether the client lets a fallen character type, see [K16](CLIENT-TESTS.md).
 
@@ -18,7 +20,7 @@ Only critical hits seemed to do damage. A measurement with all ten classes on pr
 
 Rock-paper-scissors now tells the result in the chat. The self-test covers the line, the real client has not shown it yet, see [S10](CLIENT-TESTS.md).
 
-Defeated dungeon bosses now leave the reward chest the client has for them, and a second one stands there after the last boss. Before, bosses with a chest were treated like ordinary enemies and gave almost nothing. The self-test opens one and checks that every boss of every difficulty has loot. The real client has not shown a chest yet, see [D11](CLIENT-TESTS.md). The self-test part spiel has 120 seconds now, its fixed waits alone take about 57. The two items of the easiest difficulty have no use on the server yet, see [Loot](03-Systems/Loot.md).
+Defeated dungeon bosses now leave the reward chest the client has for them, and a second one stands there after the last boss. Before, bosses with a chest were treated like ordinary enemies and gave almost nothing. The self-test opens one and checks that every boss of every difficulty has loot. On 2026-12-29 chests appeared and opened in Yemo City in a real session, see [D11](CLIENT-TESTS.md). The self-test part spiel has 120 seconds now, its fixed waits alone take about 57.
 
 The mausoleum on map 5 stays hidden after the opening scene and replaces the sword terrace while a vision quest (2941 to 2948) is active. Its quest enemies stand on its floor, export 79. The self-test walks through the whole chain. Visibility, floor and lighting in the real client are unverified, see [W11](CLIENT-TESTS.md).
 
@@ -40,7 +42,7 @@ The rider test now measures the rush up to its stop frame. The previous fixed wi
 
 Since 2026-12-29 gems can be put into sockets, and every stone for strengthening has a source. Export 80 and one more database step. Automated tests only, nobody has seen it in the client: repeat `!test` or B07. Senior gems remain refused and 73 gems of higher levels have no source yet, see [Equipment](03-Systems/Equipment.md).
 
-On 2026-12-29 the owner reported for Yemo City (1028) an arrival in front of the boss, missing enemies and missing cutscenes. One now walks to the bosses past soldiers, four cutscenes play and the map changes with them. Dungeons with a usable waypoint net got a start farther away and enemies along the way as well. Start place, moments of the cutscenes and meaning of the map parts are inferred, export 83. On the same day two clients started at the new place and played the first three cutscenes. The minimap showed the wrong half after the first portal and is revised with export 84. The rest is self-test only, check D02 and D12. Cutscenes of other dungeons are not assigned, see [Dungeons](03-Systems/Dungeons.md).
+On 2026-12-29 the owner reported for Yemo City (1028) an arrival in front of the boss, missing enemies and missing cutscenes. One now walks to the bosses past soldiers, four cutscenes play and the map changes with them. Dungeons with a usable waypoint net got a start farther away and enemies along the way as well. Start place, moments of the cutscenes and meaning of the map parts are inferred, export 83. On the same day two clients started at the new place and played the first three cutscenes. The minimap showed the wrong half after the first portal and is revised with export 84. At the owner's wish the portals out appear only when all bosses are defeated, in every dungeon (D04). The rest is self-test only, check D02 and D12. Cutscenes of other dungeons are not assigned, see [Dungeons](03-Systems/Dungeons.md).
 
 The changelog groups changes by Berlin calendar date. Documentation checks reject undated, repeated or out-of-order day headings.
 

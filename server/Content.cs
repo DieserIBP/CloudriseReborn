@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 85; // raise it when the exported files change, then they are created again
+    public const int Version = 86; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -95,7 +95,7 @@ static partial class Content
         ["collection"] = 4, ["emotion_act"] = 3, ["model_binds_client"] = 2, ["model_binds_action_client"] = 2, ["monster_action"] = 4,
         ["guild_lv"] = 3, ["guild_ability"] = 5, ["guild_quest"] = 4, ["guild_quest_progress"] = 4,
         ["submaps"] = 3, ["areas"] = 3, ["path_infos"] = 5,
-        ["dungeons"] = 3, ["catalog_boss_list"] = 3, ["arena_queue"] = 3, ["catalog_skill_list"] = 3, ["world_boss"] = 2,
+        ["dungeons"] = 3, ["dungeon_process"] = 2, ["catalog_boss_list"] = 3, ["arena_queue"] = 3, ["catalog_skill_list"] = 3, ["world_boss"] = 2,
         ["home_templates"] = 4, ["facility_templates"] = 5, ["homeland_templates"] = 4, ["seed_templates"] = 4, ["seed_extra_templates"] = 3, ["prefab_limit_templates"] = 3,
         ["galaxy"] = 8, ["pets"] = 5, ["ai_data"] = 2,
         ["home_objects"] = 3, ["home_recipe_templates"] = 5, ["home_recipe_learn_templates"] = 5, ["model_binds_home"] = 2, ["quest_templates"] = 5,
@@ -469,6 +469,22 @@ static partial class Content
     /// book of bosses, `catalog_boss_list`. A boss without a place there (most hidden last ones) is left out. Where players arrived is not in the client:
     /// see RouteContent. A portal leads to some 15 meters from the next boss, which is our own choice.
     /// </summary>
+    /// <summary>
+    /// The item level the entrance window of the client shows for each difficulty. It names none for heroic and for the practice of the large
+    /// dungeons. Our own rule: heroic follows the nearest easier difficulty, practice the easiest one. The number of the picture is the order.
+    /// </summary>
+    static Dictionary<(int Map, int Difficulty), int> GearLevels(Table rows)
+    {
+        var all = new Dictionary<(int, int), int>();
+        foreach (var dungeon in rows.Values.OfType<Table>().GroupBy(r => Int(r, "dwSceneTID")))
+        {
+            var order = dungeon.OrderBy(r => Str(r, "szDifficultyImg"), StringComparer.Ordinal).ToArray();
+            int last = order.Select(r => Int(r, "nDropInfo")).FirstOrDefault(l => l > 0);
+            foreach (var r in order) all[(dungeon.Key, Int(r, "nDifficulty"))] = last = Int(r, "nDropInfo") is > 0 and var own ? own : last;
+        }
+        return all;
+    }
+
     static Dungeons.File DungeonContent(Source from)
     {
         const int Entrance = 89, Passage = 148, Exit = 156; // new_npcs: a dungeon's entrance, a portal circle, a portal
@@ -491,6 +507,7 @@ static partial class Content
         // 3 and 6 are the kinds the entrance window of the client looks for: dungeons and large dungeons.
         var searches = from.Tables["arena_queue"].Values.OfType<Table>().Where(q => Int(q, "queue_type") is 3 or 6).OrderBy(q => Int(q, "id"))
             .GroupBy(q => (Int(q, "scene_tid"), Int(q, "scene_lv"))).ToDictionary(g => g.Key, g => new Dungeons.Search(Int(g.First(), "id"), Int(g.First(), "max_num"), Int(g.First(), "commit_time")));
+        var gear = GearLevels(from.Tables["dungeon_process"]);
         foreach (var d in from.Tables["dungeons"].Values.OfType<Table>())
         {
             int id = Int(d, "ID");
@@ -498,7 +515,7 @@ static partial class Content
             var modes = new SortedDictionary<int, Dungeons.Mode>();
             foreach (var (i, difficulty) in Sub(d, "difficulty") ?? [])
                 if (IsOpen(Str(Sub(d, "open_time"), i)) && Str(Sub(d, "array"), i).Split('-') is [var least, var most] && int.TryParse(least, out int min) && int.TryParse(most, out int max))
-                    modes[(int)(long)difficulty!] = new((int)Num(Sub(d, "level"), i), min, max) { Search = searches.GetValueOrDefault((id, (int)(long)difficulty!)) };
+                    modes[(int)(long)difficulty!] = new((int)Num(Sub(d, "level"), i), min, max) { Search = searches.GetValueOrDefault((id, (int)(long)difficulty!)), Gear = gear.GetValueOrDefault((id, (int)(long)difficulty!)) };
             if (modes.Count == 0) continue;
 
             var ground = from.GroundOf(id);
@@ -897,6 +914,9 @@ static partial class Content
         return (stations, maps);
     }
 
+    /// <summary>The texts of the boxes with "one random piece of equipment of item level N", from a certain boss or for the own class.</summary>
+    static readonly System.Text.RegularExpressions.Regex GearBox = new(@"获得(?:随机)?一件(?:\[[^\]]*\]掉落的)?(?:本职业)?(\d+)(?:装等|等)(?:的随机)?装备");
+
     /// <summary>All items with the rules for where they go, what using them does, and where the client says they come from: quests and enemies.</summary>
     static object ItemContent(Dictionary<string, Table> t)
     {
@@ -917,7 +937,8 @@ static partial class Content
                 .Select(g => new[] { int.Parse(g[0]) << 24 | int.Parse(g[1]), int.Parse(g[2]) }).ToArray();
             int mount = Sub(t["collection"], (long)(int.TryParse(Str(effects, "Effect_mount"), out int c) ? c : 0)) is { } x && Int(x, "klass") == Mounts.Kind ? c : 0;
             int pet = PetLook(effects) is > 0 and var look && Sub(Sub(t.GetValueOrDefault("pets"), "pet_show_sheet"), (long)look) is not null ? look : 0;
-            if (money != 0 || heal != 0 || gives.Length > 0 || mount != 0 || pet != 0) uses[tid] = new(Int(i, "consume_count"), money, heal, gives, mount, pet);
+            int gear = tid >> 24 == 1 && Int(i, "usable") != 0 && GearBox.Match(Str(i, "tips_desc")) is { Success: true } box ? int.Parse(box.Groups[1].Value) : 0;
+            if (money != 0 || heal != 0 || gives.Length > 0 || mount != 0 || pet != 0 || gear != 0) uses[tid] = new(Int(i, "consume_count"), money, heal, gives, mount, pet, gear);
         }
         var rewards = new SortedDictionary<int, SortedSet<int>>();
         // The client lists the loot of an enemy for every difficulty of its map, with the numbers its dungeons use.

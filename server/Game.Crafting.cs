@@ -199,20 +199,26 @@ sealed partial class Game
         var character = c.Selected;
         time = (int)(Math.Clamp(time, 0, 600_000) * CastScale);
         if (time > 0) await c.Send(stop, CastStart, progress.Type, progress.Recipe, time, text, false, false, false);
+        bool Stays() => c.InWorld && c.Selected == character && c.Place.Scene == from.Scene && _fight.DeathOf(Pid(character!)) is null
+            && Math.Pow(c.Place.X - from.X, 2) + Math.Pow(c.Place.Y - from.Y, 2) <= CastDrift * CastDrift;
         async Task Finish()
         {
-            if (time > 0) await Task.Delay(time);
+            // Whoever walks away or falls does not have to wait for the end.
+            bool stayed = true;
+            for (long end = Environment.TickCount64 + time; end - Environment.TickCount64 is > 0 and var left && c.Casting == token && (stayed = Stays());) await Task.Delay((int)Math.Min(left, 200));
             await c.Gate.WaitAsync();
             try
             {
                 if (c.Casting != token) return;
                 c.Casting = null;
-                if (time > 0 && progress.Type == 0) await c.Send(CancellationToken.None, CastStop, 0);
                 bool made = false;
-                if (c.InWorld && c.Selected == character && c.Place.Scene == from.Scene && _fight.DeathOf(Pid(character!)) is null
-                    && Math.Pow(c.Place.X - from.X, 2) + Math.Pow(c.Place.Y - from.Y, 2) <= CastDrift * CastDrift) made = await then();
-                else c.Log($"{text} was called off");
-                if (progress.Type != 0) await c.Send(CancellationToken.None, CastStop, made, progress.Type, progress.Recipe, false);
+                try
+                {
+                    if (stayed && Stays()) made = await then();
+                    else c.Log($"{text} was called off");
+                }
+                // The client only closes its bar for true (done) or false (interrupted), and only for the kind it was opened with.
+                finally { if (time > 0 || progress.Type != 0) await c.Send(CancellationToken.None, CastStop, made, progress.Type, progress.Recipe, false); }
             }
             catch (Exception e) { c.Log($"{text} failed: {e.Message}"); }
             finally { c.Gate.Release(); }
