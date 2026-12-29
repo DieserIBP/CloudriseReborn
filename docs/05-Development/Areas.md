@@ -44,7 +44,7 @@
 | Phase | Priority | Task | Status | Depends on | Client checks |
 |---|---|---|---|---|---|
 | 1 | 1 | [GRP-001](Tasks/GRP-001.md) · Verify a complete cooperative dungeon run | review | — | T08, K08, K13, S06, S09, D11, D14, D04 |
-| 2 | 1 | [DNG-001](Tasks/DNG-001.md) · Reach and finish every dungeon through normal play | backlog | — | T06, D01, D02, D04, D12, D13, D15 |
+| 2 | 1 | [DNG-001](Tasks/DNG-001.md) · Reach and finish every dungeon by its original route | backlog | — | T06, D01, D02, D04, D12, D13, D15 |
 | 2 | 1 | [DNG-002](Tasks/DNG-002.md) · Bring NPC allies into small dungeon parties | backlog | [DNG-001](Tasks/DNG-001.md) | T07 |
 
 ## Equipment and economy

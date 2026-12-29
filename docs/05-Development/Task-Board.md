@@ -51,7 +51,7 @@ No tasks.
 | 1 | 1 | [CMB-004](Tasks/CMB-004.md) · Align projectile travel and cast timing with haste | backlog | — | T02, K17, K18, K15 |
 | 1 | 1 | [CMB-005](Tasks/CMB-005.md) · Resolve displacement, stealth and immunity | backlog | — | T03 |
 | 2 | 1 | [BAL-001](Tasks/BAL-001.md) · Balance damage, healing and enemy difficulty | backlog | [CMB-003](Tasks/CMB-003.md) | T04, K19, K13, D09 |
-| 2 | 1 | [DNG-001](Tasks/DNG-001.md) · Reach and finish every dungeon through normal play | backlog | — | T06, D01, D02, D04, D12, D13, D15 |
+| 2 | 1 | [DNG-001](Tasks/DNG-001.md) · Reach and finish every dungeon by its original route | backlog | — | T06, D01, D02, D04, D12, D13, D15 |
 | 2 | 1 | [DNG-002](Tasks/DNG-002.md) · Bring NPC allies into small dungeon parties | backlog | [DNG-001](Tasks/DNG-001.md) | T07 |
 | 2 | 1 | [EQP-004](Tasks/EQP-004.md) · Trace equipment progression to endgame | backlog | — | T30, B04, B05, B07 |
 | 2 | 1 | [PRG-001](Tasks/PRG-001.md) · Play from character creation to endgame without admin help | backlog | — | T05, W01, W11, W12, W13 |

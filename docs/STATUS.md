@@ -2,6 +2,8 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
+**2026-12-29 dungeon access.** [DNG-001](05-Development/Tasks/DNG-001.md) requires the original route for every map. Nine routes need research and 22 existing entrances need comparison. No substitute access.
+
 **2026-12-29 planning update.** Start with the seven [current tasks](05-Development/Task-Board.md#now) in [phase one](ROADMAP.md). The new T01–T50 procedures describe planned checks. No new client evidence. Retest mail before auctions on map 3 (S02 partial, S03 failed). Housing remains closed except for reported bugs.
 
 Five merchants on map 14 take Dew coins and the world boss currencies since 2026-12-29. Places, currencies and most goods come from the client, all prices are estimates (`merchants` in server.json). The original also asked for reputation, which is waived. Titles, portraits, name cards, music and the week-long vials are left out because the server lacks their effects. Self-test only, export 94, no database step. The merchants still missing are planned in [VND-001](05-Development/Tasks/VND-001.md). Check [B09](CLIENT-TESTS.md), see [Vendors](03-Systems/Vendors.md).

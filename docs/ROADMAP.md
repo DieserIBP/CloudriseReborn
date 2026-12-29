@@ -16,7 +16,9 @@ Start with boss 9009 and Blade Heart. Compare rotations for all ten classes, pro
 
 Follow [PRG-001](05-Development/Tasks/PRG-001.md) without commands. Cover distinct class starts, tutorials, quest offers on both maps, NPC signs, location triggers, cutscenes, respawn, star maps, gear sources and balance. Check all 31 dungeon maps and investigate NPC support for small parties.
 
-**Exit check** — Trace one continuous ordinary account run through the main story and an endgame upgrade. Document each class opening separately. Verify intended dungeon entrances, completion, reconnects and exits, then repeat representative runs alone and in pairs.
+**Original access only.** [DNG-001](05-Development/Tasks/DNG-001.md) covers every dungeon and raid. Document the original route and unlock conditions for each map. Check guides and websites against client data. Leave unresolved routes open without substitute entrances.
+
+**Exit check** — Trace one continuous ordinary account run through the main story and an endgame upgrade. Document each class opening separately. Verify original dungeon entrances, completion, reconnects and exits, then repeat representative runs alone and in pairs.
 
 ## Phase three — Reasons to return
 

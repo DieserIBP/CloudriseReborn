@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-29
 
+- Improved: **Original dungeon routes** The plan requires the original way into every dungeon and raid.
+  Verify all 31 routes against version-specific sources and keep unknown ones open.
+
 - Improved: **Gameplay roadmap** The plan now starts with class skills, combat timing, flight and playing together.
   Added 50 tasks with client checks, a focused queue and views by area and work state.
 

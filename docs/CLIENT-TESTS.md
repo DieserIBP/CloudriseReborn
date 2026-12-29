@@ -97,7 +97,7 @@ These scenarios describe acceptance goals. Confirm version support and rules bef
 | T03 | open | CMB-005 — Use each effect against a valid and immune target near terrain. Verify position, visibility and damage on both clients after expiry. |  |
 | T04 | open | BAL-001 — Repeat comparable ordinary, elite and boss fights solo and in a party. Compare roles and document tuning ranges and outliers. |  |
 | T05 | open | PRG-001 — With a fresh ordinary character finish the tutorial, story, skill unlocks, profession introduction, first dungeon and an endgame upgrade. Relog between milestones. Flag every intervention. |  |
-| T06 | open | DNG-001 — Check permitted and refused entry without commands. Use the intended route, finish objectives, claim the chest, exit and reenter each supported map. Record exceptions and reset behavior. |  |
+| T06 | open | DNG-001 — Compare each of the 31 maps with its cited original route and prerequisites. Keep unresolved routes open. Check permitted and refused entry without commands. Follow the original route, finish objectives, claim the chest, exit and reenter each supported map. Record exceptions and reset behavior. |  |
 | T07 | open | DNG-002 — Enter solo and as a pair with allies. Check threat, healing, death, party limits, player loot and cleanup on exit. |  |
 | T08 | open | GRP-001 — Form a party, transfer threat, heal, revive, reconnect and finish together. Compare rolls, separate chests and return positions on both clients. |  |
 | T09 | open | ECO-001 — With two accounts list, bid, withdraw, buy and expire goods. Reconcile fees, deposits and delivery after relog, including a full bag and repeated collection. |  |
