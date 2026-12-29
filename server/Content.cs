@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 90; // raise it when the exported files change, then they are created again
+    public const int Version = 91; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -82,7 +82,7 @@ static partial class Content
     // How deep each table is read. A new topic adds its own line, a table may be named by several.
     static readonly Dictionary<string, int> Depths = new()
     {
-        ["scene"] = 3, ["traffic"] = 6,
+        ["scene"] = 3, ["traffic"] = 6, ["biography"] = 5,
         ["quest_name"] = 5, ["quest"] = 6, ["quest_target"] = 5, ["new_npcs"] = 5, ["quest_camera"] = 10, ["quest_level"] = 3, ["cutscene"] = 2, ["cutscene_replay"] = 3,
         ["skill_book_by_vocation"] = 4, ["skill_choice"] = 4, ["skill_upgrade"] = 5, ["skill_group_set"] = 3, ["remnant_page"] = 3, ["skill"] = 4, ["instant_effect"] = 3, ["buff"] = 4, ["skill_combo"] = 3, ["vocation_initequip_templ"] = 5, ["vocation_templ"] = 3, ["fight_npc_prop"] = 2, ["mastery_templ"] = 3,
         ["model_avatar_configs"] = 2, ["weapon_avatar_configs"] = 2, ["passive_skill"] = 3,
@@ -150,8 +150,8 @@ static partial class Content
         WriteItems(from);
         WriteEquips(from);
         from.Story = StoryScenes(from);
-        WriteStory(from);
         WriteQuests(from);
+        WriteStory(from); // after the quests, the scenes of the biographies look for theirs
         WriteLevels(from);
         WriteExteriors(from);
         WriteShops(from); // after the quests, which place the merchants
@@ -782,11 +782,16 @@ static partial class Content
 
     static void WriteEquips(Source from) => Write("equips.json", EquipContent(from.Tables), true);
 
-    static void WriteQuests(Source from) => Write("quests.json", QuestContent(from.Tables, from.Story, from.GroundOf, from.StationOf, put =>
+    static void WriteQuests(Source from)
     {
-        foreach (var (map, m) in from.Maps)
-            if (from.StationOf(map) is { } at) from.Merchants[map] = PlaceMerchants(from.Tables["npcs"], m.Name, at, from.GroundOf(map), (tid, place) => put(map, tid, place));
-    }, from.Lives));
+        Write("quests.json", QuestContent(from.Tables, from.Story, from.GroundOf, from.StationOf, put =>
+        {
+            foreach (var (map, m) in from.Maps)
+                if (from.StationOf(map) is { } at) from.Merchants[map] = PlaceMerchants(from.Tables["npcs"], m.Name, at, from.GroundOf(map), (tid, place) => put(map, tid, place));
+        }, from.Lives, out var quests));
+        WriteBiographies(from, quests);
+        from.Story = [.. from.Story, .. BiographyScenes(from, quests)];
+    }
 
     static void WriteLevels(Source from) =>
         Write("levels.json", (Sub(from.Tables["player_course_lv"], "ups") ?? []).Where(l => l.Key is long and >= Levels.First and <= Levels.Last && l.Value is long).ToDictionary(l => (int)(long)l.Key, l => l.Value));
@@ -1346,7 +1351,8 @@ static partial class Content
     /// on the server, those where the client says whom or which place each step leads to.
     /// NPCs stand where the cutscenes of the quests show them; actor template 1 is the player.
     /// </summary>
-    static object QuestContent(Dictionary<string, Table> t, Story.Scene[] story, Func<int, Ground?> groundOf, Func<int, float[]?> stationOf, Action<Action<int, int, float[]>> merchants, Action<int, float[]> lives)
+    static object QuestContent(Dictionary<string, Table> t, Story.Scene[] story, Func<int, Ground?> groundOf, Func<int, float[]?> stationOf, Action<Action<int, int, float[]>> merchants, Action<int, float[]> lives,
+        out SortedDictionary<int, Quests.Quest> loaded)
     {
         var names = t["quest_name"].Values.OfType<Table>().ToDictionary(q => Int(q, "ID"));
         // Where a place comes from if not from an actor of a cutscene, see PlaceTheRest
@@ -1380,6 +1386,7 @@ static partial class Content
                 }
 
         PlaceTheRest(t, names, actors, from, groundOf);
+        var steps = BiographySteps(t);
         var givers = names.Values.SelectMany(q => new[] { Int(q, "accept_npc_id"), Int(q, "submit_npc_id") }).ToHashSet(); // nobody fights those
         // Some quests ask for level 143 or 999, which the character levels of the client do not reach. They stay for the last level.
         int LevelOf(int id) => Math.Min(Int(Sub(t["quest_level"], (long)id), "LimitLvMin"), Levels.Last);
@@ -1406,7 +1413,8 @@ static partial class Content
                 if (OutOfUse(Str(q, "name"))) continue;
                 // Where the server cannot check a goal (an item to use, a step that names only a map), the quest is just handed in.
                 bool lacking = NeedsMore(Sub(t["quest_target"], (long)id));
-                if (lacking && submit == 0 || Sub(q, "camp") is { Count: > 0 } || Num(q, "open_time") != 0) continue;
+                // In a biography it is enough if something is left to do, otherwise the story would have a hole.
+                if (lacking && submit == 0 && !(steps.ContainsKey(id) && Goals(Sub(t["quest_target"], (long)id), map, true, givers).Length > 0) || Sub(q, "camp") is { Count: > 0 } || Num(q, "open_time") != 0) continue;
                 if (lacking) replaced.Add(id);
             }
             var d = Sub(t["quest"], (long)id);
@@ -1436,6 +1444,8 @@ static partial class Content
                 if ((!have || some) && names.TryGetValue(p, out var gap)) foreach (int before in Ints(Sub(gap, "pre_ids"))) open.Enqueue(before);
             }
             quests[id] = quests[id] with { Pre = [.. pre] };
+            // What comes before a biography is a condition of the biography. Many of its quests ask for a level nobody reaches, as only a script gave them out.
+            if (steps.TryGetValue(id, out var part)) quests[id] = quests[id] with { Pre = [.. pre.Where(part.All.Contains)], Level = Math.Min(quests[id].Level, part.Level) };
         }
 
         var npcs = new SortedDictionary<int, SortedDictionary<int, object>>();
@@ -1575,13 +1585,17 @@ static partial class Content
             PutEnemy(map, tid, [spot[0], spot[1], spot[2], Towards(spot, at)], "guess");
         }
         // Nothing would ever begin or take these.
-        bool Lost(int id) => quests[id] is { AcceptNpc: 0, SubmitNpc: 0 } q && !q.Pre.Any(quests.ContainsKey);
+        bool Lost(int id) => !steps.ContainsKey(id) && quests[id] is { AcceptNpc: 0, SubmitNpc: 0 } q && !q.Pre.Any(quests.ContainsKey);
         while (quests.Keys.Where(Lost).ToArray() is { Length: > 0 } lost) foreach (int id in lost) quests.Remove(id);
         // Removed quests must not block the ones after them.
         foreach (int id in quests.Keys.ToArray()) quests[id] = quests[id] with { Pre = [.. quests[id].Pre.Where(quests.ContainsKey)] };
         // A quest without giver and without one before it would never begin. Whoever takes it also gives it.
         foreach (var (id, q) in quests.ToArray())
-            if (q is { AcceptNpc: 0, SubmitNpc: not 0 } && q.Pre.Length == 0) quests[id] = q with { AcceptNpc = q.SubmitNpc, Map = q.SubmitMap, Level = GivenLevel(id) };
+            if (q is { AcceptNpc: 0, SubmitNpc: not 0 } && q.Pre.Length == 0 && !steps.ContainsKey(id)) quests[id] = q with { AcceptNpc = q.SubmitNpc, Map = q.SubmitMap, Level = GivenLevel(id) };
+        // The first quest of a biography begins with it. Another one that has lost those in front of it follows the last one that is left.
+        foreach (var (id, part) in steps)
+            if (quests.TryGetValue(id, out var q) && q.Pre.Length == 0
+                && part.All.TakeWhile(p => p != id).LastOrDefault(p => quests.TryGetValue(p, out var o) && (o.Vocations & q.Vocations) == q.Vocations) is > 0 and var last) quests[id] = q with { Pre = [last] };
         // Many of those ask for a level nobody reaches, as only a script gave them out. The first quest after them says when they are due.
         int GivenLevel(int id)
         {
@@ -1605,6 +1619,7 @@ static partial class Content
         Program.Log($"{named} goals lie where a name says, {staged} looks at the cutscene of a quest. On foot from the NPC to {reached} goals, not to those of {(cut.Count == 0 ? "none" : string.Join(", ", cut))}");
         replaced.IntersectWith(quests.Keys);
         Program.Log($"{replaced.Count} quests lose an objective that cannot be checked");
+        loaded = quests;
         return new { quests, npcs, enemies, replaced };
     }
 

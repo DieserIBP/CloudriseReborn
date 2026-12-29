@@ -3,10 +3,10 @@ id: SYS-QUESTS
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: cb980274dda8680bf5ab4bcfbfd6fb65f60e2040a0a31069182bc131007cf301
+source_digest: 9c8df5fd0053ddee6b8ced3b90c2a87161ebf4a6404f6228d07e32cec6dd3919
 review_interval_days: 30
-sources: [server/Content.cs, server/Quests.cs, server/Crowd.cs, server/Game.Quests.cs, server/Game.Mausoleum.cs, server/Content.Scenes.cs, server/Story.cs, server/Game.Story.cs, server/Levels.cs, server/Travel.cs, server/SelfTest.Quests.cs]
-tests: [W01, W02, W10, W11, W12, W13]
+sources: [server/Content.cs, server/Quests.cs, server/Crowd.cs, server/Game.Quests.cs, server/Game.Mausoleum.cs, server/Content.Scenes.cs, server/Story.cs, server/Game.Story.cs, server/Levels.cs, server/Travel.cs, server/SelfTest.Quests.cs, server/Biographies.cs, server/Game.Biographies.cs, server/Content.Biographies.cs, server/SelfTest.Biographies.cs]
+tests: [W01, W02, W10, W11, W12, W13, W14]
 ---
 # Quests
 
@@ -26,6 +26,24 @@ A giver without a known place is left out if a quest comes before: the quest the
 
 The client table `cutscene_replay` names the quests of each story scene. 146 of its scenes are in this client and have a quest, 135 of them a loaded one. The place comes from the scene file for 113. Encrypted files are left alone, their scenes play without a known place. `Story.Due` decides the moment, which is our own rule: near the stage once everything else in the quest is done, on arriving if the quest leads there, at the latest on submission. Each plays once per character, saved in `character_cutscenes`. 2956 leads on to map 1 and 943 to map 14 after their scene. Whoever leaves during such a scene, or handed the quest in before export 90, gets it again on that map until a later quest is done. 791 begins with the flight to its landing place. Parts of the map that a scene switches are the business of the client. On map 5 the server restores its own state afterwards.
 
-Open: 71 scenes of biographies, because the server has no biographies, about 20 scenes that are missing in this client, and the exact moments.
+Open: about 20 scenes that are missing in this client, and the exact moments.
+
+## Biographies
+
+Side stories apart from the main story, started in their own window (Ctrl+L, tab for biographies). The button there hands out the first quest. Only one runs at a time, starting another gives up the first. Each can be repeated, the reward comes only the first time. The client table `biography` has 121, of which 94 are released and have at least one quest here, 822 of their 902 quests. Quests that are missing here count as done with the one in front of them. The unreleased ones (version from 3000) are not offered, their quests stay ordinary ones.
+
+Conditions checked: level, class, quests and earlier biographies. Waived, because the server has none of them: reputation, collections, achievements, friendship with the masters, and the conditions 35, 45 and 49 have of their own (15 or 2 hours online, visiting a map). A condition on a quest that is missing here does not count either. Rewards are experience, money and up to four bound items. Reputation is not given.
+
+What was done before there were biographies counts in the first run, and a quest that was active stays active. If everything was done already, starting it brings the end and the reward at once.
+
+Three of the day (以文入道): the client's script for the window names 16 groups of two or three biographies. One group is up each day, playing one of it to the end pays 9800 experience and 15 of item 1_12022, as the guide of the client says, once a day and three times a week from Thursday 6:00. Such a biography needs only level and class. The original gave the task through an NPC in Jiangdu, whose data is not in the client, here it is there by itself.
+
+Thirteen maps of biographies have no travel point (memories, visions). The server takes the player there when the next step is there, once for each quest. `!biography` leads back after leaving.
+
+The client only names the biography of a scene. 45 scenes were given to quests by place and order, a few carry the number of the quest in their name. They play again in a new run.
+
+Estimates: finished quests stay done when a first run is given up, a repeated run starts over. The order of the groups of the day and whether their reward was meant for each one. The quests of the scenes.
+
+Public sources, read 2026-12-29: [official guide](https://gjol.wangyuan.com/2022/12/14/019202.shtml) (what unlocks one, Ctrl+L, the button accepts the first quest), [player wiki](https://wiki.biligame.com/gjqtwiki/列传) (one at a time, reward once, three of the day, three a week), [Steam discussion](https://steamcommunity.com/app/1418100/discussions/0/5197701062324764889/) (requirements in the hint of a locked one). None says what happens to progress on giving up.
 
 [Client checks](../CLIENT-TESTS.md) · [Wire reference](../04-Protocol/Quests.md)

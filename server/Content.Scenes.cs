@@ -12,7 +12,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    const int StoryKind = 1, DungeonKind = 2; // of cutscene_replay, 3 is for the biographies
+    const int StoryKind = 1, DungeonKind = 2; // of cutscene_replay, see Content.Biographies.cs for the third kind
 
     static void WriteStory(Source from)
     {
@@ -46,25 +46,32 @@ static partial class Content
     {
         var t = from.Tables;
         var scenes = new List<Story.Scene>();
-        // Several maps can have the same land, for example the one of an old event. A cutscene fits all of them.
-        string Land(long map) => Str(Sub(t["scene"], map), "map");
         foreach (var row in t["cutscene_replay"].Values.OfType<Table>().Where(r => Int(r, "eType") == StoryKind).OrderBy(r => Int(r, "ID")))
         {
             int[] quests = [.. Ints(Sub(row, "LimitQuestByAnd")).Concat(Ints(Sub(row, "LimitQuestByOr"))).Where(q => q != 0)];
             if (quests.Length == 0 || quests.Any(q => Travel.Lifts.Any(l => l.Quest == q))) continue;
-            if (Bodies(from, row) is not var (male, female, small, length)) continue;
-            long map = Num(Sub(t["cutscene"], male), "mapid") is var m ? (long)m : 0;
-            if (Land(map) is not { Length: > 0 } land) continue;
-            int[] maps = [.. t["scene"].Keys.OfType<long>().Where(k => k == map || Land(k) == land).Select(k => (int)k).Order()];
-            var (start, end) = new[] { male, female, small }.Select(n => Stage(from, n)).FirstOrDefault(s => s.Start is not null);
-            // One that begins where nobody can stand and ends on the ground far away brings the player there
-            const double Flight = 10000;
-            var ground = from.GroundOf((int)map);
-            float[]? lands = start is { Length: 4 } && end is not null && ground is not null && Off(start, end) > Flight && !ground.Has(start) && ground.At(end[0], end[1]) is { } floor && Math.Abs(end[2] - floor[2]) < 500
-                ? [floor[0], floor[1], floor[2], end[3]] : null;
-            scenes.Add(new(Int(row, "ID"), male, female, small, quests, Int(row, "LimitVocation"), maps, length, lands ?? (start is null ? null : [start[0], start[1], start[2], 0]), lands));
+            if (SceneOf(from, row, quests) is { } scene) scenes.Add(scene);
         }
         return [.. scenes];
+    }
+
+    /// <summary>One scene of the list. Null if the client lacks its files or its map.</summary>
+    static Story.Scene? SceneOf(Source from, Table row, int[] quests)
+    {
+        var t = from.Tables;
+        // Several maps can have the same land, for example the one of an old event. A cutscene fits all of them.
+        string Land(long map) => Str(Sub(t["scene"], map), "map");
+        if (Bodies(from, row) is not var (male, female, small, length)) return null;
+        long map = Num(Sub(t["cutscene"], male), "mapid") is var m ? (long)m : 0;
+        if (Land(map) is not { Length: > 0 } land) return null;
+        int[] maps = [.. t["scene"].Keys.OfType<long>().Where(k => k == map || Land(k) == land).Select(k => (int)k).Order()];
+        var (start, end) = new[] { male, female, small }.Select(n => Stage(from, n)).FirstOrDefault(s => s.Start is not null);
+        // One that begins where nobody can stand and ends on the ground far away brings the player there
+        const double Flight = 10000;
+        var ground = from.GroundOf((int)map);
+        float[]? lands = start is { Length: 4 } && end is not null && ground is not null && Off(start, end) > Flight && !ground.Has(start) && ground.At(end[0], end[1]) is { } floor && Math.Abs(end[2] - floor[2]) < 500
+            ? [floor[0], floor[1], floor[2], end[3]] : null;
+        return new(Int(row, "ID"), male, female, small, quests, Int(row, "LimitVocation"), maps, length, lands ?? (start is null ? null : [start[0], start[1], start[2], 0]), lands);
     }
 
     static double Off(float[] a, float[] b) => Math.Sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]));

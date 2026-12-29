@@ -22,6 +22,8 @@ static class Story
     public static readonly SortedDictionary<string, Film> Films = Read.Films;
     static readonly ILookup<int, Scene> ByQuest = All.SelectMany(s => s.Quests.Select(q => (q, s))).ToLookup(x => x.q, x => x.s);
 
+    public static IEnumerable<Scene> Of(int quest) => ByQuest[quest];
+
     /// <summary>Quests that end with a journey, and the map it leads to. Their cutscene shows the departure, so it only plays when the quest is handed in.</summary>
     public static readonly Dictionary<int, int> Journeys = new() { [2956] = 1, [943] = 14 };
 

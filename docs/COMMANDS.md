@@ -34,6 +34,8 @@ Players who register themselves are never administrators.
 
 `!astral` tells how many Astral Points you have. `!astral reset` puts out all stars of the map in use, and the points are free again. In the original an Astral Essence Master in the towns did that.
 
+`!biography` brings you back to the place of the running biography if no travel point leads there. It works for every player.
+
 `!hints off` ends the hints for beginners, `!hints on` shows all of them again.
 
 ## Commands
