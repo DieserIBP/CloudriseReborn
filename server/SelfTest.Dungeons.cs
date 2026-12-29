@@ -184,6 +184,10 @@ static partial class SelfTest
         later = await Until(a);
         Expect(new[] { "hier drüben", "ganze Karte", "im Dungeon" }.All(t => Hears(heardD.Said, t) && !Hears(later.Said, t)) && later.Frames.All(f => f.Id != pidC), "Dungeon: Bewegung und Chat bleiben in der eigenen Kopie");
 
+        bool Out(List<(int Type, long Id)> frames) => frames.Any(f => f.Type == World.SyncEnter && Dungeons.LeadsOut(Cave, f.Id));
+        Expect(!Out(ia.Frames) && !Out(ic.Frames) && ia.Frames.Any(f => f.Type == World.SyncEnter && Dungeons.StopOf(Cave, f.Id) == 0), "Dungeon: die Portale hinaus fehlen, solange ein Boss lebt, das zum nächsten steht da");
+        Expect(!Loads((await Do(c, 11, Quests.On(Cave).First(n => Dungeons.IsExit(Cave, n.Uid)).Uid)).Said), "Dungeon: ein Ausgang, der noch nicht da ist, führt nicht hinaus");
+
         // The first boss, for one group only
         static bool Zones(Peer p, bool free) => p.Parts is { } z && Equals(z["bai"], !free) && Equals(z["hei"], free);
         Expect(Zones(a, false) && Zones(c, false), "Yemo: beim Betreten hängen die Banner von Hezhao");
@@ -475,6 +479,28 @@ static partial class SelfTest
         }
         Expect(struck, "Boss: er schlägt zurück");
         Expect(got, "Boss: nach dem Sieg liegt die Belohnung in der Tasche");
+
+        // A dungeon with a single boss: with him the way out appears, also for who comes in later
+        const int Small = 1007;
+        await Say(hero, 115, 0, $"!dungeon {Small} {Dungeons.All[Small].Modes.Keys.First()}");
+        var inside2 = await Arrive(hero);
+        bool Leads((int Type, long Id) f) => f.Type == World.SyncEnter && Dungeons.LeadsOut(Small, f.Id);
+        Expect(inside2.Map == Small && !inside2.Frames.Any(Leads), "Dungeon: vor dem letzten Sieg kein Portal hinaus");
+        await Say(hero, 115, 0, "!level 73");
+        var last = Dungeons.All[Small].Stops[^1].Bosses[0].Place;
+        var ways = new HashSet<long>();
+        for (int i = 0; i < 80 && ways.Count < 2; i++)
+        {
+            await Say(hero, 97, new LuaTable().Set("x", (double)last[0] - 150).Set("y", (double)last[1]).Set("z", (double)last[2]));
+            await hero.Send(8, new byte[27]);
+            await hero.Send(9, cast);
+            await Task.Delay(120, all);
+            ways.UnionWith((await Until(hero)).Frames.Where(Leads).Select(f => f.Id));
+        }
+        Expect(ways.Count == 2, "Dungeon: nach dem letzten Sieg stehen beide Portale hinaus da");
+        await Say(hero, 11, ways.Max());
+        await Say(hero, 11, ways.Min());
+        Expect((await Arrive(hero)).Copy < Instances.FirstUid, "Dungeon: und eines führt hinaus");
         again.Cancel();
         await serve;
         await second.Closed(TimeSpan.FromSeconds(3));

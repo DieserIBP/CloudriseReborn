@@ -32,7 +32,7 @@ Read [test strategy](06-Testing/Strategy.md) first. Each ID owns its latest scop
 | D01 | open | !level 40 then !dungeon 1028. Use portal, pick difficulty and check isolated copies with ungrouped B. |  |
 | D02 | open | Walk to each boss. Check arrival, pack count, strength, placement, terrain and walls. Compare 1028, 1003, 1010 and 1042. | 2026-12-29 the owner arrived right in front of the first boss of 1028 and missed ordinary enemies and cutscenes. Revised since, not repeated. |
 | D03 | partial | Check boss animations, target shifts, area attacks and phases. Compare difficulty loot. !boss 23 on map 6 for world rewards. | 2026-12-28 world boss 23 stood on the ground and used different skills. Difficulties and loot open. |
-| D04 | open | Check !leave, third death button, reentry, reset, disconnect and return position. |  |
+| D04 | open | Check !leave, third death button, reentry, reset, disconnect and return position. The portals out appear only after the last boss, for everybody on the copy and after reentry. |  |
 | D05 | open | In isolated settings set dungeons.finderPlayers to 2. Two level 40 clients choose second difficulty 1028, solo then grouped. Check roles, reject, timeout and accept into same instance. |  |
 | D06 | open | Temporarily set common loot chance to 100 in test data. Kill level 5+ enemies. Compare need, greed, pass, assignment, timers, chat and full bag. |  |
 | D07 | open | Restore both test configurations and verify defaults after restart. |  |

@@ -29,6 +29,7 @@ sealed partial class Game
         int map = c.Place.Map;
         if (Dungeons.Behind(uid) is > 0 and var behind)
             await c.Send(stop, World.InvokeClient, "EntranceToDungeonsNew", "CrashDungeonsDoor", behind, uid);
+        else if (IsAwaited(c.Place, uid)) c.Log("A portal that is not there yet refused");
         else if (Dungeons.IsExit(map, uid)) await LeaveDungeon(c, stop);
         else if (Dungeons.StopOf(map, uid) is >= 0 and var at)
         {
@@ -40,6 +41,29 @@ sealed partial class Game
         }
         else return false;
         return true;
+    }
+
+    /// <summary>The portals out appear when all bosses are defeated. Whoever wants to leave before that types !leave.</summary>
+    bool IsAwaited(Place at, long uid) => at.Copy is { } copy && Dungeons.LeadsOut(copy.Map, uid) && !IsCleared(copy.Map, copy.Uid);
+
+    bool IsCleared(int map, int scene)
+    {
+        int difficulty = _instances.DifficultyOf(scene);
+        var alive = _fight.On(scene).Select(e => e.Npc.Tid).ToHashSet();
+        return !Dungeons.All[map].Stops.Any(s => s.Bosses.Any(b => b.Difficulties.Contains(difficulty) && alive.Contains(b.Tid)));
+    }
+
+    void OpenExits(Enemy boss)
+    {
+        if (!boss.Npc.Boss || _instances.DifficultyOf(boss.Scene) == 0 || !Dungeons.All.ContainsKey(boss.Map) || !IsCleared(boss.Map, boss.Scene)) return;
+        foreach (var o in OnScene(boss.Scene)) if (o.InWorld) PresentExits(o);
+    }
+
+    /// <summary>Also after an entry, the last boss may have fallen while the player was still loading.</summary>
+    void PresentExits(Connection c)
+    {
+        if (c.Place.Copy is not { } copy || !Dungeons.All.ContainsKey(copy.Map)) return;
+        foreach (var portal in Quests.On(copy.Map)) if (Dungeons.LeadsOut(copy.Map, portal.Uid) && !IsAwaited(c.Place, portal.Uid)) Present(c, portal);
     }
 
     /// <summary>"Enter" in the window of the entrance: dungeon, difficulty, entrance. A fourth value would be companions, there are none yet.</summary>

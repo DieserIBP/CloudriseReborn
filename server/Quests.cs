@@ -216,9 +216,10 @@ static class Quests
     }
 
     /// <summary>After the player: the NPCs, then all quests and the bit field of the finished ones.</summary>
-    public static async Task Enter(Connection c, State s, CancellationToken stop)
+    public static async Task Enter(Connection c, State s, CancellationToken stop, Func<Npc, bool>? shown = null)
     {
         var here = On(c.Place.Map);
+        if (shown is not null) here = [.. here.Where(shown)];
         foreach (var n in here)
         {
             await c.SendFrame(World.SyncEnter, World.EnterNpc(n), stop);

@@ -110,6 +110,9 @@ static class Dungeons
     /// <summary>Which stop a gate belongs to, -1 if it is none.</summary>
     public static int StopOf(int map, long uid) => All.TryGetValue(map, out var d) && uid - GateUid(map, 0) is >= 0 and var i && i < d.Stops.Length ? (int)i : -1;
 
+    /// <summary>The two portals out of a dungeon: at the start and next to the last bosses.</summary>
+    public static bool LeadsOut(int map, long uid) => IsExit(map, uid) || StopOf(map, uid) is >= 0 and var i && i + 1 == All[map].Stops.Length;
+
     static Place At(int map, float[] p) => new(map, p[0], p[1], p[2], p[3]);
     /// <summary>Where the way to these bosses begins.</summary>
     public static Place Arrival(int map, int stop) => At(map, All[map].Stops[stop].Enter);
