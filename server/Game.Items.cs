@@ -63,6 +63,13 @@ sealed partial class Game
                         await ItemNews(c, stop);
                         break;
                     }
+                    if (used is { } holds && Items.UseOf(holds) is { Gear: > 0 } && !bag.HasRoom) // nothing is used up
+                    {
+                        await Tell(c, "Your bag is full.", stop);
+                        bag.Refuse((int)place, (int)slot);
+                        await ItemNews(c, stop);
+                        break;
+                    }
                     int? heal = bag.UseItem((int)place, (int)slot);
                     if (heal is not null && mount != 0) await UnlockMount(c, mount, stop);
                     if (heal is not null && pet != 0) await UnlockLook(c, pet, stop);

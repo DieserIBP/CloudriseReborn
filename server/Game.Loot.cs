@@ -43,15 +43,26 @@ sealed partial class Game
                 bool Usable(int tid) => members.Any(m => Items.For(tid, m.Conn.Items!.Vocation));
                 double share = members.Sum(m => m.Share);
                 foreach (var (item, count) in Loot.Now.Roll(map, tid, level, Usable, (sure ? Math.Max(1, share) : share) * Config.Now.Rates.Drops, difficulty, sure))
+                    HandOut(item, count, members.FindAll(m => Items.For(item, m.Conn.Items!.Vocation)));
+                if (sure && Dungeons.GearLevel(map, tid, difficulty) is > 0 and var worth)
+                    for (int n = Loot.Now.Pieces(tid, members.Count, Math.Max(1, share) * Config.Now.Rates.Drops); n > 0; n--)
+                    {
+                        // Made for one of them, but whoever can wear it as well may win it.
+                        var one = members[Random.Shared.Next(members.Count)].Conn.Items!;
+                        if (Equips.Piece(worth, one.Vocation, one.Level) is not 0 and var piece)
+                            HandOut(piece, 1, members.FindAll(m => Items.For(piece, m.Conn.Items!.Vocation) && m.Conn.Items.Level >= Items.Of(piece)!.Level));
+                    }
+
+                void HandOut(int item, int count, List<(long Pid, Connection Conn, double Share)> can)
                 {
-                    var can = members.Where(m => Items.For(item, m.Conn.Items!.Vocation)).ToList();
                     if (rules is { Way: Teams.NeedFirst or Teams.LeaderAssigns } g && members.Count > 1 && Goods.QualityOf(item) >= g.Grade)
                     {
                         Decide(g, item, count, members.ConvertAll(m => (m.Pid, m.Conn)), [.. can.Select(m => m.Pid)]);
-                        continue;
+                        return;
                     }
                     var winner = can[Random.Shared.Next(can.Count)];
                     winner.Conn.Looted.Enqueue((item, count));
+                    if (sure) Program.Log($"Loot {item} x{count} of {tid} for {winner.Pid}");
                     var notice = Pickle.Pack(LootNotice, winner.Pid, new LuaTable().Set("uid", 0L).Set("tid", item).Set("num", count));
                     foreach (var m in members)
                         if (m.Pid != winner.Pid && m.Conn.InWorld) m.Conn.Post(World.ScriptFrame, notice);

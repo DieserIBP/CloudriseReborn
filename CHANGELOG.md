@@ -5,8 +5,14 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 ## 2026-12-29
 
 - Improved: **Smoother fights together.** Damage now lands with the swing of a skill instead of before it, and other players walk without tiny stops.
-  - Skills without an effect time used a fixed 200 ms and ignored `sing_time` and the delay of an effect. The way of the message counts up to 150 ms. Others see a walk 1.5 instead of 1 step ahead. Export 85.
+  - Skills without an effect time used a fixed 200 ms and ignored `sing_time` and the delay of an effect. The way of the message counts up to 150 ms. Others see a walk 1.5 instead of 1 step ahead. Export 86.
   - Measured in one session over the internet: round trip 10 to 13 ms, server nearly idle, so neither the line nor the protocol was the cause. Automated tests only, see K17.
+
+- New: **Equipment from dungeons.** Dungeon bosses and their chests now give equipment that fits your class and level, better on harder difficulties.
+  - The item level per difficulty comes from the client, one piece per started five members is our own rule `gear` in loot.json, also for older files. Boxes whose text promises a piece of an item level now open. Finds of bosses are logged. Export 85. Automated tests only, see D11.
+
+- Fixed: **Progress bars close again.** The bar for opening a chest, gathering or crafting now disappears when you are done or walk away.
+  - Message 544 needs a boolean, the type and the ID. The client ignored the 0 sent before. Walking away or falling now ends the action at once. Automated tests only, see D11.
 
 - Improved: **Dungeon exits appear after victory.** The portals out of a dungeon now show up once all its bosses are defeated, until then `!leave` brings you out.
   - In all dungeons, at the start and next to the last bosses, for each copy. Automated tests only, see D04.

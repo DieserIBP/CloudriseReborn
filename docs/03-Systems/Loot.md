@@ -20,6 +20,17 @@ From the client: which chests exist, their look and their lists. Our own rules, 
 
 Dungeon bosses without a chest keep their list and drop at once. The rule `boss` (100% by default, also for an older loot.json without it) covers both. Dungeons that are the harder half of another one (1007, 1016, 1017, 1029) use the lists of that one. An own list by boss number still drops at the boss.
 
-The easiest difficulty has only two items per chest, and neither has a use on this server yet: 16786954 and the companion token 16789719. The box 16786955 of the next difficulty has no known content either.
+The companion token 16789719 of the easiest difficulty has no use on this server yet.
+
+The bar of the chest closes when it is open or when the player walks away. Only the player who opens it gets one.
+
+## Equipment
+
+For most dungeons the client lists no equipment, only boxes with it. Two things give equipment:
+
+- **Boxes.** The text of 16786952, 16786955 and many others promises one random piece of a named item level (`templ_lv`), some name a dungeon or boss. Content.cs reads the item level from that text into `Use.Gear`. The piece fits the class, and the character level if there is one. The named boss is ignored, any piece of that item level can come out.
+- **Rule `gear`** (100%, also for an older loot.json without it). A dungeon boss or its chest leaves one piece for each started five members of the group, on top of the listed item. The rules of the party apply. An own list for the boss or chest replaces it. This is our own rule.
+
+The item level of a difficulty is `dungeon_process.nDropInfo`, the number the entrance window shows, for example 15, 50 and 60 in Yemo City. It is 0 for heroic and for the practice of large dungeons. Our own rule: heroic takes the next easier difficulty, practice the easiest, the harder half of another dungeon the easiest of that one. Equips.Piece takes the best quality up to 5 of the item level, every slot equally often, never equipment against players or the client's test pieces. A character too low for it gets the best lower item level.
 
 [Client checks](../CLIENT-TESTS.md) · [Wire reference](../04-Protocol/Loot.md)

@@ -41,6 +41,32 @@ static partial class SelfTest
         Expect(Dungeons.All[1001].Stops.Select(s => Dungeons.ChestAt(s.Chests, 1)!.Tid).SequenceEqual([10000167, 10000168, 10000169]) && Dungeons.ChestAt(Dungeons.All[1001].Rewards, 1)!.Tid == 10000170
             && Dungeons.ChestAt(Dungeons.All[1028].Stops[0].Chests, 3)!.Tid == 10000273 && Dungeons.ChestAt(Dungeons.All[1010].Stops[0].Chests, 2)!.Tid == 10000185, "Kisten gehören zum Boss ihres Namens");
 
+        // Equipment of the bosses: the item levels are those of the entrance window
+        int Worth(int map, int mode) => Dungeons.GearLevel(map, 0, mode);
+        Expect((Worth(1028, 1), Worth(1028, 2), Worth(1028, 3), Worth(1028, 7)) == (15, 50, 60, 60) && (Worth(1009, 7), Worth(1009, 4), Worth(1009, 5), Worth(1009, 6)) == (105, 105, 120, 120),
+            "Ausrüstung: jede Schwierigkeit hat ihre Gegenstandsstufe, heroisch und Übung folgen den anderen");
+        foreach (var (id, d) in Dungeons.All)
+            foreach (var (mode, m) in d.Modes)
+            {
+                int tid = d.Stops.SelectMany(s => s.Bosses).First(b => b.Difficulties.Contains(mode)).Tid, worth = Dungeons.GearLevel(id, tid, mode);
+                Expect(worth > 0 && Enumerable.Range(0, 10).Where(v => Combat.IsClass(v)).All(v => Enumerable.Range(0, 20).All(_ => Equips.Piece(worth, v, m.Level) is not 0 and var piece && Items.For(piece, v) && Items.Of(piece)!.Level <= m.Level
+                    && Equips.Of(piece) is { Pvp: false } k && k.Level <= worth && Equips.Draw(piece).Basic.Length > 0)), $"Dungeon {id}, Schwierigkeit {mode}: Ausrüstung bis Stufe {worth} für jede Klasse");
+            }
+        var often = Enumerable.Range(0, 400).Select(_ => Equips.Piece(60, 1, 73)).ToArray();
+        Expect(often.All(k => Equips.Of(k)!.Level == 60 && Goods.QualityOf(k) == 5) && often.Select(k => Items.Of(k)!.Slots).Distinct().Count() > 10, "Ausrüstung: die beste Qualität der Stufe, für alle Plätze");
+        Expect(Equips.Piece(60, 1, Levels.First) is not 0 and var early && Items.Of(early)!.Level <= Levels.First && Equips.Of(early)!.Level < 60 && Equips.Piece(0, 1, 73) == 0, "Ausrüstung: niemand bekommt etwas, das er noch nicht tragen kann");
+        Expect(new Loot().Pieces(Boss, 1, 1) == 1 && new Loot().Pieces(Boss, 5, 1) == 1 && new Loot().Pieces(Boss, 6, 1) == 2 && new Loot().Pieces(Boss, 5, 0) == 0 && own.Pieces(Boss, 5, 1) == 0
+            && Loot.Parse("{\"listed\":{\"chance\":30}}").Gear.Chance == 100 && Loot.Parse(Loot.Example).Gear.Chance == 100 && Loot.Parse("{\"gear\":{\"chance\":0}}").Pieces(Boss, 5, 1) == 0 && Refused("{\"gear\":{\"chance\":100,\"max\":21}}"),
+            "Ausrüstung: ein Teil je angefangene fünf Spieler, auch mit einer älteren loot.json, abschaltbar");
+        foreach (var (box, worth) in new[] { (16786952, 15), (16786954, 35), (16786955, 50), (16786956, 60), (16778134, 75), (16778427, 75) })
+        {
+            var opener = Bag.From(null, 1);
+            opener.Give(box, 1);
+            int[] Of() => [.. Enumerable.Range(0, 200).Select(s => opener.At(Bag.Pack, s)?.Tid ?? 0)];
+            Expect(Items.UseOf(box)?.Gear == worth && opener.UseItem(Bag.Pack, Array.IndexOf(Of(), box)) == 0 && opener.Count(box) == 0
+                && Of().Count(t => Equips.Of(t)?.Level == worth && Items.For(t, 1)) == 1, $"Kiste {box} gibt ein Ausrüstungsteil der Stufe {worth}");
+        }
+
         var bag = Bag.From(null, 1);
         int stack = Items.Of(Potion)!.Stack;
         Expect(bag.Loot(Potion, 1) == true, "Beute liegt in der Tasche");

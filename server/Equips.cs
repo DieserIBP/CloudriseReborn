@@ -42,6 +42,40 @@ static class Equips
         return (Draw(k, m.Basic, m.BasicDepth, k.BasicKeys), Draw(k, m.Random, m.RandomDepth, k.RandomKeys));
     }
 
+    // The client also has pieces that never get a value: outfits, test pieces and a few sets without keys.
+    static bool HasValues(int tid, Kind k) => Data.Mothers.GetValueOrDefault(MotherKey(tid, k.Class, k.Quality, k.Pvp))?.Basic is { } name && Data.Pools.GetValueOrDefault(name) is { } pool
+        && pool.Groups.Values.SelectMany(g => g.Entries).Any(e => Fits(e, k, k.BasicKeys) && Data.Curves[e.Curve].ContainsKey(k.Level));
+    static bool Fits(Entry e, Kind k, string[] keys) => (e.Vocations & k.Vocations) != 0 && (e.Qualities & 1 << k.Quality) != 0 && (e.Key == "" || keys.Contains(e.Key));
+
+    // Equipment for characters by item level: with values, not for fights against players, and not one of the client's test pieces.
+    static readonly Lazy<SortedDictionary<int, int[]>> ByLevel = new(() => new(Data.Kinds
+        .Where(k => !k.Value.Pvp && k.Value.Quality <= 5 && Items.Of(k.Key) is { Slots: not 0 }
+            && !Goods.NamesOf(k.Key).Any(n => n.Contains("测试") || n.Contains("Test ", StringComparison.OrdinalIgnoreCase))
+            && HasValues(k.Key, k.Value))
+        .GroupBy(k => k.Value.Level, k => k.Key).ToDictionary(g => g.Key, g => g.Order().ToArray())));
+
+    /// <summary>
+    /// A random piece of this item level for a class, of the best quality there is, every slot equally often. It can be worn at the given
+    /// character level: if there is none, a lower item level counts, or with <paramref name="exact"/> one for later. 0 if there is nothing.
+    /// </summary>
+    public static int Piece(int itemLevel, int vocation, int level, bool exact = false)
+    {
+        static int Any(IEnumerable<int> from)
+        {
+            var best = from.GroupBy(k => Data.Kinds[k].Quality).MaxBy(g => g.Key)?.GroupBy(k => Items.Of(k)!.Slots).ToArray();
+            if (best is null) return 0;
+            int[] slot = [.. best[Random.Shared.Next(best.Length)]];
+            return slot[Random.Shared.Next(slot.Length)];
+        }
+        foreach (var (_, all) in ByLevel.Value.Where(l => exact ? l.Key == itemLevel : l.Key <= itemLevel).Reverse())
+        {
+            int[] mine = [.. all.Where(k => Items.For(k, vocation))];
+            if (Any(mine.Where(k => Items.Of(k)!.Level <= level)) is not 0 and var tid) return tid;
+            if (exact) return Any(mine);
+        }
+        return 0;
+    }
+
     static int Pick<T>(List<T> from, Func<T, int> weight)
     {
         int at = Random.Shared.Next(Math.Max(1, from.Sum(weight))), i = 0;
@@ -53,7 +87,7 @@ static class Equips
     {
         if (name is null || Data.Pools.GetValueOrDefault(name) is not { } pool) return [];
         var ready = pool.Groups.Select(g => (Id: g.Key, Group: g.Value, Entries: Choose(g.Value,
-            [.. g.Value.Entries.Where(e => (e.Vocations & k.Vocations) != 0 && (e.Qualities & 1 << k.Quality) != 0 && (e.Key == "" || keys.Contains(e.Key)))])))
+            [.. g.Value.Entries.Where(e => Fits(e, k, keys))])))
             .Where(g => g.Entries.Count > 0).ToArray();
         var taken = new List<(string Id, Group Group, List<Entry> Entries)>();
         void Fixed()
