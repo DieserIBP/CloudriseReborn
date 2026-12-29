@@ -4,6 +4,10 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-29
 
+- New: **A real way through the dungeons.** You no longer start in front of the first boss, enemies wait along the way, and Yemo City has its cutscenes and changes with them.
+  - Start and groups follow the client's waypoint net and patrol paths, in dungeons that have them. `groups` in server.json now counts for each 100 meters of way.
+  - Yemo City: soldiers of Hezhao instead of pirates, on foot from Mengdu to the last fight, four cutscenes, zones for banners and dragon. Start place and moments of the cutscenes are inferred. After a defeat one returns to the last defeated boss. Export 83. Not seen in the real client yet, see D02 and D12.
+
 - New: **Food effects and more recipes.** Eating a special dish now strengthens your character for a while, and more recipe scrolls can be obtained.
   Meals roll their values from the client tables. Food merchants sell the reputation scrolls (crafting.reputationRecipes), profession levels 4, 7 and 10 mail one. Export 82. Not yet seen in the real client.
 

@@ -28,7 +28,7 @@ Read [test strategy](06-Testing/Strategy.md) first. Each ID owns its latest scop
 | K14 | partial | !level 73, N. Light a star, compare points and character values, change the configuration, relog. !astral reset. | 2026-12-27 window opens, the way lights up and stays after a relog. Whether the values count was not checked. Switching saved sets is not built. |
 | K08 | open | Two clients. Check green healing numbers, target of target, turns, landing, charge end, sight boundaries and late joins. |  |
 | D01 | open | !level 40 then !dungeon 1028. Use portal, pick difficulty and check isolated copies with ungrouped B. |  |
-| D02 | open | Walk to each boss. Check pack count, strength, placement, terrain and walls. |  |
+| D02 | open | Walk to each boss. Check arrival, pack count, strength, placement, terrain and walls. Compare 1028, 1003, 1010 and 1042. | 2026-12-29 the owner arrived right in front of the first boss of 1028 and missed ordinary enemies and cutscenes. Revised since, not repeated. |
 | D03 | partial | Check boss animations, target shifts, area attacks and phases. Compare difficulty loot. !boss 23 on map 6 for world rewards. | 2026-12-28 world boss 23 stood on the ground and used different skills. Difficulties and loot open. |
 | D04 | open | Check !leave, third death button, reentry, reset, disconnect and return position. |  |
 | D05 | open | In isolated settings set dungeons.finderPlayers to 2. Two level 40 clients choose second difficulty 1028, solo then grouped. Check roles, reject, timeout and accept into same instance. |  |
@@ -38,6 +38,7 @@ Read [test strategy](06-Testing/Strategy.md) first. Each ID owns its latest scop
 | D09 | open | !dummy, then a boss. Empty the golden bar. It breaks, the boss falls, does nothing for eight seconds and gets up with a full one. Skills for a broken shell only work then. |  |
 | D10 | partial | Compare large warnings (!announce), voice and music of a boss fight with its file, also with two clients. | 2026-12-27 voice and music confirmed. The line was too small and too short, enlarged since. |
 | D11 | open | !level 73, then !dungeon 1001 1. Defeat the bosses. A chest stands beside the place of each and opens with a click, after the last boss a second one. The find is in the bag, the chest is gone for both clients. Repeat with difficulty 2 and with need before greed. |  |
+| D12 | open | !level 73, then !dungeon 1028 1. Walk from the start to Wu Yeyu, take her portal, then walk past Mengdu to the last fight. Cutscenes play near Wu Yeyu, after her defeat, in front of the palace and after the last fight. Watch them once, skip them once. Banners change after her defeat, the dragon lies on the ground at the end, floor, portal and chest remain. |  |
 | B01 | open | Map 3006 gather, interrupt, convert to material, inspect teacher and table. |  |
 | B02 | partial | !learn 6012, !material 4011 10, !material 2021 10, !money 5000. Check table costs and repeat cooking. | 2026-12-28 the workbench on map 3006 could not be opened because somebody stood inside it, spread since. Stew and two learned vegetable portions confirmed 2026-12-26 with supplied ingredients. Table open. |
 | B03 | open | Use !life 11 and craft. Compare XP, material capacity and vendor scroll learning. |  |
