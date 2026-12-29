@@ -92,6 +92,9 @@ come and how many spots of a kind a map has. These are rules of this server. Rec
 Equipment is set under `gear`: the chance when strengthening, how much durability a defeat costs and whether upgraded pieces are bound to the
 character. These are rules of this server. Prices, materials and limits come from the game.
 
+The merchants who take Dew coins and the currencies of the world bosses are set under `merchants`: `enabled` and `prices`, a factor for all their
+prices. Goods and places come from the game, the prices are estimates.
+
 Guilds are set under `guild`: factors for the experience and the tokens they get, and the most experience of a day (the game itself shows 5000).
 
 Dungeons are set under `dungeons`: how long an empty one stays as it is, when somebody who left the group is brought out, how many there can be

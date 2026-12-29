@@ -99,6 +99,13 @@
         "sellSupplies": true
     },
 
+    // The merchants on map 14 who take Dew coins and the currencies of the world bosses. Goods and places come from the game, the prices are estimates.
+    //   enabled: whether they sell. prices: factor for all their prices, 0.01 to 100.
+    "merchants": {
+        "enabled": true,
+        "prices": 1
+    },
+
     // Dungeons. Every group has a copy of its own. These are rules of this server, the group sizes and levels come from the game.
     //   keepMinutes: how long a copy with nobody in it stays as it is. leaveSeconds: until somebody who left the group is brought out.
     //   mostCopies: at the same time on the whole server. fullGroups: ask for the smallest group size the game names.

@@ -29,6 +29,7 @@ sealed record Config
     public Mall Shop { get; init; } = new();
     public AuctionRules Auction { get; init; } = new();
     public GearRules Gear { get; init; } = new();
+    public CoinMerchants Merchants { get; init; } = new();
     public Professions Crafting { get; init; } = new();
     public GuildRates Guild { get; init; } = new();
 
@@ -103,6 +104,14 @@ sealed record Config
         public double RarePercent { get; init; } = 5;
         public int NodesPerKind { get; init; } = 3;
         public bool ReputationRecipes { get; init; } = true; // merchants sell the scrolls the original gave for reputation
+    }
+
+    /// <summary>The merchants for Dew coins and what world bosses give. The client names merchant, place and currency, but no price: those are our own.</summary>
+    public sealed record CoinMerchants
+    {
+        public bool Enabled { get; init; } = true;
+        /// <summary>Factor for all their prices.</summary>
+        public double Prices { get; init; } = 1;
     }
 
     public sealed record Rate
@@ -210,6 +219,7 @@ sealed record Config
         Need(Housing is { FirstPrice: >= 0 and <= 1_000_000_000, NextPrice: >= 0 and <= 1_000_000_000 }, "housing needs firstPrice and nextPrice between 0 and 1000000000");
         Need(Dungeons is { KeepMinutes: >= 1 and <= 1440, LeaveSeconds: >= 0 and <= 3600, MostCopies: >= 1 and <= 5000, Groups: >= 0 and <= 6, GroupSize: >= 1 and <= 5, FinderPlayers: >= 0 and <= 20 }, "dungeons needs keepMinutes 1 to 1440, leaveSeconds 0 to 3600, mostCopies 1 to 5000, groups 0 to 6, groupSize 1 to 5 and finderPlayers 0 to 20");
         Need(Enemies is { Sight: >= 0.1 and <= 5, Elite: >= 0.1 and <= 100, Boss: >= 0.1 and <= 100 }, "enemies needs sight 0.1 to 5, elite and boss 0.1 to 100");
+        Need(Merchants is { Prices: >= 0.01 and <= 100 }, "merchants needs prices between 0.01 and 100");
         Need(Bosses is { Health: >= 0.01 and <= 100, ReturnMinutes: >= 1 and <= 1440 }, "bosses needs health 0.01 to 100 and returnMinutes 1 to 1440");
         Need(Bosses.Music == "" || Choreography.IsMusic(Bosses.Music), "the music of the bosses is the name of a sound, such as event:/bgm/...");
         return this;

@@ -3,7 +3,7 @@ id: SYS-LOOT
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: 5c714616b0ec41634d9bb6c27b844737efdf0b5d0699377022a37ca7090a1fdf
+source_digest: 75aa99c8dd4520527993b25a8b8dc28fb2262a096929abe93cb08c4fe33ad4cb
 review_interval_days: 30
 sources: [server/Loot.cs, server/Drops.cs, server/Game.Loot.cs, server/Game.Chests.cs, server/Content.Chests.cs, server/Teams.cs, server/Items.cs, server/Equips.cs, server/Content.cs, server/Content.Bosses.cs, server/WorldBosses.cs, server/Database.cs, server/SelfTest.FieldLoot.cs]
 tests: [D06, D11, D13, D14, K20]
@@ -66,7 +66,7 @@ World bosses pay each participant once a week for each boss, from Sunday: 14 gol
 
 Claims share `character_dungeon_loot`, with the enemy as source. Queued drops are volatile until the next position update.
 
-Differences from the original: opening a package cost 3 points of fortune there, which the server does not have, so it is free. Box 16779274 gives one random item in place of a choice. Box 16789315 has no effect yet. No shop takes Dew coins or the world boss currencies yet, and the reputation of bounties waits for [REP-001](../05-Development/Tasks/REP-001.md).
+Differences from the original: opening a package cost 3 points of fortune there, which the server does not have, so it is free. Box 16779274 gives one random item in place of a choice. Box 16789315 has no effect yet. The currencies are spent at the merchants on map 14, see [Vendors](Vendors.md). 十洲令 (33554600, one world boss) has no shop yet. The reputation of bounties waits for [REP-001](../05-Development/Tasks/REP-001.md).
 
 ## Coverage
 

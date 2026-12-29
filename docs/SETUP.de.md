@@ -93,6 +93,9 @@ aus dem Spiel.
 Ausrüstung steht unter `gear`: die Chance beim Verstärken, wie viel Haltbarkeit eine Niederlage kostet und ob aufgewertete Stücke an die Figur
 gebunden sind. Das sind Regeln dieses Servers. Preise, Material und Grenzen kommen aus dem Spiel.
 
+Die Händler für Taumünzen und die Währungen der Weltbosse stehen unter `merchants`: `enabled` und `prices`, ein Faktor für alle ihre Preise.
+Waren und Plätze kommen aus dem Spiel, die Preise sind Schätzungen.
+
 Gilden stehen unter `guild`: Faktoren für ihre Erfahrung und ihre Gildenmarken und die höchste Erfahrung je Tag (das Spiel selbst zeigt 5000).
 
 Dungeons stehen unter `dungeons`: wie lange ein leerer bleibt, wie er ist, wann jemand hinausgebracht wird, der die Gruppe verlassen hat, wie viele

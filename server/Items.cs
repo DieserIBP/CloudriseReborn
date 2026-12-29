@@ -13,8 +13,8 @@ static class Items
         public int[] Save() => [Slots, Storage, Stack, Sell, Vocations, Level, Discard ? 1 : 0, Capacity, Buy];
     }
 
-    /// <summary>What using an item does. Consume is how many are used up. Gear: it holds a random piece of equipment of this item level. Any: one of these items.</summary>
-    public sealed record Use(int Consume, long Money, int Heal, int[][] Gives, int Mount = 0, int Pet = 0, int Gear = 0, int[]? Pool = null, int[]? Any = null);
+    /// <summary>What using an item does. Consume is how many are used up. Gear: it holds a random piece of equipment of this item level. Any: one of these items. Exterior: clothes for the wardrobe.</summary>
+    public sealed record Use(int Consume, long Money, int Heal, int[][] Gives, int Mount = 0, int Pet = 0, int Gear = 0, int[]? Pool = null, int[]? Any = null, int Exterior = 0);
 
     sealed record File(Dictionary<int, int[]> Items, Dictionary<int, Use> Uses, Dictionary<int, int[]> Rewards, Dictionary<int, Dictionary<int, SortedDictionary<int, int[]>>> Drops, int[] Common, Find[] Finds, Dictionary<int, int> Most);
 
@@ -737,6 +737,14 @@ sealed class Bag
     {
         if (count < 1 || price < 0 || Money < price || Room(tid) < count) return false;
         Pay(-price);
+        Give(tid, count);
+        return true;
+    }
+
+    /// <summary>The same for items that serve as money, such as Dew coins. Everything or nothing.</summary>
+    public bool Buy(int tid, int count, int coin, long price)
+    {
+        if (count < 1 || price is < 1 or > int.MaxValue || Room(tid) < count || !Remove(coin, (int)price)) return false;
         Give(tid, count);
         return true;
     }
