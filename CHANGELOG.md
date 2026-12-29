@@ -2,6 +2,10 @@
 
 Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
+## 2026-12-29
+
+- New: **Admin roles in chat.** Administrators can grant and revoke admin rights by account or character name.
+
 ## 2026-12-28
 
 - Improved: **Residence portal check.** The new position and angle were confirmed on the first island.
