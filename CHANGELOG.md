@@ -4,6 +4,8 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-29
 
+- Improved: **Rock-paper-scissors check.** Win, draw and loss were confirmed in the game chat.
+
 - Fixed: **Journey to the next map.** If you leave the game during the farewell scene of a map, the journey continues when you come back.
   - Scenes of quests 2956 and 943 count as seen only at their end and come again until a later quest is done. This also helps characters who finished them earlier. Self-test only, see W12.
 
