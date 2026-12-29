@@ -272,6 +272,9 @@ static partial class SelfTest
         // Falling
         await Say(c, 352);
         await Get(c, 714);
+        Expect(Hears((await Do(a, 115, 0, "!revive Dritte")).Said, "back on their feet") && await Get(c, 714) is [_, "RevivePanel", "Close"] && !Loads((await Until(c)).Said), "Dungeon: ein Verwalter belebt jemanden am Ort wieder, auch aus einer anderen Kopie");
+        await Say(c, 352);
+        await Get(c, 714);
         await Say(c, 467, "scripts/common/player.lua", "OnPlayerClickReviveButton", new LuaTable().Set("nReviveType", 3));
         var risen = await Arrive(c);
         Expect(risen.Copy == ic.Copy && Equals(risen.At.Array[0], ic.At.Array[0]), "Dungeon: nach dem Tod am Anfang derselben Kopie");

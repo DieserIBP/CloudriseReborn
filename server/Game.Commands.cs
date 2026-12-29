@@ -26,6 +26,7 @@ sealed partial class Game
         ("money", "!money AMOUNT (player): give silver, a negative amount takes it away"),
         ("coins", "!coins AMOUNT (player): give shop coins, a negative amount takes them away"),
         ("heal", "!heal (player): full health, qi and class points"),
+        ("revive", "!revive (player or all): get up again on the spot, also in a dungeon, without the wait. all: you and your group"),
         ("kit", "!kit (player): what it takes to strengthen and enchant the weapon that is worn"),
         ("gems", "!gems (player): gems for the worn equipment with sockets, or a piece with sockets and gems for it"),
         ("wear", "!wear PERCENT (player): wear out what is worn, to try repairs"),
@@ -222,10 +223,28 @@ sealed partial class Game
             case "heal":
                 await OnTarget(c, From(1), stop, async t =>
                 {
+                    if (_fight.DeathOf(Pid(t.Selected!)) is not null) { await Say($"{NameOf(t)} has fallen. Use !revive"); return; }
                     _fight.Restore(Pid(t.Selected!));
                     await Say($"{NameOf(t)} is healed");
                 });
                 break;
+            case "revive" or "wiederbeleben":
+            {
+                if (From(1).Equals("all", StringComparison.OrdinalIgnoreCase))
+                {
+                    var raised = new List<string>();
+                    foreach (var t in _teams.Mates(Pid(c.Selected!)).Append(c).Distinct())
+                        await With(t, stop, async () => { if (await ReviveByCommand(t, stop)) raised.Add(NameOf(t)); });
+                    await Say(raised.Count > 0 ? $"Back on their feet: {string.Join(", ", raised)}" : "Nobody in your group has fallen");
+                    break;
+                }
+                await OnTarget(c, From(1), stop, async t =>
+                {
+                    if (!await ReviveByCommand(t, stop)) await Say($"{NameOf(t)} has not fallen");
+                    else if (t != c) await Say($"{NameOf(t)} is back on their feet");
+                });
+                break;
+            }
             case "kit":
                 await OnTarget(c, From(1), stop, async t =>
                 {
