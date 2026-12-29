@@ -9,11 +9,17 @@
 | 1 | [HOU-002 · Place furniture on the building plot](Tasks/HOU-002.md) | done | H03, H06 |
 | 1 | [HOU-003 · Restore a blueprint](Tasks/HOU-003.md) | done | H04 |
 | 1 | [HOU-004 · Verify workshops and daily rewards](Tasks/HOU-004.md) | done | H05, H09 |
+| 2 | [ACH-001 · Build achievements](Tasks/ACH-001.md) | backlog | W14 |
 | 2 | [AST-001 · Switch between saved star maps](Tasks/AST-001.md) | backlog | K14 |
+| 2 | [BIO-001 · Apply the missing conditions to biographies](Tasks/BIO-001.md) | backlog | W14 |
+| 2 | [COL-001 · Build collections](Tasks/COL-001.md) | backlog | W14 |
 | 2 | [EQP-001 · Review gem and socket recovery](Tasks/EQP-001.md) | review | B07 |
+| 2 | [FRI-001 · Build friendship with the masters](Tasks/FRI-001.md) | backlog | W14 |
 | 2 | [MOV-001 · Investigate missing boost](Tasks/MOV-001.md) | review | K02 |
 | 2 | [QST-001 · Verify quest offers on both maps](Tasks/QST-001.md) | backlog | W02 |
 | 2 | [QST-002 · Find out why one quest giver shows no sign](Tasks/QST-002.md) | review | W10 |
+| 2 | [REP-001 · Build reputation with the factions](Tasks/REP-001.md) | backlog | W14 |
 | 2 | [WIN-001 · Trace the green respawn marker](Tasks/WIN-001.md) | backlog | K07 |
 | 3 | [CMB-002 · Give out Blade Heart points](Tasks/CMB-002.md) | backlog | K09 |
+| 3 | [ONL-001 · Count the time online](Tasks/ONL-001.md) | backlog | W14 |
 | 3 | [PVP-001 · Verify duel boundaries](Tasks/PVP-001.md) | in-progress | K08, S08 |

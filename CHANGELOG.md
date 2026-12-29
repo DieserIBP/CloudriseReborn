@@ -6,6 +6,7 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 - New: **Biographies.** Open the window with Ctrl+L and play dozens of side stories with their own rewards and cutscenes, as often as you like.
   - Table `biography`, messages 87, 490, 228, 226, 152, 335, 488, 419 and 730. One at a time, reward once, up to three of the day a week. Conditions the server does not have are waived. `!biography` leads back to places without a travel point. Export 91, database step 20. Estimates are in the note on quests. Self-test only, see W14.
+  - Reputation, collections, achievements, friendship and time online are planned as tasks, BIO-001 then applies them here.
   - New rule for contributors: check public sources before building a new mechanic.
 
 - Fixed: **Journey to the next map.** If you leave the game during the farewell scene of a map, the journey continues when you come back.
