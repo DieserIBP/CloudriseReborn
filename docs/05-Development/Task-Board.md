@@ -19,6 +19,7 @@
 | 2 | [QST-001 · Verify quest offers on both maps](Tasks/QST-001.md) | backlog | W02 |
 | 2 | [QST-002 · Find out why one quest giver shows no sign](Tasks/QST-002.md) | review | W10 |
 | 2 | [REP-001 · Build reputation with the factions](Tasks/REP-001.md) | backlog | W14 |
+| 2 | [VND-001 · Build the merchants that are still missing](Tasks/VND-001.md) | backlog | B09 |
 | 2 | [WIN-001 · Trace the green respawn marker](Tasks/WIN-001.md) | backlog | K07 |
 | 3 | [CMB-002 · Give out Blade Heart points](Tasks/CMB-002.md) | backlog | K09 |
 | 3 | [ONL-001 · Count the time online](Tasks/ONL-001.md) | backlog | W14 |
