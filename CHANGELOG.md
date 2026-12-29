@@ -7,6 +7,14 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 - New: **Reward chests in dungeons.** Defeated dungeon bosses now leave a chest with loot, and another one waits after the last boss.
   - Chests, looks and lists come from the client, place, opening time and one find per party are our own rules. Bosses without a chest now always drop from their list. New rule `boss` in loot.json. Not seen in the real client yet, see D11.
 
+- New: **Gems for your equipment.** Put gems into the sockets of weapons and jewellery and get stronger.
+
+  Sockets, limits and values from the client, stored in a new column of the database. They stay in the piece in trade, letters, the auction house, the guild bank and buyback. Values against monsters do not count in duels. Senior gems are refused because their effects are unknown. `!gems` helps with testing. Automated tests only, not seen in the client yet.
+
+- New: **Gems and strengthening stones at the grocer.** Grocers now sell simple gems and stones that you could not get before.
+
+  Our own rule, `gear.sellSupplies` in server.json switches it off. The prices are the client's.
+
 - Fixed: **Start and end of duels.** The ghost figure of your opponent now goes away when the duel begins.
   Messages 483 and 347 name the opponent first instead of the banner. Read from the client scripts, not yet seen in the client.
 

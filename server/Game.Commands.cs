@@ -27,6 +27,7 @@ sealed partial class Game
         ("coins", "!coins AMOUNT (player): give shop coins, a negative amount takes them away"),
         ("heal", "!heal (player): full health, qi and class points"),
         ("kit", "!kit (player): what it takes to strengthen and enchant the weapon that is worn"),
+        ("gems", "!gems (player): gems for the worn equipment with sockets, or a piece with sockets and gems for it"),
         ("wear", "!wear PERCENT (player): wear out what is worn, to try repairs"),
         ("fly", "!fly (on or off) (player): allow flying without the quest, off takes that back"),
         ("pet", "!pet all, NUMBER or off (player): looks for the companion. Without a word it lists them"),
@@ -229,6 +230,14 @@ sealed partial class Game
                 await OnTarget(c, From(1), stop, async t =>
                 {
                     if (t.Items!.GiveKit() is not { } text) { await Say($"There is no weapon to strengthen for {NameOf(t)} at this level. Try !level 73"); return; }
+                    await ItemNews(t, stop);
+                    await Say(text);
+                });
+                break;
+            case "gems":
+                await OnTarget(c, From(1), stop, async t =>
+                {
+                    if (t.Items!.GiveGems() is not { } text) { await Say($"There is nothing with sockets for {NameOf(t)} at this level. Try !level 73"); return; }
                     await ItemNews(t, stop);
                     await Say(text);
                 });

@@ -44,6 +44,7 @@ Read [test strategy](06-Testing/Strategy.md) first. Each ID owns its latest scop
 | B04 | partial | !level 73, !kit and !npc 2044. Enhance and enchant. Check progress, value, binding and persistence through transfers. | 2026-12-27 the smith opens the window and a charm went onto the weapon. !kit gave too little material to strengthen, more since. |
 | B05 | open | !wear 50. Compare repair one/all, icon, quoted cost, actual debit and broken equipment. |  |
 | B06 | partial | Stack, split, move, sort, discard, expand, change sets and relog. Check invalid moves. | Bank deposit, withdrawal and sort on map 2, bag 24 to 32 and set switching seen. |
+| B07 | open | !level 73, !gems, then Shift and left click on the piece in the bag. Insert, replace, compare values, relog. !npc 5536: gems and stones at the end of the list. |  |
 | S01 | open | Search, reject, accept, relog, level up, remove, ignore and retest chat, invites, trade and requests. |  |
 | S02 | partial | Use courier, send offline with money or COD, pay, collect twice, full bag, return and delete. | 2026-12-28 the window opened at the courier on map 3006, but not on map 3, where he stood inside another NPC. Spread since, retest. |
 | S03 | failed | Search, sort and filter at auctioneer. List, bid, buy, withdraw, expire and reconcile deposit, mail and fees. | 2026-12-28 the auctioneer on map 3 could not be used for the same reason as S02. Retest. |

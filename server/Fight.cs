@@ -531,13 +531,13 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         lock (_lock)
         {
             if (_fallen.ContainsKey(pid) || where(pid)?.Scene != at.Scene) return;
-            double mean = hit.Amount + stats.Attack * Buffs.AttackOf(pid) * stats.Power * hit.Ratio;
+            double mean = hit.Amount + stats.Attack * Buffs.AttackOf(pid) * stats.Power * hit.Ratio, onPlayers = hit.Amount + stats.AttackOnPlayers * Buffs.AttackOf(pid) * stats.Power * hit.Ratio;
             foreach (var e in Reached(at, cast, skill.Range, hit))
             {
                 Engage(e, pid);
                 Wound(e, pid, stats, mean, hit.Pure, cast.Skill, hit.Id, false, died, hit.Dent ?? UsualDent);
             }
-            if (ReachedFoe(pid, at, cast, skill.Range, hit) is { } foe) Hurt(foe, pid, mean, hit.Pure, cast.Skill, hit.Id, false, fell);
+            if (ReachedFoe(pid, at, cast, skill.Range, hit) is { } foe) Hurt(foe, pid, onPlayers, hit.Pure, cast.Skill, hit.Id, false, fell);
         }
         Bury(died);
         foreach (var (who, death) in fell) playerDied(who, death, true);

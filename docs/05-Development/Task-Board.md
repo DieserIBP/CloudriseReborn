@@ -10,7 +10,7 @@
 | 1 | [HOU-003 · Restore a blueprint](Tasks/HOU-003.md) | done | H04 |
 | 1 | [HOU-004 · Verify workshops and daily rewards](Tasks/HOU-004.md) | done | H05, H09 |
 | 2 | [AST-001 · Switch between saved star maps](Tasks/AST-001.md) | backlog | K14 |
-| 2 | [EQP-001 · Review gem and socket recovery](Tasks/EQP-001.md) | backlog | B04, B05 |
+| 2 | [EQP-001 · Review gem and socket recovery](Tasks/EQP-001.md) | review | B07 |
 | 2 | [MOV-001 · Investigate missing boost](Tasks/MOV-001.md) | review | K02 |
 | 2 | [QST-001 · Verify quest offers on both maps](Tasks/QST-001.md) | backlog | W02 |
 | 2 | [QST-002 · Find out why one quest giver shows no sign](Tasks/QST-002.md) | review | W10 |
