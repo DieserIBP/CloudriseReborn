@@ -36,6 +36,13 @@ static partial class SelfTest
         Expect(b.Absorb(8, 5000).Sum(s => s.Amount) == 600 && b.ShieldOf(8) == 0, "mehr als da ist hält ein Schild nicht");
         var hit = World.HitMessage(1, 2, 0, 3, 4, absorbed: [(1011098, 8, 300)]);
         Expect(hit.Length == 20 && hit[14] is LuaTable { Array: [1011098, 8L, 300.0] }, "der Client erfährt, was Schilde halten (348)");
+        // To Lua a 0 is true: every hit of a skill was shown as a special one, critical or not, and added to the one before
+        foreach (bool critical in (bool[])[false, true])
+        {
+            var told = Pickle.Unpack(Pickle.Pack(World.HitMessage(1, 2, 250, 3, 4, critical)));
+            Expect(told is { Length: 20 } && Equals(told[5], critical) && Convert.ToDouble(told[7]) == -250 && Equals(told[9], 3L) && told[17] is null && Equals(told[18], 4L) && Equals(told[19], false),
+                $"Hits: a {(critical ? "critical" : "normal")} one arrives with its damage and as an ordinary number (348)");
+        }
 
         // Fire or ice for class 3: the choice says which skill stands in the place
         var element = Combat.ChoicesOf(3).First(o => o.Options.Any(p => p.Skill.Id == 1040043));
