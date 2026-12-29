@@ -6,6 +6,7 @@
 |---|---|---|
 | 467 | Client | RemoteInvokeToServer, allowlisted script and method |
 | 714 | Server | RemoteInvokeToClient, exported handler |
+| 714 | Server | DesignFunction.SetSceneZoneListVisible with {zone = bool}, shows and hides named parts of the current map. Read from the client scripts, not seen in the real client yet |
 | 78 → 278 | Client | Hint for beginners: number, value. Answer number, how often seen, value |
 | 284 → 690 | Client | Hint is over: number, broken off. Property 445 counts |
 | 332 → 768 | Client | Card of another player |

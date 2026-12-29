@@ -5,8 +5,11 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 ## 2026-12-29
 
 - Fixed: **Whispers.** Private messages now reach the other player, and you are told when that player is not online.
-  The client names the receiver as a table with pid and `Name@Server`, or only the name when typed.
-  An absent receiver is answered with the client's own error text. Covered by the self-test, retest S07 in the client.
+  - The client names the receiver as a table with pid and `Name@Server`, or only the name when typed.
+  - An absent receiver is answered with the client's own error text. Covered by the self-test, retest S07 in the client.
+
+- Fixed: **Mausoleum on the starting map.** The large dark building no longer covers the sword terrace and only appears during the vision quests that take place inside it.
+  - Shown and hidden through message 714 `DesignFunction.SetSceneZoneListVisible`, by quests 2941 to 2948. The enemies and the goal of these quests have hand-set places on its floor. Export 79. Not seen in the real client yet, see W11.
 
 - Fixed: **Guild invitations.** Accepting an invitation or an application now lets the player join instead of turning them away.
 
