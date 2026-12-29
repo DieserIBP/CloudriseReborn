@@ -398,17 +398,26 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
                 frameToPlayer(pid, World.SyncUpdate, World.Resource(pid, r));
             }
         }
-        foreach (var gain in Combat.GainsOf(cast.Skill).Select(perks.Gain)) _ = Later(Math.Clamp(gain.Time, 0, 10000), () => Help(pid, at, cast, gain));
+        int gone = Underway(cast.Time, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        int Left(int time) => Math.Clamp(time - gone, 1, 10000);
+        foreach (var gain in Combat.GainsOf(cast.Skill).Select(perks.Gain)) _ = Later(Left(gain.Time), () => Help(pid, at, cast, gain));
         // An effect that hits and gives a buff does it in this order.
         var gives = Combat.GivesOf(cast.Skill).ToList();
         foreach (var hit in Combat.HitsOf(cast.Skill)?.Hits ?? [])
         {
             var after = gives.Find(g => g.Id == hit.Id && g.Time == hit.Time);
             if (after is not null) gives.Remove(after);
-            _ = Later(Math.Clamp(hit.Time, 0, 10000), () => { Strike(pid, at, cast, Combat.HitsOf(cast.Skill)!, perks.Hit(cast.Skill, hit)); if (after is not null) Give(pid, at, cast, after); });
+            _ = Later(Left(hit.Time), () => { Strike(pid, at, cast, Combat.HitsOf(cast.Skill)!, perks.Hit(cast.Skill, hit)); if (after is not null) Give(pid, at, cast, after); });
         }
-        foreach (var give in gives) _ = Later(Math.Clamp(give.Time, 0, 10000), () => Give(pid, at, cast, give));
+        foreach (var give in gives) _ = Later(Left(give.Time), () => Give(pid, at, cast, give));
     }
+
+    const int MostUnderway = 150;
+    /// <summary>
+    /// How long the message of a skill was on its way, in milliseconds. The player has seen its figure begin that much earlier, so the blow is due that much sooner.
+    /// The client takes its clock from the server (frame 2). Nobody gains more than a moment with a wrong one.
+    /// </summary>
+    internal static int Underway(long began, long now) => began <= 0 ? 0 : (int)Math.Clamp(now - began, 0, MostUnderway);
 
     /// <summary>A skill helps the player itself, the chosen player or those around.</summary>
     void Help(long pid, Place at, World.Cast cast, Combat.Gain gain)

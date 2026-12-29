@@ -4,6 +4,10 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-29
 
+- Improved: **Smoother fights together.** Damage now lands with the swing of a skill instead of before it, and other players walk without tiny stops.
+  - Skills without an effect time used a fixed 200 ms and ignored `sing_time` and the delay of an effect. The way of the message counts up to 150 ms. Others see a walk 1.5 instead of 1 step ahead. Export 85.
+  - Measured in one session over the internet: round trip 10 to 13 ms, server nearly idle, so neither the line nor the protocol was the cause. Automated tests only, see K17.
+
 - New: **Revive command.** Administrators can now bring fallen players, themselves or their whole group back to their feet on the spot, even inside dungeons.
   - `!revive`, `!revive NAME` and `!revive all`. The wait of "Revive here" is neither checked nor restarted. `!heal` no longer shows a fallen player as healthy. Self-test only, see K16.
 

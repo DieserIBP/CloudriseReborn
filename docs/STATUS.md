@@ -2,6 +2,8 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
+On 2026-12-29 the owner noticed a slight lag over the internet when players attack enemies in a dungeon. Round trip was 10 to 13 ms, the server used about 2% of one core in a ten-second sample, and in a small copy with two connections it answered within 1 ms. What did not fit was the moment of the damage: 50 to 200 ms, with a cast 640 ms, before the skill programs deal it. It now follows the swing, and others see a walk 1.5 steps ahead. Whether this was what the owner saw is open, retest [K17](CLIENT-TESTS.md). Export 85. Cast time before the swing is still not counted, because its haste is only known with [skill programs](03-Systems/Programs.md).
+
 Administrators can raise a fallen player, themselves or their group on the spot with `!revive`, also in a dungeon and while "Revive here" still waits. Self-test only, it is open whether the client lets a fallen character type, see [K16](CLIENT-TESTS.md).
 
 Dishes with an effect now give their buff and rolled values, food merchants sell the reputation recipe scrolls and three profession levels send a scroll by mail. The self-test covers it, the real client has not, see [B08](CLIENT-TESTS.md). Export 82.
