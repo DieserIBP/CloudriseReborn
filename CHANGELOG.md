@@ -4,6 +4,10 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-29
 
+- Fixed: **Whispers.** Private messages now reach the other player, and you are told when that player is not online.
+  The client names the receiver as a table with pid and `Name@Server`, or only the name when typed.
+  An absent receiver is answered with the client's own error text. Covered by the self-test, retest S07 in the client.
+
 - Fixed: **Guild invitations.** Accepting an invitation or an application now lets the player join instead of turning them away.
 
 - Fixed: **Rock-paper-scissors result.** The chat now tells both players and everyone nearby who has won.
