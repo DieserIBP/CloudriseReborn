@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-29
 
+- Improved: **Stronger bosses in the open world.** Elite enemies and bosses outside of dungeons now have much more health, also in the main story.
+  - Three and ten times, by the rank `prop_npc_intensity` of the client. Estimates, `enemies.elite` and `enemies.boss` in server.json. Export 92. Self-test only, see K19.
+
 - Fixed: **Biographies to the end.** Two side stories that could get stuck or begin with their last chapter can now be played through.
   - Biography 69: a step for another class no longer opens the ones behind it. Biography 40: the secret enemy of 1028 stands there for its quest at difficulties without a secret encounter. New test group geschichten plays all 94. Self-test only, see W14.
 

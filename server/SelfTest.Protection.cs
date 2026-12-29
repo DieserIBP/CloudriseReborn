@@ -131,6 +131,7 @@ static partial class SelfTest
     {
         static bool Bad(string text) => Throws<InvalidDataException>(() => Config.Parse(text));
         Expect(Config.Parse("{}") == new Config() && (Config.Now with { Gear = new Config().Gear, Bosses = new Config().Bosses, Enemies = new Config().Enemies }) == new Config() && Config.Parse("// nur ein Name\r\n{\r\n  // Kommentar\r\n  \"realmName\": \"Jadewald // Süd\"\r\n}").RealmName == "Jadewald // Süd", "Einstellungen: was fehlt, bleibt die Vorgabe");
+        Expect(new Config().Enemies is var usual && usual.HealthOf(0) == 1 && usual.HealthOf(1) == 3 && usual.HealthOf(2) == 10 && Bad("{\"enemies\": {\"boss\": 0}}"), "Elite und Bosse haben mehr Leben, einstellbar");
         Expect(Config.Parse("{\"enemies\": {\"attack\": false, \"sight\": 2}}").Enemies is { Attack: false, Sight: 2, Stroll: true } && Bad("{\"enemies\": {\"sight\": 0}}"), "Einstellungen: Gegner");
         Expect(Config.Parse("{\"bosses\": {\"health\": 2, \"world\": false}}").Bosses is { Health: 2, World: false, ReturnMinutes: 30 } && Bad("{\"bosses\": {\"health\": 0}}") && Bad("{\"bosses\": null}"), "Einstellungen: Bosse");
         Expect(Bad("") && Bad("{ \"prot\": 1 }") && Bad("{ \"port\": 80 }") && Bad("{ \"serverName\": \"a:b\" }") && Bad("{ \"serverName\": null }") && Bad("{ \"rates\": { \"money\": -1 } }") && Bad("{ \"rates\": null }")

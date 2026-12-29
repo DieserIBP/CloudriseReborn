@@ -100,6 +100,8 @@ es gleichzeitig geben darf und ob die kleinste Gruppengröße des Spiels gilt. M
 `groups` (0 bis 6) bestimmt, wie viele Gruppen gewöhnlicher Gegner auf je 100 Metern Weg zu einem Boss warten, oder vor dem Boss, wo der Weg unbekannt ist. `groupSize` (1 bis 5) ist die Zahl der Gegner in einer Gruppe. `finderPlayers` ist die Zahl der Spieler, die
 die Gruppensuche zusammenbringt: 0 heißt wie im Spiel (10, große Dungeons 20), für einen kleinen Server passen 2 bis 5. Ein positiver Wert kann die Zielgröße der Warteschlange nur verkleinern.
 
+Gegner stehen unter `enemies`: `attack` und `stroll` sagen, ob sie von selbst angreifen und umherlaufen, `sight` ist ein Faktor für ihre Sichtweite. `elite` (3) und `boss` (10) sagen, wie viel mal so viel Leben diese außerhalb der Dungeons haben wie normale Gegner.
+
 Bosse stehen unter `bosses`: `health` ist ein Faktor für die Lebenspunkte aller Bosse, `world` schaltet die Bosse der offenen Welt an oder aus und
 `returnMinutes` sagt, wie lange diese nach einer Niederlage wegbleiben. `music` spielt in allen Kämpfen, deren Datei in `data\bosses` keine nennt, zum
 Beispiel `event:/bgm/2_2/bgm_temp_swhx_judabosszhandou`. Weitere Namen nennt im Spiel `!music`.

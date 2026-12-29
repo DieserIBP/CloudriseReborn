@@ -31,7 +31,7 @@ static class Quests
     }
 
     sealed record File(Dictionary<int, Quest> Quests, Dictionary<int, Dictionary<int, NpcEntry>> Npcs, Dictionary<int, Dictionary<int, NpcEntry>> Enemies);
-    sealed record NpcEntry(float[] Place, Dictionary<string, JsonElement> Template, int Level = Levels.First, string From = "");
+    sealed record NpcEntry(float[] Place, Dictionary<string, JsonElement> Template, int Level = Levels.First, string From = "", int Rank = 0);
 
     // Status values of the client: 0 unknown, 1 not acceptable, 2 acceptable, 3 accepted, 4 ready to submit, 5 submitted
     public const int Accepted = 3, Ready = 4;
@@ -51,7 +51,7 @@ static class Quests
         var c = Content.Load<File>("quests.json");
         All = c.Quests;
         Dictionary<int, Npc[]> Stand(Dictionary<int, Dictionary<int, NpcEntry>> maps, long uid) =>
-            maps.ToDictionary(m => m.Key, m => m.Value.Select(n => new Npc(n.Key, uid + n.Key, n.Value.Place[0], n.Value.Place[1], n.Value.Place[2], n.Value.Place[3], n.Value.Template, n.Value.Level, n.Value.From)).ToArray());
+            maps.ToDictionary(m => m.Key, m => m.Value.Select(n => new Npc(n.Key, uid + n.Key, n.Value.Place[0], n.Value.Place[1], n.Value.Place[2], n.Value.Place[3], n.Value.Template, n.Value.Level, n.Value.From) { Size = Config.Now.Enemies.HealthOf(n.Value.Rank) }).ToArray());
         Npcs = Stand(c.Npcs, 100_000);
         // Gathering nodes, crafting tables and trainers. An NPC a map has already is not put there a second time.
         long craft = Crafting.FirstUid;

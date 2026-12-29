@@ -31,6 +31,9 @@ static partial class SelfTest
             var listener = new TcpListener(IPAddress.Loopback, 0);
             var serve = Program.Serve(listener, game, stop.Token);
             _ = game.RunWorld(stop.Token);
+            var rules = Config.Now.Enemies;
+            Expect(Quests.Enemies[17].First(n => n.Tid == 5235).Size == rules.Boss && Quests.Enemies[3].First(n => n.Tid == 10681).Size == rules.Elite && Quests.Enemies[2].First(n => n.Tid == 1438).Size == 1
+                && Dungeons.Wanted(Quests.Enemies[1028].First(n => n.Tid == 5665), 1).Size == 1, "Bosse und Elite außerhalb der Dungeons haben mehr Leben");
             for (int n = 0; n < Players; n++) accounts.SetPassword("Reader" + n, "ein gutes Wort", true);
             // Each player is of one class and takes what is left for it. Those for a few classes only go first
             int[] classes = [.. Enumerable.Range(0, 10).Where(v => Combat.IsClass(v))];

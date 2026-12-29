@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 91; // raise it when the exported files change, then they are created again
+    public const int Version = 92; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -1482,7 +1482,7 @@ static partial class Content
             if (here.ContainsKey(tid)) return;
             lives(map, at);
             (camps.TryGetValue(map, out var others) ? others : camps[map] = []).Add(at);
-            here.Add(tid, new { place = at, from = source, level = EnemyLevel(map, tid), template = NpcFields.Where(Sub(t["new_npcs"], (long)tid)!.ContainsKey).ToDictionary(f => f, f => Sub(t["new_npcs"], (long)tid)![f]) });
+            here.Add(tid, new { place = at, from = source, level = EnemyLevel(map, tid), rank = RankOf(Sub(t["new_npcs"], (long)tid)!), template = NpcFields.Where(Sub(t["new_npcs"], (long)tid)!.ContainsKey).ToDictionary(f => f, f => Sub(t["new_npcs"], (long)tid)![f]) });
         }
         int staged = 0, named = 0, reached = 0; // goals placed by a cutscene or by a name, and those one can walk to from the NPCs of the quest
         var cut = new SortedSet<int>(); // quests with a goal nobody can walk to
@@ -1682,6 +1682,9 @@ static partial class Content
 
     // Words for fighting and dungeons in the texts of the client
     static readonly System.Text.RegularExpressions.Regex Fighting = new("击败|打败|战胜|消灭|清缴|清除|讨伐|斩|杀|降服|收服|击退|对抗|挑战|比试|切磋|秘境");
+
+    /// <summary>How strong the client calls an enemy: 0 ordinary, 1 elite, 2 boss. By how much is not in the client.</summary>
+    static int RankOf(Table npc) => Str(npc, "prop_npc_intensity") switch { "BOSS" => 2, "精英" or "大精英" => 1, _ => 0 };
 
     static readonly string[] NpcFields = ["prop_base_model_id", "prop_npc_race", "prop_npc_org", "prop_base_name", "prop_npc_title", "prop_ai_alert_range"];
 

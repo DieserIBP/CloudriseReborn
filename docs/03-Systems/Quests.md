@@ -3,7 +3,7 @@ id: SYS-QUESTS
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: 88bf9c38b91eb52b448c35bde3a8862e6b1af37e75f52220e7ab81392a4404c8
+source_digest: c9dd1fb92f27ac1673658ed15ad847c3e1395e9c5202ff1ab9c30b44e12c66ef
 review_interval_days: 30
 sources: [server/Content.cs, server/Quests.cs, server/Crowd.cs, server/Game.Quests.cs, server/Game.Mausoleum.cs, server/Content.Scenes.cs, server/Story.cs, server/Game.Story.cs, server/Levels.cs, server/Travel.cs, server/SelfTest.Quests.cs, server/Biographies.cs, server/Game.Biographies.cs, server/Content.Biographies.cs, server/SelfTest.Biographies.cs, server/SelfTest.Stories.cs]
 tests: [W01, W02, W10, W11, W12, W13, W14]
@@ -46,7 +46,7 @@ The self-test group geschichten plays each of the 94 with one class that may pla
 
 The scripts of the original server are not in the client. 108 of the goals had one. Here such a step is done by talking to its person or reaching its place, which replaces whatever happened there. 184 offers and 43 endings have no text in the client, their window opens without one.
 
-The client ranks enemies as ordinary, elite and boss. Of the 121 enemies of biographies 6 are bosses and 29 elites. Outside of dungeons the server does not use the rank yet, they have the health of ordinary ones but attacks of their own.
+The client ranks enemies as ordinary, elite and boss. Of the 121 enemies of biographies 6 are bosses and 29 elites. Outside of dungeons they have more health, see [Enemies](Enemies.md).
 
 Estimates: finished quests stay done when a first run is given up, a repeated run starts over. The order of the groups of the day and whether their reward was meant for each one. The quests of the scenes.
 

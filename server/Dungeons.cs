@@ -153,8 +153,8 @@ static class Dungeons
             { Boss = true, Size = BossHealth * group * Config.Now.Bosses.Health, Power = group > 1 ? 1.5 : 1, Mode = difficulty };
     }
 
-    /// <summary>An enemy only a quest asks for, on a copy.</summary>
-    public static Quests.Npc Wanted(Quests.Npc n, int difficulty) => n with { Uid = Interlocked.Increment(ref _nextUid), Mode = difficulty };
+    /// <summary>An enemy only a quest asks for, on a copy. Its rank counts in the open world only.</summary>
+    public static Quests.Npc Wanted(Quests.Npc n, int difficulty) => n with { Uid = Interlocked.Increment(ref _nextUid), Mode = difficulty, Size = 1 };
 
     /// <summary>
     /// Everybody to fight on a new copy: the bosses of this difficulty, the enemies the quests ask for there and groups of ordinary ones on the way to each boss,
