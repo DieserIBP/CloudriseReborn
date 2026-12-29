@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-29
 
+- Fixed: **Start and end of duels.** The ghost figure of your opponent now goes away when the duel begins.
+  Messages 483 and 347 name the opponent first instead of the banner. Read from the client scripts, not yet seen in the client.
+
 - Fixed: **Mausoleum on the starting map.** The large dark building no longer covers the sword terrace and only appears during the vision quests that take place inside it.
   - Shown and hidden through message 714 `DesignFunction.SetSceneZoneListVisible`, by quests 2941 to 2948. The enemies and the goal of these quests have hand-set places on its floor. Export 79. Not seen in the real client yet, see W11.
 
