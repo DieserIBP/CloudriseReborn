@@ -203,6 +203,13 @@ static partial class SelfTest
         Expect(early && near && far && elsewhere && last && Story.Due(s, there) is null && Quests.State.From(s.Save(), way).Seen.Contains(scene.Id),
             "Geschichte: eine Szene kommt am Ort, wenn alles getan ist, spätestens bei der Abgabe und nur einmal");
         Expect(Story.All.Single(x => x.Quests.Contains(791)).Lands is not null && Story.Journeys.All(j => Story.All.Any(x => x.Quests.Contains(j.Key)) && Story.JourneyOf(j.Key)?.Map == j.Value), "Geschichte: die Reise von der ersten Karte führt nach Baicao");
+        // Left in the middle of the departure
+        var left = new Quests.State(1) { Level = Levels.Last };
+        left.Done.Add(2956);
+        var home = new Place(5, 0, 0, 0, 0);
+        bool again = Story.Due(Quests.State.From(left.Save(), 1), home) is var (_, journey) && journey == 2956, abroad = Story.Due(left, home with { Map = 1 }) is null;
+        left.Done.Add(791);
+        Expect(again && abroad && Story.Due(left, home) is null, "Geschichte: eine verpasste Reise kommt wieder, bis es drüben weitergeht");
         // A quest that a newer server puts in front of one that is done already
         var (after, before) = Quests.All.Where(q => q.Value.Pre.Length > 0 && !q.Value.AnyPre && (q.Value.Vocations & 2) != 0 && q.Value.Pre.All(p => (Quests.All[p].Vocations & 2) != 0)).Select(q => (q.Key, q.Value.Pre)).First();
         var old = new Quests.State(1);

@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-29
 
+- Fixed: **Journey to the next map.** If you leave the game during the farewell scene of a map, the journey continues when you come back.
+  - Scenes of quests 2956 and 943 count as seen only at their end and come again until a later quest is done. This also helps characters who finished them earlier. Self-test only, see W12.
+
 - New: **Cutscenes of the story.** More than 130 cutscenes now play with their quests, and the bosses of 23 dungeons have their scenes too.
   - Quests from the client table `cutscene_replay`, places from the scene files, moments by our own rule. Each plays once per character. 2956 and 943 lead on to the next map. Nine scenes introduce the secret enemies. Export 90, database step 19. Self-test only, see W12 and D15.
 

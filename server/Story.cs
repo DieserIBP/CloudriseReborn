@@ -38,6 +38,9 @@ static class Story
     public static (Scene Scene, int Quest)? Due(Quests.State s, Place at)
     {
         foreach (int id in s.Finished) if (Of(id).FirstOrDefault() is { } last) return (last, id);
+        // Whoever left during the scene of a journey, or was here before there was one, still has to get to the next map. Not once the story has gone on there.
+        foreach (int id in Journeys.Keys)
+            if (s.Done.Contains(id) && !Quests.All.Any(q => q.Value.Pre.Contains(id) && s.Done.Contains(q.Key)) && Of(id).FirstOrDefault() is { } missed) return (missed, id);
         foreach (int id in s.Active.Keys)
             if (!Journeys.ContainsKey(id) && Quests.All.TryGetValue(id, out var q))
                 foreach (var scene in Of(id))

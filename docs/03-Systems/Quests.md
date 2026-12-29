@@ -3,7 +3,7 @@ id: SYS-QUESTS
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: af30df65ecd5f23b7013830aa06523151c428fdaed5b2d4d4e2260b3b6ad2ac0
+source_digest: cb980274dda8680bf5ab4bcfbfd6fb65f60e2040a0a31069182bc131007cf301
 review_interval_days: 30
 sources: [server/Content.cs, server/Quests.cs, server/Crowd.cs, server/Game.Quests.cs, server/Game.Mausoleum.cs, server/Content.Scenes.cs, server/Story.cs, server/Game.Story.cs, server/Levels.cs, server/Travel.cs, server/SelfTest.Quests.cs]
 tests: [W01, W02, W10, W11, W12, W13]
@@ -24,7 +24,7 @@ A giver without a known place is left out if a quest comes before: the quest the
 
 ## Cutscenes of the story
 
-The client table `cutscene_replay` names the quests of each story scene. 146 of its scenes are in this client and have a quest, 135 of them a loaded one. The place comes from the scene file for 113. Encrypted files are left alone, their scenes play without a known place. `Story.Due` decides the moment, which is our own rule: near the stage once everything else in the quest is done, on arriving if the quest leads there, at the latest on submission. Each plays once per character, saved in `character_cutscenes`. 2956 leads on to map 1 and 943 to map 14 after their scene. 791 begins with the flight to its landing place. Parts of the map that a scene switches are the business of the client. On map 5 the server restores its own state afterwards.
+The client table `cutscene_replay` names the quests of each story scene. 146 of its scenes are in this client and have a quest, 135 of them a loaded one. The place comes from the scene file for 113. Encrypted files are left alone, their scenes play without a known place. `Story.Due` decides the moment, which is our own rule: near the stage once everything else in the quest is done, on arriving if the quest leads there, at the latest on submission. Each plays once per character, saved in `character_cutscenes`. 2956 leads on to map 1 and 943 to map 14 after their scene. Whoever leaves during such a scene, or handed the quest in before export 90, gets it again on that map until a later quest is done. 791 begins with the flight to its landing place. Parts of the map that a scene switches are the business of the client. On map 5 the server restores its own state afterwards.
 
 Open: 71 scenes of biographies, because the server has no biographies, about 20 scenes that are missing in this client, and the exact moments.
 

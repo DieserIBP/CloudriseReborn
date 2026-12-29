@@ -11,8 +11,11 @@ sealed partial class Game
         long pid = Pid(actor);
         if (c.Watching is not null || _fight.DeathOf(pid) is not null || _fight.IsFighting(pid)) return;
         if (Story.Due(s, c.Place) is not var (scene, quest)) { s.Finished.Clear(); return; }
-        s.Seen.Add(scene.Id);
-        Store(c, QuestKey, s.Save());
+        if (!Story.Journeys.ContainsKey(quest)) // a journey counts when it is over, see EndStory
+        {
+            s.Seen.Add(scene.Id);
+            Store(c, QuestKey, s.Save());
+        }
         c.Telling = (scene, quest);
         string name = scene.For(actor["prop_base_skeleton"] is long body ? body : 1);
         c.Watching = (name, Environment.TickCount64 + scene.Length + 5000);
@@ -26,6 +29,7 @@ sealed partial class Game
     {
         if (c.Telling is not var (scene, quest)) return;
         c.Telling = null;
+        if (Story.Journeys.ContainsKey(quest) && c.Quests is { } s && s.Seen.Add(scene.Id)) Store(c, QuestKey, s.Save());
         // Some scenes of the first map switch its parts on and off themselves
         if (c.Place.Map == MausoleumDoor.Map) { c.TerraceHidden = true; await ShowMausoleum(c, stop); }
         if (scene.Lands is { } at) await LiftTo(c, new(c.Place.Map, at[0], at[1], at[2], at[3]), stop);
