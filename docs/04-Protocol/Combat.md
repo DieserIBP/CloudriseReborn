@@ -15,6 +15,8 @@
 
 Resource IDs 1/4/5/6/12 mean health, Qi, KP, KP2 and shield. cost_point_type 1/2/3/5 means fixed, percent maximum, percent remaining or base multiple. Client compute_result_system combines basic_value + attack × ratio1, weapon spread ±10%, skill multiplier, defense 303, type defense 799/800 and critical bonus. PvP uses pvpratio1, 801 and 1522. The server approximates defense and critical damage.
 
+Effect `target_require` places the area: 1 position, 2 target, 3 owner.
+
 Resource checks tolerate a shortfall of 10% of maximum Qi or one class point. Source kind in 348 is 1 skill or 2 buff. Absorbed damage is a flat list of buff, caster and amount triples. resource 12 uses shield_buff_tid. condition_type1 6 excludes an existing buff, 2 requires one. Periodic effects use duration_effect_first and duration_effect_interval in milliseconds. Glyphs reference passive_skill_id and imp_func can be abs, per or overwrite.
 
 ## Threat and who is hostile

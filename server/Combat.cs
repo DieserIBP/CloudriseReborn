@@ -11,11 +11,12 @@ static class Combat
     /// <summary>A glyph of the skill book (remnant_page). Mastery is 0 if both ways of fighting can use it.</summary>
     public sealed record Glyph(int Id, int Mastery, int Cost, int[] Classes, int Passive = 0);
     public sealed record Option(Skill Skill, int Level, Skill[] Adds);
-    /// <summary>Range is the distance to the target. Shape, A and B: see <see cref="Fight"/>. Ratio is the share of the attack value, Amount comes on top. Pure damage ignores the defence. Unless: who has this buff is not hit again.</summary>
+    /// <summary>Range is the distance to the target. Shape, A and B: see <see cref="Fight"/>. Ratio is the share of the attack value, Amount comes on top. Pure damage ignores the defence. Unless: who has this buff is not hit again.
+    /// Where the area lies (target_require): 1 at a chosen place, 2 around the target, everything else at the attacker.</summary>
     public sealed record SkillHits(int Range, Hit[] Hits);
-    public sealed record Hit(int Id, int Time, int Shape, double A, double B, double Ratio, int Max, double Amount = 0, bool Pure = false, int Unless = 0, double? Dent = null);
-    /// <summary>An effect of a skill gives buffs: to the enemies in the area, to the player itself or to other players. Unless: not to those who have this buff, below 0 only to those.</summary>
-    public sealed record Give(int Id, int Time, bool Enemies, bool Self, int Shape, double A, double B, int Max, int Unless, Given[] Buffs);
+    public sealed record Hit(int Id, int Time, int Shape, double A, double B, double Ratio, int Max, double Amount = 0, bool Pure = false, int Unless = 0, double? Dent = null, int Where = 0);
+    /// <summary>An effect of a skill gives buffs: to the enemies in the area, to the player itself or to other players. Unless: not to those who have this buff, below 0 only to those. Where: as for a hit.</summary>
+    public sealed record Give(int Id, int Time, bool Enemies, bool Self, int Shape, double A, double B, int Max, int Unless, Given[] Buffs, int Where = 0);
     /// <summary>Lasts is 0 if the buff has its usual time.</summary>
     public sealed record Given(int Buff, int Stack, int Lasts)
     {

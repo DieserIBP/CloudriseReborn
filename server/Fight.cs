@@ -458,7 +458,7 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
             if (_fallen.ContainsKey(pid) || where(pid) is not { } now || now.Scene != at.Scene) return;
             if (give.Enemies)
             {
-                var area = new Combat.Hit(0, 0, give.Shape, give.A, give.B, 0, give.Max, Unless: give.Unless);
+                var area = new Combat.Hit(0, 0, give.Shape, give.A, give.B, 0, give.Max, Unless: give.Unless, Where: give.Where);
                 double range = Combat.HitsOf(cast.Skill)?.Range ?? 400;
                 foreach (var e in Reached(at, cast, range, area)) Bless(e.Npc.Uid, pid, give.Buffs);
                 if (ReachedFoe(pid, at, cast, range, area) is { } foe) Bless(foe, pid, give.Buffs);
@@ -572,9 +572,32 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
 
     public event Action<Enemy>? Returned;
 
+    /// <summary>
+    /// Where the area of a hit lies. Many skills from afar strike around their target and not around the player. Some send a row of boxes to the target, here that is one long box.
+    /// Null if the target is too far away.
+    /// </summary>
+    (Place At, Combat.Hit Hit)? Aimed(Place at, World.Cast cast, double range, Combat.Hit hit)
+    {
+        if (hit.Where is not (1 or 2) || hit.Shape is not (2 or 4)) return (at, hit);
+        var target = _enemies.TryGetValue(cast.Target, out var e) ? e.Scene == at.Scene ? (e.Npc.X, e.Npc.Y, e.Npc.Z) : null
+            : where(cast.Target) is { } p && p.Scene == at.Scene ? (p.X, p.Y, p.Z) : ((double X, double Y, double Z)?)null;
+        if (target is null && hit is { Where: 1, Shape: 2 } && cast.Aim() is { } aim) target = Math.Sqrt((aim.X - at.X) * (aim.X - at.X) + (aim.Y - at.Y) * (aim.Y - at.Y)) <= range + Body ? (aim.X, aim.Y, aim.Z) : null;
+        if (hit.Shape == 4)
+        {
+            if (hit.Where != 1) return (at, hit);
+            if (target is { } to) at = at with { Face = Math.Atan2(to.Y - at.Y, to.X - at.X) * 180 / Math.PI };
+            return (at, hit with { A = Math.Max(hit.A, range) });
+        }
+        if (target is not { } there) return (at, hit);
+        if (Math.Sqrt((there.X - at.X) * (there.X - at.X) + (there.Y - at.Y) * (there.Y - at.Y)) > range + Body || Math.Abs(there.Z - at.Z) > 500) return null;
+        return (at with { X = there.X, Y = there.Y, Z = there.Z }, hit);
+    }
+
     /// <summary>The enemies in the area of a hit: 1 a single target, 2 a circle, 3 a sector (radius, angle), 4 a box in front (length, width).</summary>
     List<Enemy> Reached(Place at, World.Cast cast, double range, Combat.Hit hit)
     {
+        if (Aimed(at, cast, range, hit) is not { } area) return [];
+        (at, hit) = area;
         var near = new List<(double Way, Enemy Enemy)>();
         foreach (var e in _enemies.Values)
         {
