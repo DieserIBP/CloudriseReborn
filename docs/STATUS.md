@@ -14,6 +14,8 @@ The 2026-12-28 contribution adds boss encounters from files, golden shells, skil
 
 The rider test now measures the rush up to its stop frame. The previous fixed window included a later walk back into range. Repeat D08 in the client.
 
+Since 2026-12-29 gems can be put into sockets, and every stone for strengthening has a source. Export 79 and one more database step. Automated tests only, nobody has seen it in the client: repeat `!test` or B07. Senior gems remain refused and 73 gems of higher levels have no source yet, see [Equipment](03-Systems/Equipment.md).
+
 The changelog groups changes by Berlin calendar date. Documentation checks reject undated, repeated or out-of-order day headings.
 
 The English vault replaces the previous project notes. Use Git history for past states. Read `09-Handover/ACTIVE.md` if present on this branch. No session diary is required.

@@ -149,8 +149,10 @@ sealed record Config
         public double StrengthenChance { get; init; } = 100;
         /// <summary>How much durability everything worn loses when an enemy defeats the player, in percent.</summary>
         public double WearOnDeath { get; init; } = 5;
-        /// <summary>Whether strengthened and enchanted pieces are bound to the character.</summary>
+        /// <summary>Whether pieces that are strengthened, enchanted or get a gem are bound to the character.</summary>
         public bool BindOnUpgrade { get; init; } = true;
+        /// <summary>Whether grocers sell simple gems and stones for strengthening.</summary>
+        public bool SellSupplies { get; init; } = true;
     }
 
     /// <summary>What the running server uses.</summary>

@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 78; // raise it when the exported files change, then they are created again
+    public const int Version = 79; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
@@ -80,9 +80,9 @@ static partial class Content
         ["skill_book_by_vocation"] = 4, ["skill_choice"] = 4, ["skill_upgrade"] = 5, ["skill_group_set"] = 3, ["remnant_page"] = 3, ["skill"] = 4, ["instant_effect"] = 3, ["buff"] = 4, ["skill_combo"] = 3, ["vocation_initequip_templ"] = 5, ["vocation_templ"] = 3, ["fight_npc_prop"] = 2, ["mastery_templ"] = 3,
         ["model_avatar_configs"] = 2, ["weapon_avatar_configs"] = 2, ["passive_skill"] = 3,
         ["items"] = 5, ["item_source"] = 3, ["recipe"] = 5, ["material"] = 6, ["cook_recipe"] = 5, ["pocket_upgrade"] = 3,
-        ["equip_pool"] = 8, ["equip_rand_mother"] = 6,
+        ["equip_pool"] = 8, ["equip_rand_mother"] = 12, ["gems"] = 10,
         ["shops"] = 3, ["npcs"] = 3, ["npc_function"] = 2,
-        ["strengthen_cost"] = 7, ["strengthen_bonus"] = 3, ["enchant_prop_table"] = 5, ["gem_enchant_lv_max"] = 6,
+        ["strengthen_cost"] = 7, ["strengthen_bonus"] = 3, ["enchant_prop_table"] = 5, ["gem_enchant_lv_max"] = 12,
         ["player_course_lv"] = 3,
         ["exteriors"] = 4,
         ["collection"] = 4, ["emotion_act"] = 3, ["model_binds_client"] = 2, ["model_binds_action_client"] = 2, ["monster_action"] = 4,
@@ -154,6 +154,7 @@ static partial class Content
         WriteMusic(from); // after the fight, which reads the programs
         WriteAuction(from);
         WriteForge(from);
+        WriteGems(from);
         WriteGuilds(from);
         WriteHomes(from);
         WriteFloor(from);
@@ -592,6 +593,48 @@ static partial class Content
         Write("forge.json", new Forge.File(new(prices), [.. priceLists], new(limits), [.. limitLists], Own("strengthen_level_max"), new(bonus), new(charms), new(charmLimits), Own("enchant_level_max"), lasting), true);
     }
 
+    /// <summary>Gems that are items, and the sockets of equipment. The client draws sockets like values, but every one of its lists has a single result.</summary>
+    static void WriteGems(Source from)
+    {
+        var all = from.Tables["items"].Values.OfType<Table>().ToArray();
+        var items = new SortedDictionary<int, int[]>(all.Where(i => Int(i, "gem_id") > 0 && Int(i, "gem_lv") > 0 && Sub(from.Tables["gems"], (long)Int(i, "gem_id")) is not null)
+            .ToDictionary(i => Int(i, "tid"), i => new[] { Int(i, "gem_id"), Int(i, "gem_lv") }));
+        var gems = new SortedDictionary<int, Gems.Gem>();
+        foreach (var (id, most) in items.Values.GroupBy(i => i[0]).Select(g => (g.Key, g.Max(i => i[1]))))
+        {
+            var g = Sub(from.Tables["gems"], (long)id)!;
+            gems[id] = new(Int(g, "type"), [.. Enumerable.Range(1, most).Select(n => Sub(Sub(g, "hierarchy"), (long)n)).TakeWhile(r => r is not null)
+                    .Select(r => new Gems.Rule(Int(r, "player_level_restriction"), Int(r, "equip_level_restriction"), Int(r, "max_level_restriction"), Int(r, "vocation_restriction")))],
+                [.. (Sub(g, "pool") ?? []).OrderBy(e => e.Key.ToString()).Select(e => e.Value).OfType<Table>()
+                    .Select(e => new Gems.Effect(Str(e, "prop"), [.. Enumerable.Range(1, most).Select(n => Num(Sub(e, "numeric"), (long)n))], (int)Num(e, "part_filter"), Int(e, "vocation_filter")))]);
+        }
+
+        var masks = new Dictionary<string, long[]>();
+        long[] Masks(string pool) => masks.TryGetValue(pool, out var known) ? known : masks[pool] = [.. (Sub(Sub(from.Tables["equip_pool"], pool), "groups") ?? []).Values.OfType<Table>().OrderByDescending(g => Int(g, "gweight"))
+            .Select(g => (long)Num(g.Values.OfType<Table>().FirstOrDefault(), "magic_prop"))];
+        var sockets = new SortedDictionary<int, int>();
+        var highest = new SortedDictionary<int, int>();
+        var (lists, numbers) = (new List<long[]>(), new Dictionary<string, int>());
+        foreach (var i in all.Where(i => Items.IsEquip(Int(i, "tid"))))
+        {
+            int tid = Int(i, "tid"), klass = Int(i, "klass"), level = Int(i, "templ_lv");
+            string mode = i.GetValueOrDefault("is_pvp") is true ? "pvp" : "pve";
+            var mother = Sub(Sub(from.Tables["equip_rand_mother"], mode), long.Parse(Equips.MotherKey(tid, klass, Int(i, "quality"), mode == "pvp")[4..]));
+            int count = i.GetValueOrDefault("socket_distribution_num") is long own ? (int)own : Int(mother, "socket_count");
+            string pool = Str(Sub(i, "socket_distribution_idx") ?? Sub(Sub(mother, "socket_distribution_idx"), (long)level), 1L);
+            if (count <= 0 || pool == "" || Masks(pool).Take(count).ToArray() is not { Length: > 0 } list) continue;
+            string text = string.Join(",", list);
+            if (!numbers.TryGetValue(text, out int n)) { numbers[text] = n = lists.Count; lists.Add(list); }
+            sockets[tid] = n;
+            // The highest gem: of the level of the piece, or of the next lower one in the table
+            var limits = Sub(from.Tables["gem_enchant_lv_max"], mode) ?? [];
+            int from2 = limits.Keys.Select(k => int.TryParse(k.ToString(), out int l) ? l : -1).Where(l => l >= 0 && l <= level).DefaultIfEmpty(-1).Max();
+            if (Int(Sub(Sub(Sub(limits, (long)from2), (long)(tid >> 24)), (long)klass), "gem_max_lv") is > 0 and var most) highest[tid] = most;
+        }
+        Program.Log($"{items.Count} gems, {sockets.Count} pieces of equipment with sockets");
+        Write("gems.json", new Gems.File(new(gems), new(items), [.. lists], new(sockets), new(highest)), true);
+    }
+
     static void WriteAreas(Source from) => Write("areas.json", AreaContent(from.Tables["areas"], from.Tables["submaps"]));
 
     /// <summary>
@@ -722,7 +765,33 @@ static partial class Content
         Write("gestures.json", new Gestures.File(new(own), Gestures.GuessActs.ToDictionary(id => id, id => Act(id) ?? throw new InvalidDataException($"gesture {id} is missing")), Act(Gestures.Map)));
     }
 
-    static void WriteShops(Source from) => Write("shops.json", new { shops = ShopContent(from.Tables), merchants = from.Merchants });
+    static void WriteShops(Source from) => Write("shops.json", new { shops = ShopContent(from.Tables), merchants = from.Merchants, supplies = Supplies(from.Tables) });
+
+    /// <summary>
+    /// Gems of the first level and materials for strengthening for which the client names no quest, enemy or recipe a player could get here, dearest last.
+    /// The first stone for the lowest weapons, armour and the like is always among them, or nobody could begin.
+    /// </summary>
+    static int[] Supplies(Dictionary<string, Table> t)
+    {
+        var elsewhere = new HashSet<int>();
+        foreach (var s in t["item_source"].Values.OfType<Table>())
+            if (Str(s, "quest_source").Any(char.IsDigit) || System.Text.RegularExpressions.Regex.Matches(Str(s, "scene_source"), @"(\d+)\*\d+:npc_id=").Any(m => Sub(t["scene"], long.Parse(m.Groups[1].Value)) is not null)) elsewhere.Add(Int(s, "ID"));
+        foreach (var r in t["recipe"].Values.OfType<Table>())
+            if (r.GetValueOrDefault("shown") is true && Sub(Sub(r, "source"), "npc") is { Count: > 0 } && Sub(r, "study_repute_restriction") is not { Count: > 0 })
+                foreach (var p in (Sub(r, "products") ?? []).Values.OfType<Table>()) elsewhere.Add(Int(p, "tid"));
+        var first = new Dictionary<(long, string), (int Level, int Stone)>();
+        var stones = new HashSet<int>();
+        foreach (var (key, row) in t["strengthen_cost"].Where(r => r.Value is Table).Select(r => (long.TryParse(r.Key.ToString(), out long k) ? k : -1, (Table)r.Value!)))
+            foreach (string mode in new[] { "pve", "pvp" })
+                foreach (var (level, cost) in Sub(row, mode) ?? [])
+                    if (cost is Table c && Num(Sub(Sub(c, "mats"), 1L), 1L) is > 0 and var stone && Sub(t["items"], (long)stone) is not null)
+                    {
+                        stones.Add((int)stone);
+                        if ((key & 0xFF) == 0 && int.TryParse(level.ToString(), out int l) && l < first.GetValueOrDefault((key >> 24, mode), (int.MaxValue, 0)).Item1) first[(key >> 24, mode)] = (l, (int)stone);
+                    }
+        var gems = t["items"].Values.OfType<Table>().Where(i => Int(i, "gem_id") > 0 && Int(i, "gem_lv") == 1).Select(i => Int(i, "tid"));
+        return [.. stones.Concat(gems).Distinct().Where(i => first.Values.Any(f => f.Stone == i) || !elsewhere.Contains(i)).OrderBy(i => Int(Sub(t["items"], (long)i), "buy_price")).ThenBy(i => i)];
+    }
 
     // Some tables use "2932" as a key, others 2932.
     static Table? Sub(Table? t, object key) => (t?.GetValueOrDefault(key) ?? (key is long n ? t?.GetValueOrDefault(n.ToString()) : null)) as Table;
