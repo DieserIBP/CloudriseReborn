@@ -137,9 +137,16 @@ sealed partial class Game
         await Materials(c, Crafting.OreOf(item)?.Select(g => g.Id) ?? [], stop);
     }
 
-    /// <summary>The profession level and its experience, which the client shows in its window for professions.</summary>
-    Task LifeNews(Connection c, Crafting.State craft, CancellationToken stop) =>
-        c.InWorld ? c.SendFrame(World.SyncUpdate, World.Life(Pid(c.Selected!), craft.Level, craft.Exp), stop) : Task.CompletedTask;
+    /// <summary>The profession level and its experience, which the client shows in its window for professions, and the rewards of new levels.</summary>
+    Task LifeNews(Connection c, Crafting.State craft, CancellationToken stop)
+    {
+        long pid = Pid(c.Selected!);
+        foreach (int level in craft.Reached)
+            foreach (int scroll in Crafting.GiftsOf(level))
+                _mail.FromServer(pid, Config.Now.ServerName, $"Profession level {level}", "A recipe for your new profession level.", 0, [Bag.Parcel.New(scroll, 1)]);
+        craft.Reached.Clear();
+        return c.InWorld ? c.SendFrame(World.SyncUpdate, World.Life(pid, craft.Level, craft.Exp), stop) : Task.CompletedTask;
+    }
 
     static LuaTable Pocket(int material, int count) => new LuaTable().Set("tid", material).Set("num", count).Set("waiting_num", 0).Set("capacity_add", 0);
 

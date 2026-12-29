@@ -173,7 +173,10 @@ sealed class Bag
     static LuaTable Saved(Equips.Value[] values) => new([.. values.Select(v => (object?)v.Save())]);
 
     /// <summary>The attributes the worn equipment gives. What is completely worn out gives nothing.</summary>
-    public Stats Stats() => new(_vocation, Level, _items.Where(i => i.Key.Place == Worn && !i.Value.Up.Broken).Select(i => (i.Key.Slot, i.Value.Tid, Worth(i.Value))), Stars);
+    public Stats Stats() => new(_vocation, Level, _items.Where(i => i.Key.Place == Worn && !i.Value.Up.Broken).Select(i => (i.Key.Slot, i.Value.Tid, Worth(i.Value))),
+        Meal.Count == 0 ? Stars : Stars.Concat(Meal).GroupBy(p => p.Key).ToDictionary(g => g.Key, g => g.Sum(p => p.Value)));
+    /// <summary>What the dish eaten last gives, as long as its buff lasts. Not saved: buffs end when the character leaves.</summary>
+    public IReadOnlyDictionary<string, double> Meal { get; set; } = new Dictionary<string, double>();
     /// <summary>What the stars of the character add to its values, by the name of the property. Nothing of the bag itself, but it counts at the same place.</summary>
     public IReadOnlyDictionary<string, double> Stars { get; set; } = new Dictionary<string, double>();
 

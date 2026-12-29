@@ -2,6 +2,11 @@
 
 Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
+## 2026-12-29
+
+- Improved: **Unfinished cooking work.** This is not ready and not part of the game yet.
+  Checkpoint on a side branch for dish effects and more recipe sources. Self-test not passed. Replace this entry before merging.
+
 ## 2026-12-28
 
 - Improved: **Residence portal check.** The new position and angle were confirmed on the first island.

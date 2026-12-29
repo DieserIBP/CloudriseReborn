@@ -99,6 +99,7 @@ sealed record Config
         public double RegrowSeconds { get; init; } = 60; // until the same player can use the same node again
         public double RarePercent { get; init; } = 5;
         public int NodesPerKind { get; init; } = 3;
+        public bool ReputationRecipes { get; init; } = true; // merchants sell the scrolls the original gave for reputation
     }
 
     public sealed record Rate

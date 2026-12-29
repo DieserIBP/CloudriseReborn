@@ -2,6 +2,8 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
+**Unfinished, branch task/recipe-sources only (2026-12-29).** The owner stopped this work. Code for dish effects, reputation recipe scrolls and profession level rewards is saved as a checkpoint. The last complete self-test failed in a later step because a meal buff stayed on the test player. A change to end a meal by hand was not tested. Before merging: build, run the full self-test, update [Cooking](03-Systems/Cooking.md), [Crafting](03-Systems/Crafting.md) and the changelog entry, and merge current main (export version 79 may be taken).
+
 **Housing closed on 2026-12-28.** The owner accepted the final residence portal alignment on island 1 with export 78. Automated checks covered the relative placement on all 20 islands. Travel after this adjustment and visuals on other islands remain outside that confirmation. Reopen housing only for reported bugs. Keep unverified cases in the [matrix](CLIENT-TESTS.md). Resume non-housing work from the [roadmap](ROADMAP.md).
 
 Earlier reports for future investigation include shortcut overlap, placement after selecting buildings, blueprint UI, empty Ctrl+J and a lingering workshop bar. No matching blueprint request was seen. The placement decoder and task initialization changed since the reports.
