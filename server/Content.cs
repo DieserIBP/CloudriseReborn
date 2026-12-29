@@ -11,8 +11,15 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 79; // raise it when the exported files change, then they are created again
+    public const int Version = 80; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
+
+    /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
+    static readonly Dictionary<(int Map, int Tid), float[]> InMausoleum = new()
+    {
+        [(5, 5630)] = [23200, -65300, 77660, 143], [(5, 5631)] = [23800, -66000, 77660, 139], [(5, 5632)] = [22900, -66800, 77650, 116], [(5, 5637)] = [22600, -68400, 77650, 103],
+        [(5, 5651)] = [23600, -68600, 77650, 114], [(5, 5652)] = [29200, -66400, 77660, 163], [(5, 5633)] = [29000, -63400, 77660, 185],
+    };
     static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { WriteIndented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     static string _dir = "";
     // One name for each version, so a new one never has to remove the file of the version before. Windows has refused that on one PC.
@@ -1341,6 +1348,7 @@ static partial class Content
                 {
                     if (g.Kind == "TargetMonster")
                     {
+                        if (InMausoleum.TryGetValue((g.Map, tid), out var vision)) { PutEnemy(g.Map, tid, vision, "hand"); continue; }
                         // Best is where a cutscene shows this kind, then the named place the client files it under
                         if (actors.TryGetValue((g.Map, tid), out var seen)) { PutEnemy(g.Map, tid, seen.First().Value, From(g.Map, tid)); continue; }
                         double side = tid * 47 % 360 * Math.PI / 180;
@@ -1350,6 +1358,7 @@ static partial class Content
                         outside.Add((g.Map, tid, stand));
                         continue;
                     }
+                    if (InMausoleum.TryGetValue((g.Map, tid), out var hall)) { Put(g.Map, tid, hall, "hand"); continue; }
                     double angle = (tid * 40 + 60 * n++) % 360 * Math.PI / 180;
                     var at = g.Place!;
                     if (actors.TryGetValue((g.Map, tid), out var places)) Put(g.Map, tid, places.First().Value);

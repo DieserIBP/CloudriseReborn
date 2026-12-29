@@ -12,6 +12,15 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
   Our own rule, `gear.sellSupplies` in server.json switches it off. The prices are the client's.
 
+- Fixed: **Mausoleum on the starting map.** The large dark building no longer covers the sword terrace and only appears during the vision quests that take place inside it.
+  - Shown and hidden through message 714 `DesignFunction.SetSceneZoneListVisible`, by quests 2941 to 2948. The enemies and the goal of these quests have hand-set places on its floor. Export 79. Not seen in the real client yet, see W11.
+
+- Fixed: **Guild invitations.** Accepting an invitation or an application now lets the player join instead of turning them away.
+
+- Fixed: **Rock-paper-scissors result.** The chat now tells both players and everyone nearby who has won.
+
+- New: **Admin roles in chat.** Administrators can grant and revoke admin rights by account or character name.
+
 ## 2026-12-28
 
 - Improved: **Residence portal check.** The new position and angle were confirmed on the first island.

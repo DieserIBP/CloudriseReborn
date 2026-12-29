@@ -1137,6 +1137,27 @@ sealed class Database : IStorage
     readonly HashSet<string> _unreadable = [];
 
     public List<string> Names() { lock (_reading) return [.. Rows(_read, "SELECT name FROM characters").Select(r => (string)r[0]!)]; }
+
+    public IEnumerable<string> CharacterAccounts(string name)
+    {
+        KeyValuePair<long, Change>[] open;
+        lock (_gate) open = [.. _writing, .. _pending];
+        Dictionary<long, (string Name, string Account)> characters;
+        lock (_reading)
+            characters = Rows(_read, "SELECT id, name, account FROM characters")
+                .ToDictionary(r => (long)r[0]!, r => ((string)r[1]!, (string)r[2]!));
+        foreach (var (pid, change) in open)
+        {
+            if (change.Gone) characters.Remove(pid);
+            else if (change.Account is { } account)
+            {
+                if (change.Whole?["prop_base_name"] is string added) characters[pid] = (added, account);
+                else if (characters.TryGetValue(pid, out var saved)) characters[pid] = (saved.Name, account);
+            }
+        }
+        return characters.Values.Where(c => string.Equals(c.Name.Trim().Normalize(), name, StringComparison.OrdinalIgnoreCase)).Select(c => c.Account);
+    }
+
     public long LastId() { lock (_reading) return Number(_read, "SELECT coalesce(max(id), 0) FROM characters"); }
 
     /// <summary>Small and upper case count as the same name, as for the accounts. For files whose owner is not known yet only the usual ways to write it can be tried.</summary>
