@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-29
 
+- Improved: **Gameplay roadmap** The plan now starts with class skills, combat timing, flight and playing together.
+  Added 50 tasks with client checks, a focused queue and views by area and work state.
+
 - New: **Merchants for Dew coins.** Five merchants in the hall on Buyunzhou take Dew coins and the currencies of the world bosses for recipes, clothes, enchantments and mounts.
   - Shops 51, 37, 11, 506 and 540 on map 14. Places, currencies and most goods from the client, a few goods from public notes, all prices are estimates (`merchants` in server.json). Items for clothes now fill the wardrobe. Export 94. Self-test only, see B09.
   - The merchants that are still missing are planned as task VND-001.

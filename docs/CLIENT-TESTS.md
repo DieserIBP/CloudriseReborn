@@ -85,3 +85,60 @@ Read [test strategy](06-Testing/Strategy.md) first. Each ID owns its latest scop
 | N02 | open | Authorized LAN session on two PCs with passwords. Check names, movement, chat and return to local default. |  |
 | N03 | open | Authorized separate networks only. Check TLS tunnel, fingerprint, relog, Linux long packets and real multiplayer. | Loopback bot to WSL tested separately. |
 | N04 | open | Fresh clone on another PC. Build, run self-tests, locate installed client and log in. |  |
+
+## Planned gameplay checks
+
+These scenarios describe acceptance goals. Confirm version support and rules before implementation. Existing results above retain their original scope.
+
+| ID | Result | Procedure | Evidence and limits |
+|---|---|---|---|
+| T01 | open | CMB-003 — Play a rotation in each mastery, switch back and relog. Check bars, cooldowns and resource costs against tooltips. |  |
+| T02 | open | CMB-004 — On two clients compare release and impact, interrupt before release and move out of an area. Check for early or duplicate damage. |  |
+| T03 | open | CMB-005 — Use each effect against a valid and immune target near terrain. Verify position, visibility and damage on both clients after expiry. |  |
+| T04 | open | BAL-001 — Repeat comparable ordinary, elite and boss fights solo and in a party. Compare roles and document tuning ranges and outliers. |  |
+| T05 | open | PRG-001 — With a fresh ordinary character finish the tutorial, story, skill unlocks, profession introduction, first dungeon and an endgame upgrade. Relog between milestones. Flag every intervention. |  |
+| T06 | open | DNG-001 — Check permitted and refused entry without commands. Use the intended route, finish objectives, claim the chest, exit and reenter each supported map. Record exceptions and reset behavior. |  |
+| T07 | open | DNG-002 — Enter solo and as a pair with allies. Check threat, healing, death, party limits, player loot and cleanup on exit. |  |
+| T08 | open | GRP-001 — Form a party, transfer threat, heal, revive, reconnect and finish together. Compare rolls, separate chests and return positions on both clients. |  |
+| T09 | open | ECO-001 — With two accounts list, bid, withdraw, buy and expire goods. Reconcile fees, deposits and delivery after relog, including a full bag and repeated collection. |  |
+| T10 | open | ACT-001 — Complete one daily and one weekly activity. Check progress, relog, repeated claims and independent reset boundaries. |  |
+| T11 | open | EXP-001 — Obtain a map, follow its marker, try digging out of range, then recover the reward once and check marker removal after relog. |  |
+| T12 | open | EXP-002 — Complete objectives in two areas, revisit a location and claim one threshold. Check separate totals and persistence. |  |
+| T13 | open | EXP-003 — Enter a supported room, change rooms, disconnect and return. Verify progress and exit without duplicate rewards. |  |
+| T14 | open | EXP-004 — Join midway with a second player, leave the area and return. Check shared counters and individual eligibility at completion. |  |
+| T15 | open | EXP-005 — Visit a trigger before and after eligibility, complete the encounter and revisit after relog. Check repeat behavior. |  |
+| T16 | open | WBO-001 — Find a live boss from the map, defeat it with a second player and compare tracker state, respawn and reward eligibility after relog. |  |
+| T17 | open | BNT-001 — Track a target, defeat it twice and cross a reset. Compare visible counts and currency with actual awards. |  |
+| T18 | open | FSH-001 — Try invalid water, interrupt a bite and land a catch. Check costs, inventory and a full bag. |  |
+| T19 | open | FSH-002 — Catch the same species twice and a different one once. Compare FishBook entries before and after relog. |  |
+| T20 | open | FSH-003 — With two entrants compare eligible and late catches, final standings and a repeated reward request. |  |
+| T21 | open | DYE-001 — Craft pigment from a catch, cancel a preview and apply a dye. Verify cost, appearance to a peer and persistence. |  |
+| T22 | open | PET-001 — Feed a valid and invalid item, change appearance and relog. Check consumption, progress and limits. |  |
+| T23 | open | PET-002 — Rename a pet, try a rejected name and use an unlocked ability twice. Check peer display, effect and cooldown. |  |
+| T24 | open | BOOK-001 — Acquire and read a volume, obtain a duplicate and relog. Check the shelf and locked entries. |  |
+| T25 | open | MIN-001 — For a supported game enter, play a round, cancel a second and check the result and any currency. Document unsupported leads separately. |  |
+| T26 | open | ACT-002 — Compare the displayed day, availability and next reset with a completed activity before and after the boundary. |  |
+| T27 | open | ACT-003 — Claim, reconnect and retry on the same day. Check the next day and a missed day against the recorded rule. |  |
+| T28 | open | EQP-002 — Preview, cancel and confirm dismantling. Check an equipped item, a full bag and a repeated request for loss or duplication. |  |
+| T29 | open | EQP-003 — Earn, socket and recover a higher gem through normal play. Reconcile every remaining source gap by tier. |  |
+| T30 | open | EQP-004 — Equip quest rewards, repair, enhance and replace them with dungeon and endgame drops without commands. Check stats and binding after relog. |  |
+| T31 | open | TTL-001 — Earn a title, select it, clear it and relog. Compare another player's view and reject a locked title. |  |
+| T32 | open | RANK-001 — Compare two scores, a tie and a period change. Check order and personal placement. |  |
+| T33 | open | BNK-001 — Deposit and withdraw with different characters of one account. Verify a second account cannot see the contents and retry a full-bag withdrawal. |  |
+| T34 | open | TUT-001 — Finish one prompt, interrupt another and relog. Compare a new character and verify that required introductions remain reachable. |  |
+| T35 | open | GRP-002 — Post a listing, filter, apply, decline and accept. Check full parties, leader changes and removal on disband. |  |
+| T36 | open | GRP-003 — Lose a member mid-run, fill the vacancy and check copy identity, spawn safety and earlier boss rewards. |  |
+| T37 | open | SOC-001 — Invite, decline, accept, relog and end the relationship. Verify both lists and repeated reward handling. |  |
+| T38 | open | SOC-002 — Edit and cancel, then save and relog. Inspect from another account and check ownership. |  |
+| T39 | open | SOC-003 — Unlock a portrait, select it and switch back. Compare peer views after relog and try a locked choice. |  |
+| T40 | open | GLD-001 — Compare officer and member starts, join together and check guild progress, rewards and repeat limits. |  |
+| T41 | open | GLD-002 — Visit as a member and outsider, change rank and leave the guild. Check access and safe return. |  |
+| T42 | open | GLD-003 — Enroll two eligible guilds, contest an objective and check results, departure and cleanup. |  |
+| T43 | open | PVP-002 — Form opposing teams, decline and restart, cross a boundary and finish. Check victory and restored states. |  |
+| T44 | open | PVP-003 — Accept an arena match, finish and spend an award. Check forfeit and duplicate settlement. |  |
+| T45 | open | PVP-004 — Cancel once, join opposing teams and complete an objective. Check scoring, exit and return to the original map. |  |
+| T46 | open | PVP-005 — Compare a win, a loss and a weekly reset. Claim once and retry after relog. |  |
+| T47 | open | EVT-001 — Fly a valid route, skip a checkpoint and retry. Compare times, finish and restored flight controls. |  |
+| T48 | open | EVT-002 — Fall, resume and finish in order. Check skipped checkpoints and controls after leaving. |  |
+| T49 | open | EVT-003 — Start a race, miss a gate and finish a valid run. Check standings and dismount on exit. |  |
+| T50 | open | EVT-004 — Compare closed and open entry in a test schedule. Finish a round and verify reward limits and restored skills. |  |
