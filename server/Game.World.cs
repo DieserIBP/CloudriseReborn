@@ -41,6 +41,7 @@ sealed partial class Game
                         }
                         if (await Quests.Arrive(c, active, stop)) await SaveQuests(c, stop);
                         await LookAround(c, stop);
+                        await WatchMausoleum(c, stop);
                     }
                     while (c.Quests is { } mine && c.Defeated.TryDequeue(out var won))
                     {
@@ -83,6 +84,7 @@ sealed partial class Game
             case World.ClientEnter when c.InWorld: // the player was only set down elsewhere (LiftTo), its actor is still there
                 c.Log("← Second entry");
                 await c.SendFrame(World.SyncEnterFinish, World.EnterFinish(Pid(c.Selected!)), stop); // the client holds back all its messages until it gets this
+                await ShowMausoleum(c, stop);
                 break;
             case World.ClientEnter when c.Selected is { } actor && Holds(c):
                 long pid = Pid(actor);
@@ -110,6 +112,7 @@ sealed partial class Game
                 foreach (var flag in _fight.FlagsOn(c.Place.Scene)) PutUp(c, flag);
                 await Quests.Enter(c, c.Quests, stop);
                 await SaveQuests(c, stop); // some begin and end on arrival
+                await EnterMausoleumMap(c, stop);
                 await c.Send(stop, ExteriorAll, c.Mall!.Wardrobe());
                 await SendCoins(c, stop);
                 await SendMounts(c, stop);

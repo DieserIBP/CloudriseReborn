@@ -91,6 +91,7 @@ static partial class SelfTest
             await Travelling(c, (long)actor["pid"]!);
             await Preferences(c, (long)actor["pid"]!);
             await Places(c);
+            await Mausoleum(c);
             await Scripted(c);
             await Fighting(c);
             await EnemiesAndTalents(c, (long)actor["pid"]!);

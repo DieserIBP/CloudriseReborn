@@ -63,6 +63,7 @@ Read [test strategy](06-Testing/Strategy.md) first. Each ID owns its latest scop
 | W08 | partial | !test through all cases. !hints on, then meet a boss. Each hint appears, closes and does not return after a relog. | 2026-12-27 guided test used for 22 cases, questions and answers work. Hints open. |
 | W09 | open | Two clients. Open the details of the other player, check equipment, stars and an item linked in the chat. |  |
 | W10 | partial | Map 5. Compare signs above givers and takers before, during and after a quest, and the glow of quest objects. | 2026-12-27 several givers showed their sign. NPC 8465 showed none for quest 3215 although the server sends it. |
+| W11 | open | Map 5. After the cliff scene the dark building must be gone and the terrace free. Take quest 2939, touch the shard, then play 2941 to 2948 inside the mausoleum. Walk on its floor, reach every enemy, fall once, relog once. Afterwards the terrace is back. |  |
 | N01 | partial | Local -Accounts -Account TestAdmin. Register ordinary user. Verify movement, NPCs, trading, bank, combat and denied commands. Inspect Rule lines. | Valid ticket and invalid login tested. Ordinary player coverage open. |
 | N02 | open | Authorized LAN session on two PCs with passwords. Check names, movement, chat and return to local default. |  |
 | N03 | open | Authorized separate networks only. Check TLS tunnel, fingerprint, relog, Linux long packets and real multiplayer. | Loopback bot to WSL tested separately. |
