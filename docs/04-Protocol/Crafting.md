@@ -21,6 +21,6 @@
 | 673 | Server | Material bag |
 | 554 | Server | Material delta |
 | 519 | Server | Start progress |
-| 544 | Server | End progress. The ordinary cast sends zero before applying the result |
+| 544 | Server | End progress: boolean, type, ID and false, the type and ID as in 519. The bar only closes for true (done) or false (interrupted) and if the type matches. A number instead of the boolean is ignored |
 
 For npc_restriction the UI needs actor type 1098 = 2 and template 1099 = 7999 within 5 m. Consult items.pocket_material, item_source.collect_source and effects.Effect_master_recipe. Private properties 405 and 406 track profession level and XP. pocket_upgrade supplies thresholds. recipe uses master_exp, first_craft_exp and craft_exp. material.capacity controls storage. 408 talent expenditure is unused.

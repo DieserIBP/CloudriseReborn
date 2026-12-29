@@ -2,6 +2,8 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
+Dungeon bosses and their chests now also leave equipment for the class and level of the group, of the item level the entrance window shows, and the boxes that promise equipment open. How many pieces is our own rule `gear` in loot.json. Bars for opening, gathering and crafting now close, the old end message was ignored by the client. Self-test only, retest [D11](CLIENT-TESTS.md). Export 85.
+
 Dishes with an effect now give their buff and rolled values, food merchants sell the reputation recipe scrolls and three profession levels send a scroll by mail. The self-test covers it, the real client has not, see [B08](CLIENT-TESTS.md). Export 82.
 
 Administrators on password-protected servers can grant and revoke account roles in chat using account or character names. The protection self-test covers both changes, ambiguous names and the last active administrator. Real-client verification remains open in [W06](CLIENT-TESTS.md).
@@ -14,7 +16,7 @@ Only critical hits seemed to do damage. A measurement with all ten classes on pr
 
 Rock-paper-scissors now tells the result in the chat. The self-test covers the line, the real client has not shown it yet, see [S10](CLIENT-TESTS.md).
 
-Defeated dungeon bosses now leave the reward chest the client has for them, and a second one stands there after the last boss. Before, bosses with a chest were treated like ordinary enemies and gave almost nothing. The self-test opens one and checks that every boss of every difficulty has loot. The real client has not shown a chest yet, see [D11](CLIENT-TESTS.md). The self-test part spiel has 120 seconds now, its fixed waits alone take about 57. The two items of the easiest difficulty have no use on the server yet, see [Loot](03-Systems/Loot.md).
+Defeated dungeon bosses now leave the reward chest the client has for them, and a second one stands there after the last boss. Before, bosses with a chest were treated like ordinary enemies and gave almost nothing. The self-test opens one and checks that every boss of every difficulty has loot. On 2026-12-29 chests appeared and opened in Yemo City in a real session, see [D11](CLIENT-TESTS.md). The self-test part spiel has 120 seconds now, its fixed waits alone take about 57.
 
 The mausoleum on map 5 stays hidden after the opening scene and replaces the sword terrace while a vision quest (2941 to 2948) is active. Its quest enemies stand on its floor, export 79. The self-test walks through the whole chain. Visibility, floor and lighting in the real client are unverified, see [W11](CLIENT-TESTS.md).
 

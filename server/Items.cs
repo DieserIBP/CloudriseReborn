@@ -13,8 +13,8 @@ static class Items
         public int[] Save() => [Slots, Storage, Stack, Sell, Vocations, Level, Discard ? 1 : 0, Capacity, Buy];
     }
 
-    /// <summary>What using an item does. Consume is how many are used up.</summary>
-    public sealed record Use(int Consume, long Money, int Heal, int[][] Gives, int Mount = 0, int Pet = 0);
+    /// <summary>What using an item does. Consume is how many are used up. Gear: it holds a random piece of equipment of this item level.</summary>
+    public sealed record Use(int Consume, long Money, int Heal, int[][] Gives, int Mount = 0, int Pet = 0, int Gear = 0);
 
     sealed record File(Dictionary<int, int[]> Items, Dictionary<int, Use> Uses, Dictionary<int, int[]> Rewards, Dictionary<int, Dictionary<int, SortedDictionary<int, int[]>>> Drops, int[] Common);
 
@@ -605,6 +605,7 @@ sealed class Bag
         if (use.Consume > 0) Take(place, slot, i, use.Consume); else Unlock(place, slot);
         Pay(use.Money);
         foreach (var g in use.Gives) Give(g[0], g[1]);
+        if (use.Gear > 0) Give(Equips.Piece(use.Gear, _vocation, Level, true), 1);
         Deliver();
         return use.Heal;
     }
@@ -655,6 +656,9 @@ sealed class Bag
         }
         return slots.All(s => SizeOf(s.Key) - _items.Keys.Count(k => k.Place == s.Key && k.Slot <= SizeOf(s.Key)) >= s.Value);
     }
+
+    /// <summary>Whether the bag has a free slot.</summary>
+    public bool HasRoom => Free(Pack) > 0;
 
     /// <summary>Puts new bound items into the bag. Ask <see cref="CanHold"/> first.</summary>
     public void Give(int tid, int count, bool bound)

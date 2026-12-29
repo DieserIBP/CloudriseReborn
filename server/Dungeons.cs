@@ -13,6 +13,8 @@ static class Dungeons
     {
         /// <summary>Only some difficulties have a group search in the client.</summary>
         public Search? Search { get; init; }
+        /// <summary>The item level of the equipment from this difficulty. 0 if the client names none for the whole dungeon.</summary>
+        public int Gear { get; init; }
     }
     /// <summary>The number the client knows the search by, how many players it brings together, and the milliseconds everybody has to accept.</summary>
     public sealed record Search(int Id, int Players, int Patience);
@@ -70,6 +72,14 @@ static class Dungeons
     /// <summary>The chest for a difficulty. As with all loot the nearest easier one counts if there is none.</summary>
     public static Chest? ChestAt(Chest[] chests, int difficulty) =>
         chests.Where(c => c.Difficulties.Any(d => d <= difficulty)).MaxBy(c => c.Difficulties.Where(d => d <= difficulty).Max());
+
+    /// <summary>The item level of the equipment a boss or chest leaves, 0 for none. The harder half of another dungeon follows the easiest difficulty of that one.</summary>
+    public static int GearLevel(int map, int tid, int difficulty)
+    {
+        if (All.GetValueOrDefault(map)?.Modes.GetValueOrDefault(difficulty) is not { } mode) return 0;
+        if (mode.Gear > 0) return mode.Gear;
+        return All.GetValueOrDefault(Items.LootMap(map, tid))?.Modes.Values.Select(m => m.Gear).Where(g => g > 0).DefaultIfEmpty().Min() ?? 0;
+    }
 
     const long FirstDoor = 4_000_000, FirstGate = 4_100_000;
     /// <summary>The number of the way out in the list of the gates of a dungeon, the others are the stops.</summary>

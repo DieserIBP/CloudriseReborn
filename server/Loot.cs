@@ -33,9 +33,14 @@ sealed class Loot
     public Rule Listed { get; init; } = new() { Chance = 30 };
     /// <summary>The bosses of dungeons and their chests: one item of the list. A file from before this rule has it too.</summary>
     public Rule Boss { get; init; } = new() { Chance = 100 };
+    /// <summary>
+    /// The bosses of dungeons and their chests also leave equipment: so many pieces for each started five members of the group.
+    /// The item level of a difficulty comes from the client, the rest is our own rule. A file from before this rule has it too.
+    /// </summary>
+    public Rule Gear { get; init; } = new() { Chance = 100 };
     /// <summary>All other enemies: a healing potion that fits their level.</summary>
     public Rule Common { get; init; } = new() { Chance = 10 };
-    /// <summary>Own lists by enemy number. They replace both rules above, every line is rolled by itself.</summary>
+    /// <summary>Own lists by enemy number. They replace all rules above, every line is rolled by itself.</summary>
     public Dictionary<int, Entry[]> Enemies { get; init; } = [];
 
     /// <summary>How long a group has for a roll, and its leader for assigning a find.</summary>
@@ -68,6 +73,10 @@ sealed class Loot
         return result;
     }
 
+    /// <summary>How many pieces of equipment a dungeon boss or its chest leaves for a group of this size. An own list replaces them.</summary>
+    public int Pieces(int enemy, int members, double factor) =>
+        Enemies.ContainsKey(enemy) ? 0 : Enumerable.Range(0, (members + 4) / 5).Sum(_ => Happens(Gear.Chance, factor) ? Many(Gear.Min, Gear.Max) : 0);
+
     static readonly JsonSerializerOptions Format = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow };
 
     /// <summary>Throws <see cref="InvalidDataException"/> with a text for the owner if something is wrong.</summary>
@@ -77,9 +86,9 @@ sealed class Loot
         try { loot = JsonSerializer.Deserialize<Loot>(Regex.Replace(text, @"(?m)^\s*//.*$", ""), Format) ?? throw new JsonException("empty"); }
         catch (JsonException e) { throw new InvalidDataException($"{FileName} cannot be read{(e.LineNumber is { } line ? $", line {line + 1}" : "")}: {e.Message}"); }
         static bool Fine(double chance, int min, int max) => chance is >= 0 and <= 100 && min >= 1 && max >= min && max <= 1000;
-        if (loot.Listed is not { } a || loot.Common is not { } b || loot.Boss is not { } c || !Fine(c.Chance, c.Min, c.Max) || loot.Enemies is null || !Fine(a.Chance, a.Min, a.Max) || !Fine(b.Chance, b.Min, b.Max)
+        if (loot.Listed is not { } a || loot.Common is not { } b || loot.Boss is not { } c || !Fine(c.Chance, c.Min, c.Max) || loot.Gear is not { } d || !Fine(d.Chance, d.Min, d.Max) || d.Max > 20 || loot.Enemies is null || !Fine(a.Chance, a.Min, a.Max) || !Fine(b.Chance, b.Min, b.Max)
             || loot.Enemies.Values.Any(l => l is null || l.Any(e => e is null || !Fine(e.Chance, e.Min, e.Max))))
-            throw new InvalidDataException($"{FileName}: chance must be between 0 and 100, min at least 1 and max between min and 1000");
+            throw new InvalidDataException($"{FileName}: chance must be between 0 and 100, min at least 1 and max between min and 1000, for gear at most 20");
         if (loot.RollSeconds is < 5 or > 600 || loot.AssignSeconds is < 5 or > 600)
             throw new InvalidDataException($"{FileName}: rollSeconds and assignSeconds must be between 5 and 600");
         return loot;
@@ -101,13 +110,17 @@ sealed class Loot
             // The bosses of dungeons and their reward chests: one item of the list the client has for them.
             "boss": { "chance": 100, "min": 1, "max": 1 },
 
+            // Equipment from the same bosses and chests, on top of that item: so many pieces for each started five members of the group.
+            // It fits the class and level of somebody who took part, and is better on harder difficulties. Chance 0 switches it off.
+            "gear": { "chance": 100, "min": 1, "max": 1 },
+
             // Other enemies for which the client lists loot: one item of that list.
             "listed": { "chance": 30, "min": 1, "max": 1 },
 
             // All other enemies: a healing potion that fits their level (none below level 5). Chance 0 switches it off.
             "common": { "chance": 10, "min": 1, "max": 1 },
 
-            // Own lists, by enemy number. They replace the two rules above, every line is rolled by itself. Example:
+            // Own lists, by enemy number. They replace the rules above, every line is rolled by itself. Example:
             //   "702": [ { "item": 17077317, "chance": 50, "min": 1, "max": 3 } ]
             "enemies": {},
 
