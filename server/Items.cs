@@ -14,7 +14,7 @@ static class Items
     }
 
     /// <summary>What using an item does. Consume is how many are used up. Gear: it holds a random piece of equipment of this item level.</summary>
-    public sealed record Use(int Consume, long Money, int Heal, int[][] Gives, int Mount = 0, int Pet = 0, int Gear = 0);
+    public sealed record Use(int Consume, long Money, int Heal, int[][] Gives, int Mount = 0, int Pet = 0, int Gear = 0, int[]? Pool = null);
 
     sealed record File(Dictionary<int, int[]> Items, Dictionary<int, Use> Uses, Dictionary<int, int[]> Rewards, Dictionary<int, Dictionary<int, SortedDictionary<int, int[]>>> Drops, int[] Common);
 
@@ -48,6 +48,9 @@ static class Items
     // These two are our own values, the original ones ran on the server. The loot is in Loot.
     public static long QuestMoney => Config.Now.Money(500);
     public static long EnemyMoney => Config.Now.Money(20);
+
+    public static int[] ExactLoot(int map, int source, int mode) =>
+        Data.Drops.GetValueOrDefault(LootMap(map, source))?.GetValueOrDefault(source)?.GetValueOrDefault(mode) ?? [];
 
     /// <summary>
     /// What the client lists for this enemy on this map at this difficulty of a dungeon. If it has no list for that one, the
@@ -110,6 +113,15 @@ sealed class Bag
         Give(tid, count);
         return Waiting == before;
     }
+    // Saved together with the items. One entry per source, replaced at the next reset.
+    readonly Dictionary<(int Map, int Mode, int Source), long> _claims = [];
+    public bool Claimed(int map, int mode, int source, long period) =>
+        period > 0 && _claims.GetValueOrDefault((map, mode, source)) >= period;
+    public void Claim(int map, int mode, int source, long period)
+    {
+        if (period > 0) _claims[(map, mode, source)] = period;
+    }
+
     readonly int _vocation;
     public int Vocation => _vocation;
     readonly List<object?[]> _news = [];
@@ -141,6 +153,9 @@ sealed class Bag
             return bag;
         }
         static long N(object? v) => v is long n ? n : 0;
+        foreach (var claim in (t["claims"] as LuaTable)?.Array ?? [])
+            if (claim is LuaTable { Array: [long map, long mode, long source, long period] })
+                bag.Claim((int)map, (int)mode, (int)source, period);
         bag.Money = N(t["money"]);
         bag.Level = (int)Math.Clamp(N(t["level"]), Levels.First, Levels.Last);
         bag.Exp = N(t["exp"]);
@@ -167,6 +182,7 @@ sealed class Bag
     }
 
     public LuaTable Save() => new LuaTable().Set("money", Money).Set("level", (long)Level).Set("exp", Exp).Set("set", (long)Worn).Set("sets", new LuaTable([.. _sets.Select(s => (object?)new LuaTable(s.Name, s.Short))]))
+        .Set("claims", new LuaTable([.. _claims.Select(x => (object?)new LuaTable((long)x.Key.Map, (long)x.Key.Mode, (long)x.Key.Source, x.Value))]))
         .Set("items", new LuaTable([.. _items.Select(i => (object?)Saved(i.Key.Place, i.Key.Slot, i.Value))]))
         .Set("waiting", new LuaTable([.. _waiting.Select(w => (object?)new LuaTable((long)w.Tid, (long)w.Count))]));
 
@@ -602,10 +618,12 @@ sealed class Bag
     public int? UseItem(int place, int slot)
     {
         if (place != Pack || IsHeld(place, slot) || _items.GetValueOrDefault((place, slot)) is not { } i || Items.UseOf(i.Tid) is not { } use || i.Count < use.Consume) { Unlock(place, slot); return null; }
+        int piece = use.Gear == 0 ? 0 : use.Pool is { } pool ? Equips.FromPool(pool, _vocation, use.Gear) : Equips.Piece(use.Gear, _vocation, Level, true);
+        if (use.Gear > 0 && piece == 0) { Unlock(place, slot); return null; }
         if (use.Consume > 0) Take(place, slot, i, use.Consume); else Unlock(place, slot);
         Pay(use.Money);
         foreach (var g in use.Gives) Give(g[0], g[1]);
-        if (use.Gear > 0) Give(Equips.Piece(use.Gear, _vocation, Level, true), 1);
+        if (piece != 0) Give(piece, 1);
         Deliver();
         return use.Heal;
     }

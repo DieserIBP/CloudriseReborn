@@ -50,6 +50,7 @@ static partial class SelfTest
         // The files of today and of earlier versions
         var bag = Bag.From(null, 1);
         bag.SetLevel(56);
+        bag.Claim(1028, 3, 10000273, 12345);
         bag.Pay(1234);
         bag.Give(Items.Extension, 1);
         bag.NameSet(2, "Für den Boss", "B");
@@ -91,6 +92,7 @@ static partial class SelfTest
             Outside(dir, "UPDATE characters SET money = money - 1157, name = 'Neu' WHERE id = 1001; INSERT INTO character_items (character_id, place, slot, item_id) SELECT 1001, 2, 20, item_id FROM character_items WHERE character_id = 1001 AND place = 9 LIMIT 1");
             var changed = db.Load("local").Single();
             var mine = Bag.From((LuaTable)changed[IStorage.ItemKey]!, 1);
+            Expect(mine.Claimed(1028, 3, 10000273, 12345) && !mine.Claimed(1028, 3, 10000273, 12346), "Dungeon claims survive a database restart and expire");
             var added = ((LuaTable)mine.Save()["items"]!).Array.Cast<LuaTable>().Single(i => i.Array[0] is 2L && i.Array[1] is 20L);
             Expect((string)changed["prop_base_name"]! == "Neu" && mine.Money == 77 && mine.Level == Levels.First + 20 && (long)added.Array[2]! > 0 && ((LuaTable)added.Array[6]!).Array.Count > 0, "von Hand geänderte Werte gelten, ein neuer Gegenstand bekommt Kennung und Werte");
             Expect(Throws<SqliteException>(() => Outside(dir, "UPDATE characters SET level = 'zehn' WHERE id = 1001")) && Throws<SqliteException>(() => Outside(dir, "UPDATE characters SET money = -1 WHERE id = 1001")), "unmögliche Werte nimmt die Datenbank nicht an");
@@ -126,6 +128,17 @@ static partial class SelfTest
         Directory.CreateDirectory(alone);
         File.WriteAllBytes(Path.Combine(alone, Database.FileName), new byte[5000]);
         Expect(Throws<InvalidDataException>(() => new Database(alone).Dispose()) && new FileInfo(Path.Combine(alone, Database.FileName)).Length == 5000, "ohne Sicherung bleibt sie liegen und der Server startet nicht");
+
+        var previous = Path.Combine(dir, "before-claims");
+        Directory.CreateDirectory(previous);
+        using (var legacy = Database.Open(Path.Combine(previous, Database.FileName)))
+        {
+            Database.Upgrade(legacy, previous, Database.Steps[..17]);
+            Database.Upgrade(legacy, previous, Database.Steps);
+            Expect(Ask(previous, "SELECT count(*) FROM character_dungeon_loot") == 0 &&
+                File.Exists(Path.Combine(previous, "backup", $"vor-version-{Database.Steps.Length}", Database.FileName)),
+                "An upgraded database starts with no claims and keeps the previous save");
+        }
 
         // A later version of the server
         string[] steps = ["CREATE TABLE a (x INTEGER)", "ALTER TABLE a ADD COLUMN y INTEGER NOT NULL DEFAULT 4"];

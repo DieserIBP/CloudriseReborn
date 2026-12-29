@@ -13,8 +13,11 @@ static class Dungeons
     {
         /// <summary>Only some difficulties have a group search in the client.</summary>
         public Search? Search { get; init; }
-        /// <summary>The item level of the equipment from this difficulty. 0 if the client names none for the whole dungeon.</summary>
+        /// <summary>The item level of the equipment from this difficulty. Zero for practice and extreme modes.</summary>
         public int Gear { get; init; }
+        public int Refresh { get; init; }
+        public int Token { get; init; }
+        public bool Practice { get; init; }
     }
     /// <summary>The number the client knows the search by, how many players it brings together, and the milliseconds everybody has to accept.</summary>
     public sealed record Search(int Id, int Players, int Patience);
@@ -33,6 +36,7 @@ static class Dungeons
         public bool OnFoot { get; init; }
         public float[][][] Packs { get; init; } = [];
         /// <summary>The chests of these bosses, where one of them stands, and where the one for the whole dungeon stands if these were the last bosses.</summary>
+        public int Direct { get; init; }
         public Chest[] Chests { get; init; } = [];
         public float[] ChestAt { get; init; } = [];
         public float[] RewardAt { get; init; } = [];
@@ -54,7 +58,9 @@ static class Dungeons
     }
     public sealed record Dungeon(string Name, SortedDictionary<int, Mode> Modes, Stand? Door, float[] Exit, Stop[] Stops, Dictionary<string, JsonElement>[] Ordinary, bool Raid = false)
     {
-        /// <summary>The chests for a cleared dungeon.</summary>
+        /// <summary>A final encounter without a position in the book.</summary>
+        public Stop? Hidden { get; init; }
+        public Stop? Finale(int mode) => Hidden?.Bosses.Any(b => b.Difficulties.Contains(mode)) == true ? Hidden : null;
         public Chest[] Rewards { get; init; } = [];
     }
     public sealed record File(SortedDictionary<int, Dungeon> Dungeons, Dictionary<string, JsonElement> Gate, Dictionary<string, JsonElement> Exit);
@@ -69,16 +75,13 @@ static class Dungeons
     public static IReadOnlyCollection<Queue> Searches => Queues.Values;
     public static Queue? QueueOf(long id) => Queues.GetValueOrDefault(id);
 
-    /// <summary>The chest for a difficulty. As with all loot the nearest easier one counts if there is none.</summary>
-    public static Chest? ChestAt(Chest[] chests, int difficulty) =>
-        chests.Where(c => c.Difficulties.Any(d => d <= difficulty)).MaxBy(c => c.Difficulties.Where(d => d <= difficulty).Max());
-
-    /// <summary>The item level of the equipment a boss or chest leaves, 0 for none. The harder half of another dungeon follows the easiest difficulty of that one.</summary>
-    public static int GearLevel(int map, int tid, int difficulty)
+    // A book row can list the right chests in the wrong order (Wild Demon Isle).
+    // Only switch within this encounter and only to a list for the requested mode.
+    public static Chest? ChestAt(Chest[] chests, int difficulty, int map = 0)
     {
-        if (All.GetValueOrDefault(map)?.Modes.GetValueOrDefault(difficulty) is not { } mode) return 0;
-        if (mode.Gear > 0) return mode.Gear;
-        return All.GetValueOrDefault(Items.LootMap(map, tid))?.Modes.Values.Select(m => m.Gear).Where(g => g > 0).DefaultIfEmpty().Min() ?? 0;
+        var named = chests.FirstOrDefault(c => c.Difficulties.Contains(difficulty));
+        if (map == 0 || named is null || Items.ExactLoot(map, named.Tid, difficulty).Length > 0) return named;
+        return chests.FirstOrDefault(c => Items.ExactLoot(map, c.Tid, difficulty).Length > 0) ?? named;
     }
 
     const long FirstDoor = 4_000_000, FirstGate = 4_100_000;
@@ -130,6 +133,13 @@ static class Dungeons
     const double BossHealth = 12;
     static long _nextUid = 6_000_000;
 
+    public static Quests.Npc Spawn(Mode mode, int difficulty, Boss boss)
+    {
+        int group = Math.Max(1, mode.Min);
+        return new(boss.Tid, Interlocked.Increment(ref _nextUid), boss.Place[0], boss.Place[1], boss.Place[2], boss.Place[3], boss.Template, mode.Level)
+            { Boss = true, Size = BossHealth * group * Config.Now.Bosses.Health, Power = group > 1 ? 1.5 : 1, Mode = difficulty };
+    }
+
     /// <summary>
     /// Everybody to fight on a new copy: the bosses of this difficulty, the enemies the quests ask for there and groups of ordinary ones on the way to each boss,
     /// so many and so large as the settings say. The groups of one dungeon take turns through its kinds of enemies.
@@ -139,13 +149,9 @@ static class Dungeons
         var d = All[map];
         int level = d.Modes[difficulty].Level;
         var bosses = d.Stops.SelectMany(s => s.Bosses).Where(b => b.Difficulties.Contains(difficulty)).ToArray();
-        // Our own rule: as much health as fits the smallest group the game names, and harder blows for a group.
-        int group = Math.Max(1, d.Modes[difficulty].Min);
-        foreach (var b in bosses)
-            yield return new(b.Tid, Interlocked.Increment(ref _nextUid), b.Place[0], b.Place[1], b.Place[2], b.Place[3], b.Template, level)
-                { Boss = true, Size = BossHealth * group * Config.Now.Bosses.Health, Power = group > 1 ? 1.5 : 1, Mode = difficulty };
+        foreach (var b in bosses) yield return Spawn(d.Modes[difficulty], difficulty, b);
         foreach (var n in Quests.Enemies.GetValueOrDefault(map, []))
-            if (bosses.All(b => b.Tid != n.Tid)) yield return n with { Uid = Interlocked.Increment(ref _nextUid), Mode = difficulty };
+            if (bosses.All(b => b.Tid != n.Tid) && d.Hidden?.Bosses.Any(b => b.Tid == n.Tid) != true) yield return n with { Uid = Interlocked.Increment(ref _nextUid), Mode = difficulty };
         int kind = 0;
         foreach (var stop in d.Stops.Where(s => s.Bosses.Any(bosses.Contains)))
             foreach (var pack in stop.Groups(packs))

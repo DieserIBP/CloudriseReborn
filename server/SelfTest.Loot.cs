@@ -41,23 +41,50 @@ static partial class SelfTest
         Expect(Dungeons.All[1001].Stops.Select(s => Dungeons.ChestAt(s.Chests, 1)!.Tid).SequenceEqual([10000167, 10000168, 10000169]) && Dungeons.ChestAt(Dungeons.All[1001].Rewards, 1)!.Tid == 10000170
             && Dungeons.ChestAt(Dungeons.All[1028].Stops[0].Chests, 3)!.Tid == 10000273 && Dungeons.ChestAt(Dungeons.All[1010].Stops[0].Chests, 2)!.Tid == 10000185, "Kisten gehören zum Boss ihres Namens");
 
-        // Equipment of the bosses: the item levels are those of the entrance window
-        int Worth(int map, int mode) => Dungeons.GearLevel(map, 0, mode);
-        Expect((Worth(1028, 1), Worth(1028, 2), Worth(1028, 3), Worth(1028, 7)) == (15, 50, 60, 60) && (Worth(1009, 7), Worth(1009, 4), Worth(1009, 5), Worth(1009, 6)) == (105, 105, 120, 120),
-            "Ausrüstung: jede Schwierigkeit hat ihre Gegenstandsstufe, heroisch und Übung folgen den anderen");
-        foreach (var (id, d) in Dungeons.All)
-            foreach (var (mode, m) in d.Modes)
+        var guaranteed = new Loot { Gear = new() { Chance = 100 }, Extra = new() { Chance = 0 } };
+        foreach (var (map, dungeon) in Dungeons.All)
+            foreach (var (mode, info) in dungeon.Modes)
             {
-                int tid = d.Stops.SelectMany(s => s.Bosses).First(b => b.Difficulties.Contains(mode)).Tid, worth = Dungeons.GearLevel(id, tid, mode);
-                Expect(worth > 0 && Enumerable.Range(0, 10).Where(v => Combat.IsClass(v)).All(v => Enumerable.Range(0, 20).All(_ => Equips.Piece(worth, v, m.Level) is not 0 and var piece && Items.For(piece, v) && Items.Of(piece)!.Level <= m.Level
-                    && Equips.Of(piece) is { Pvp: false } k && k.Level <= worth && Equips.Draw(piece).Basic.Length > 0)), $"Dungeon {id}, Schwierigkeit {mode}: Ausrüstung bis Stufe {worth} für jede Klasse");
+                var encounters = dungeon.Finale(mode) is { } hidden ? dungeon.Stops.Append(hidden) : dungeon.Stops;
+                foreach (var encounter in encounters.Where(s => s.Bosses.Any(b => b.Difficulties.Contains(mode))))
+                {
+                    int source = Dungeons.ChestAt(encounter.Chests, mode, map)?.Tid ?? encounter.Direct;
+                    var pool = Items.ExactLoot(map, source, mode);
+                    var personal = guaranteed.Personal(map, mode, source, 1, 1);
+                    Expect(source > 0 && (info.Gear == 0 || personal.Count > 0) && personal.All(item => (pool.Contains(item.Tid) || item.Tid == info.Token) && Items.For(item.Tid, 1))
+                        && (!info.Practice || personal.Count == 0) && (info.Token == 0 || personal.Any(x => x.Tid == info.Token)),
+                        $"Dungeon {map}/{mode}: personal source {source}");
+                }
             }
+        Expect(guaranteed.Personal(1028, 3, 10000273, 1, 1) is [(67116965, 1)] &&
+            guaranteed.Personal(1028, 3, 10000268, 1, 1).Count(x => x.Tid == 16786956) == 1 &&
+            guaranteed.Personal(1041, 3, 10000327, 1, 1).Any(x => x.Tid == 16789552), "Hard completion gear and crystals stay in their chest");
+        Expect(Dungeons.All[1028].Finale(2) is null && Dungeons.All[1028].Finale(3) is { } finale && finale.Bosses.Single().Tid == 5666
+            && Dungeons.ChestAt(finale.Chests, 3)?.Tid == 10000275 && Items.UseOf(16778427)?.Pool is { Length: > 0 } boxPool
+            && boxPool.All(Items.ExactLoot(1010, 10000181, 1).Contains), "Yemo hidden boss and boss-specific equipment box");
+        foreach (int size in new[] { 1, 5, 10, 20 })
+        {
+            var results = Enumerable.Range(0, size).Select(index => guaranteed.Personal(1010, 1, 197, index % 10, 1)).ToArray();
+            Expect(results.All(draw => draw.Count(entry => Items.IsEquip(entry.Tid)) == 1 && draw.Count == 2),
+                $"Personal gear does not depend on group size {size}");
+        }
+        var thursday = new DateTime(2026, 12, 31, 6, 0, 0);
+        Expect(new[] { 1, 2, 3 }.All(refresh => {
+            var morning = refresh == 3 ? thursday.AddDays(3) : thursday;
+            return Loot.Period(refresh, morning.AddSeconds(-1)) < Loot.Period(refresh, morning)
+                && Loot.Period(refresh, morning) == Loot.Period(refresh, morning.AddHours(23));
+        }), "Personal resets at six, daily or on Thursday or Sunday");
+        var saved = Bag.From(null, 1);
+        saved.Claim(1028, 3, 10000273, 54);
+        var loaded = Bag.From(saved.Save(), 1);
+        Expect(loaded.Claimed(1028, 3, 10000273, 54) && !loaded.Claimed(1028, 3, 10000273, 55)
+            && !loaded.Claimed(1028, 2, 10000273, 54) && !loaded.Claimed(1028, 3, 10000274, 54), "Claims survive loading and distinguish mode, source and period");
         var often = Enumerable.Range(0, 400).Select(_ => Equips.Piece(60, 1, 73)).ToArray();
         Expect(often.All(k => Equips.Of(k)!.Level == 60 && Goods.QualityOf(k) == 5) && often.Select(k => Items.Of(k)!.Slots).Distinct().Count() > 10, "Ausrüstung: die beste Qualität der Stufe, für alle Plätze");
         Expect(Equips.Piece(60, 1, Levels.First) is not 0 and var early && Items.Of(early)!.Level <= Levels.First && Equips.Of(early)!.Level < 60 && Equips.Piece(0, 1, 73) == 0, "Ausrüstung: niemand bekommt etwas, das er noch nicht tragen kann");
-        Expect(new Loot().Pieces(Boss, 1, 1) == 1 && new Loot().Pieces(Boss, 5, 1) == 1 && new Loot().Pieces(Boss, 6, 1) == 2 && new Loot().Pieces(Boss, 5, 0) == 0 && own.Pieces(Boss, 5, 1) == 0
-            && Loot.Parse("{\"listed\":{\"chance\":30}}").Gear.Chance == 100 && Loot.Parse(Loot.Example).Gear.Chance == 100 && Loot.Parse("{\"gear\":{\"chance\":0}}").Pieces(Boss, 5, 1) == 0 && Refused("{\"gear\":{\"chance\":100,\"max\":21}}"),
-            "Ausrüstung: ein Teil je angefangene fünf Spieler, auch mit einer älteren loot.json, abschaltbar");
+        Expect(Loot.Parse(Loot.Example).Gear.Chance == 50 && Refused("{\"gear\":{\"max\":21}}")
+            && Refused("{\"extra\":{\"chance\":101}}") && guaranteed.Personal(1010, 1, 197, 1, 0).Count == 0,
+            "Personal chances respect configuration and rate zero");
         foreach (var (box, worth) in new[] { (16786952, 15), (16786954, 35), (16786955, 50), (16786956, 60), (16778134, 75), (16778427, 75) })
         {
             var opener = Bag.From(null, 1);

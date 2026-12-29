@@ -36,6 +36,8 @@ sealed partial class Game
             var stops = Dungeons.All[map].Stops;
             if (stops[at].Bosses.Any(b => _fight.On(c.Place.Scene).Any(e => e.Npc.Tid == b.Tid)))
                 await Tell(c, "The portal opens when the boss next to it is defeated. To leave the dungeon type !leave", stop);
+            else if (c.Place.Copy is { } instance && (c.Watching is not null || !Released(instance, DefeatScene(map, at))))
+                await Tell(c, "The portal opens after the cutscene.", stop);
             else if (at + 1 < stops.Length) await GoTo(c, Dungeons.Arrival(map, at + 1) with { Copy = c.Place.Copy }, stop);
             else await LeaveDungeon(c, stop);
         }
@@ -50,7 +52,13 @@ sealed partial class Game
     {
         int difficulty = _instances.DifficultyOf(scene);
         var alive = _fight.On(scene).Select(e => e.Npc.Tid).ToHashSet();
-        return !Dungeons.All[map].Stops.Any(s => s.Bosses.Any(b => b.Difficulties.Contains(difficulty) && alive.Contains(b.Tid)));
+        var dungeon = Dungeons.All[map];
+        if (_instances.ByUid(scene) is { } copy)
+        {
+            if (!Released(copy, DefeatScene(map, dungeon.Stops.Length - 1))) return false;
+            if (dungeon.Finale(difficulty) is { } last && (!copy.HasSeen("finale-started") || last.Bosses.Any(b => alive.Contains(b.Tid)))) return false;
+        }
+        return !dungeon.Stops.Any(s => s.Bosses.Any(b => b.Difficulties.Contains(difficulty) && alive.Contains(b.Tid)));
     }
 
     void OpenExits(Enemy boss)
@@ -182,6 +190,14 @@ sealed partial class Game
             try
             {
                 if (!c.InWorld || c.Selected is null || c.Place.Copy != copy) continue;
+                if (Scenes.TryGetValue(copy.Map, out var scenes))
+                {
+                    await WatchScenes(c, stop);
+                    foreach (var scene in scenes.Where(s => s.Near is null && !Released(copy, s.Name)))
+                        if (copy.Ready.TryGetValue("playing/" + scene.Name, out long deadline) && Environment.TickCount64 > deadline)
+                            ReleaseScene(copy, scene.Name);
+                }
+                if (copy.HasSeen("finale-ready") && !copy.HasSeen("finale-started")) StartFinale(copy);
                 if (Belongs(c, copy)) { c.StrangerSince = null; continue; }
                 if (c.StrangerSince is null)
                 {
@@ -196,6 +212,7 @@ sealed partial class Game
         foreach (var gone in _instances.Sweep(used, rules.KeepMinutes * 60_000L))
         {
             _fight.Clear(gone.Uid);
+            ClearChests(gone.Uid);
             Program.Log($"Copy {gone.Uid} of map {gone.Map} is gone, nobody was there");
         }
     }

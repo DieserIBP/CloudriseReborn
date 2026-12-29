@@ -34,6 +34,20 @@ sealed partial class Game
         return new LuaTable().Set("bai", !free).Set("hei", free).Set("diban", true).Set("binglong", !fallen).Set("texiao", !fallen).Set("binglong01", fallen);
     }
 
+    static string? DefeatScene(int map, int index) => Scenes.GetValueOrDefault(map)?.FirstOrDefault(s => s.Stop == index && s.Near is null)?.Name;
+    static bool Released(Instance copy, string? scene) => scene is null || copy.HasSeen("released/" + scene);
+
+    void ReleaseScene(Instance copy, string name)
+    {
+        copy.See("released/" + name);
+        foreach (var player in Inside(copy).Where(o => o.InWorld && o.Watching is null))
+        {
+            PresentChests(player);
+            PresentExits(player);
+        }
+        StartFinale(copy);
+    }
+
     const int AfterDefeat = 3000, SceneGrace = 3000; // milliseconds: until the scene begins, and until the enemies notice a player again
     const double SceneReach = 9000; // who is farther away does not see a scene that somebody else has reached
 
@@ -62,10 +76,14 @@ sealed partial class Game
                 if (IsAlive(copy, scene.Stop)) { copy.Ready.TryRemove(key, out _); continue; }
                 if (now - copy.Ready.GetOrAdd(key, now) < AfterDefeat) continue;
             }
+            // A distant peer must not skip the sequence for the players still at the boss.
+            if (scene.Near is null && Far(Dungeons.All[copy.Map].Stops[scene.Stop].Bosses[0].Place, c.Place) > SceneReach
+                && Inside(copy).Any(o => o.InWorld && Far(Dungeons.All[copy.Map].Stops[scene.Stop].Bosses[0].Place, o.Place) <= SceneReach)) continue;
             if (!copy.See(key)) continue;
             // Everybody went on by the portal before it began: only the map changes
-            if (scene.Near is null && Far(Dungeons.All[copy.Map].Stops[scene.Stop].Bosses[0].Place, c.Place) > SceneReach) { await ShowZones(c, stop); continue; }
+            if (scene.Near is null && Far(Dungeons.All[copy.Map].Stops[scene.Stop].Bosses[0].Place, c.Place) > SceneReach) { await ShowZones(c, stop); ReleaseScene(copy, scene.Name); continue; }
             foreach (var o in scene.Every ? [c] : Inside(copy).Where(o => o.InWorld && (o == c || Far([(float)c.Place.X, (float)c.Place.Y, (float)c.Place.Z], o.Place) < SceneReach))) Play(o, scene);
+            if (scene.Near is null) copy.Ready["playing/" + scene.Name] = now + scene.Length + 5000;
             return;
         }
     }
@@ -93,8 +111,14 @@ sealed partial class Game
     /// <summary>Watched, skipped, or taking too long: now the map changes.</summary>
     async Task EndScene(Connection c, CancellationToken stop)
     {
+        var watching = c.Watching;
         c.Watching = null;
         _fight.Spare(Pid(c.Selected!), SceneGrace);
         await ShowZones(c, stop);
+        if (c.Place.Copy is { } copy && watching is { } played)
+        {
+            if (copy.Ready.ContainsKey(played.Scene)) ReleaseScene(copy, played.Scene);
+            else PresentChests(c);
+        }
     }
 }

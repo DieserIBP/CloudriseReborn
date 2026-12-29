@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-29
 
+- Improved: **Personal dungeon loot.** Each player can open their own chest after the cutscene and face hidden bosses on higher difficulties.
+  - Boss book rewards, class pools, separate completion rewards and personal resets. Export 88, database step 18. Estimates and remaining checks are in Loot, D11 and D12. The sprint test now moves away from enemies before checking the landing buff.
+
 - Fixed: **Skills from a distance.** Ranged area skills now hit your target and the enemies around it from afar, no longer only what stands next to you.
   - The server put every circle around the attacker. `target_require` of the effect says where it lies: 2 around the target, 1 at a place, 3 at the attacker. Rows of boxes such as 1032011 are one box towards the target. Classes 2, 3, 4 and others were affected as long as skill programs are off. Export 87. Self-test only, see K18.
 

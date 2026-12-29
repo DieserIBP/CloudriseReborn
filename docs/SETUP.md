@@ -103,10 +103,9 @@ Bosses are set under `bosses`: `health` is a factor for all of them, `world` tur
 those stay away after a defeat. `music` is played in the fights whose file in `data\bosses` names none, for example `event:/bgm/2_2/bgm_temp_swhx_judabosszhandou`.
 `!music` in the game lists more names.
 
-What enemies drop is set in `data\loot.json`, made at the first start: the chance and amount for dungeon bosses and their chests (`boss`, 100 percent unless the file says otherwise), for the equipment they leave as well (`gear`, 100 percent, one piece for each started five members, chance 0 switches it off), for other enemies for which the game lists loot, the same
-for all other enemies (healing potions, none below level 5), and your own lists by enemy number. `rates.drops` in `server.json` multiplies every
-chance. In a group whose leader has set "need before greed" or "leader assigns", finds from the chosen quality on wait for that decision;
-`rollSeconds` (60) and `assignSeconds` (120) set how long. Restart the server after a change.
+The server creates `data\loot.json` on first start. Dungeon rewards are personal. Every eligible player opens their own chest. A boss can drop a material or token (`boss`, 100%), listed gear or a box (`gear`, 50%) and another item (`extra`, 5%). The completion chest uses `completion` (100%) instead of the gear roll. Defaults are estimates, one item per successful roll where listed. Existing settings override them. Claims reset at 06:00 server time daily, Thursday or Sunday depending on the difficulty. Resetting a dungeon leaves the claims in place.
+
+Other enemies use `listed` or `common` (healing potions from level 5). For shared loot, `rollSeconds` (60) and `assignSeconds` (120) control need before greed and leader assignment. Custom lists override the rules for their source. `rates.drops` in `server.json` multiplies all chances. Restart after a change.
 
 ## What happens to your game
 

@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 87; // raise it when the exported files change, then they are created again
+    public const int Version = 88; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -464,25 +464,18 @@ static partial class Content
 
     static void WriteDungeons(Source from) => Write("dungeons.json", DungeonContent(from), true);
 
-    /// <summary>
-    /// Levels, group sizes and which difficulties were open come from `dungeons`, the entrances and the places of the bosses from the client's
-    /// book of bosses, `catalog_boss_list`. A boss without a place there (most hidden last ones) is left out. Where players arrived is not in the client:
-    /// see RouteContent. A portal leads to some 15 meters from the next boss, which is our own choice.
-    /// </summary>
-    /// <summary>
-    /// The item level the entrance window of the client shows for each difficulty. It names none for heroic and for the practice of the large
-    /// dungeons. Our own rule: heroic follows the nearest easier difficulty, practice the easiest one. The number of the picture is the order.
-    /// </summary>
-    static Dictionary<(int Map, int Difficulty), int> GearLevels(Table rows)
+    // Practice and extreme have no entrance gear level. Their numeric difficulty varies by map.
+    static Dungeons.Mode DungeonMode(Table? row, int level, int min, int max, Dungeons.Search? search)
     {
-        var all = new Dictionary<(int, int), int>();
-        foreach (var dungeon in rows.Values.OfType<Table>().GroupBy(r => Int(r, "dwSceneTID")))
+        bool practice = Str(row, "szDifficultyText").Contains("体验");
+        int token = !Str(row, "szDifficultyText").Contains("豪侠") ? 0 : Int(row, "dwFilter") switch
         {
-            var order = dungeon.OrderBy(r => Str(r, "szDifficultyImg"), StringComparer.Ordinal).ToArray();
-            int last = order.Select(r => Int(r, "nDropInfo")).FirstOrDefault(l => l > 0);
-            foreach (var r in order) all[(dungeon.Key, Int(r, "nDifficulty"))] = last = Int(r, "nDropInfo") is > 0 and var own ? own : last;
-        }
-        return all;
+            1 => Int(row, "dwSceneTID") == 1009 ? 33554593 : 33554575,
+            2 => Int(row, "dwSceneTID") is 1042 or 1049 ? 33554525 : 33554594,
+            _ => 0
+        };
+        return new(level, min, max) { Search = search, Gear = Int(row, "nDropInfo"), Practice = practice,
+            Refresh = practice ? 0 : Int(row, "dwRefreshType"), Token = token };
     }
 
     static Dungeons.File DungeonContent(Source from)
@@ -507,7 +500,7 @@ static partial class Content
         // 3 and 6 are the kinds the entrance window of the client looks for: dungeons and large dungeons.
         var searches = from.Tables["arena_queue"].Values.OfType<Table>().Where(q => Int(q, "queue_type") is 3 or 6).OrderBy(q => Int(q, "id"))
             .GroupBy(q => (Int(q, "scene_tid"), Int(q, "scene_lv"))).ToDictionary(g => g.Key, g => new Dungeons.Search(Int(g.First(), "id"), Int(g.First(), "max_num"), Int(g.First(), "commit_time")));
-        var gear = GearLevels(from.Tables["dungeon_process"]);
+        var process = from.Tables["dungeon_process"].Values.OfType<Table>().ToLookup(r => (Int(r, "dwSceneTID"), Int(r, "nDifficulty")));
         foreach (var d in from.Tables["dungeons"].Values.OfType<Table>())
         {
             int id = Int(d, "ID");
@@ -515,7 +508,10 @@ static partial class Content
             var modes = new SortedDictionary<int, Dungeons.Mode>();
             foreach (var (i, difficulty) in Sub(d, "difficulty") ?? [])
                 if (IsOpen(Str(Sub(d, "open_time"), i)) && Str(Sub(d, "array"), i).Split('-') is [var least, var most] && int.TryParse(least, out int min) && int.TryParse(most, out int max))
-                    modes[(int)(long)difficulty!] = new((int)Num(Sub(d, "level"), i), min, max) { Search = searches.GetValueOrDefault((id, (int)(long)difficulty!)), Gear = gear.GetValueOrDefault((id, (int)(long)difficulty!)) };
+                {
+                    int number = (int)(long)difficulty!;
+                    modes[number] = DungeonMode(process[(id, number)].FirstOrDefault(), (int)Num(Sub(d, "level"), i), min, max, searches.GetValueOrDefault((id, number)));
+                }
             if (modes.Count == 0) continue;
 
             var ground = from.GroundOf(id);
@@ -558,10 +554,27 @@ static partial class Content
                 for (int i = 0; i < stops.Count && i < before.Length; i++) stops[i] = stops[i] with { Ordinary = [.. before[i].Where(kinds.Contains).Select(k => Template(k))] };
             var exit = Beside(start, 400, 180);
             foreach (var at in stops.SelectMany(s => s.Bosses.Select(b => b.Place).Append(s.Enter).Concat(s.Packs.SelectMany(p => p)))) from.Lives(id, at);
-            var rewards = ChestContent(from, id, stops, tid => Template(tid));
+            // The book gives no coordinates for the secret encounter. Reuse the last arena after it clears.
+            var catalogue = rows.Where(r => Int(r, "sceneID") == id).ToArray();
+            Dungeons.Stop? hidden = null;
+            foreach (var row in catalogue.Where(r => r.GetValueOrDefault("isBoss") is not true && At(r) is null && (int)Num(Sub(r, "MapID"), 1L) == id))
+            {
+                int[] when = [.. Ints(Sub(row, "difficulty")).Where(modes.ContainsKey)];
+                var arena = stops[^1];
+                var spot = Beside(arena.Bosses[0].Place, 900, 180);
+                var extra = Ints(Sub(row, "npcID")).Where(n => n > 0 && Sub(npcs, (long)n) is not null)
+                    .Select((n, i) => new Dungeons.Boss(n, i == 0 ? spot : Beside(spot, 300, i * 90), when, Template(n))).ToArray();
+                if (when.Length == 0 || extra.Length == 0) continue;
+                hidden = new(arena.Arrive, arena.Gate, extra) { ChestAt = Beside(spot, 300, 90), RewardAt = Beside(spot, 600, 90) };
+                foreach (var b in extra) from.Lives(id, b.Place);
+                stops.Add(hidden);
+                break;
+            }
+            var rewards = ChestContent(from, catalogue, stops, tid => Template(tid));
+            if (hidden is not null) { hidden = stops[^1]; stops.RemoveAt(stops.Count - 1); }
             for (int i = 0; i < stops.Count; i++)
                 stops[i] = stops[i] with { ChestAt = Beside(stops[i].Bosses[0].Place, 300, 90), RewardAt = Beside(stops[i].Bosses[0].Place, 600, 90) };
-            all[id] = new(Str(d, "name"), modes, door, exit, [.. stops], [.. kinds.Select(k => Template(k))], Int(scene, "is_raid") == 1) { Rewards = rewards };
+            all[id] = new(Str(d, "name"), modes, door, exit, [.. stops], [.. kinds.Select(k => Template(k))], Int(scene, "is_raid") == 1) { Rewards = rewards, Hidden = hidden };
         }
         Program.Log($"{all.Count} dungeons, {all.Values.Count(d => d.Door is not null)} of them with an entrance, {all.Values.Sum(d => d.Stops.Sum(s => s.Bosses.Length))} bosses, ordinary enemies in {all.Values.Count(d => d.Stops.Any(s => s.Packs.Length > 0))} of them");
         return new(all, Template(Passage), Template(Exit));
@@ -923,6 +936,7 @@ static partial class Content
         static int[] Numbers(string s) => [.. s.Split(',').Select(x => int.TryParse(x, out int n) ? n : 0).Where(n => n != 0)];
         var items = new SortedDictionary<int, int[]>();
         var uses = new SortedDictionary<int, Items.Use>();
+        var boxNames = new Dictionary<int, string>();
         foreach (var i in t["items"].Values.OfType<Table>())
         {
             int tid = Int(i, "tid");
@@ -938,6 +952,8 @@ static partial class Content
             int mount = Sub(t["collection"], (long)(int.TryParse(Str(effects, "Effect_mount"), out int c) ? c : 0)) is { } x && Int(x, "klass") == Mounts.Kind ? c : 0;
             int pet = PetLook(effects) is > 0 and var look && Sub(Sub(t.GetValueOrDefault("pets"), "pet_show_sheet"), (long)look) is not null ? look : 0;
             int gear = tid >> 24 == 1 && Int(i, "usable") != 0 && GearBox.Match(Str(i, "tips_desc")) is { Success: true } box ? int.Parse(box.Groups[1].Value) : 0;
+            if (gear > 0 && System.Text.RegularExpressions.Regex.Match(Str(i, "tips_desc"), @"\[([^\]]+)\]掉落的") is { Success: true } named)
+                boxNames[tid] = named.Groups[1].Value;
             if (money != 0 || heal != 0 || gives.Length > 0 || mount != 0 || pet != 0 || gear != 0) uses[tid] = new(Int(i, "consume_count"), money, heal, gives, mount, pet, gear);
         }
         var rewards = new SortedDictionary<int, SortedSet<int>>();
@@ -966,6 +982,20 @@ static partial class Content
             if (Int(i, "tid") is var potion && uses.GetValueOrDefault(potion) is { Heal: > 0 } && Int(i, "klass") == 3 && Int(i, "quality") <= 3) common.Add(potion);
         var drops = listed.GroupBy(l => l.Key.Map).ToDictionary(m => m.Key, m => m.ToDictionary(l => l.Key.Npc, l => l.Value));
         Program.Log($"{items.Count} items, {rewards.Count} quests with rewards, drops for {listed.Count} enemies, {common.Count} common items");
+        // A named box draws only from matching book entries at its own equipment tier.
+        var book = t["catalog_boss_list"].Values.OfType<Table>().ToArray();
+        foreach (var (id, name) in boxNames)
+        {
+            var pool = new SortedSet<int>();
+            foreach (var row in book.Where(r => Str(r, "name").Contains(name, StringComparison.Ordinal)
+                || Ints(Sub(r, "npcID")).Any(n => Str(Sub(t["new_npcs"], (long)n), "prop_base_name") == $"L(\"{name}\")")))
+                foreach (int source in Ints(Sub(row, "drop")))
+                    if (listed.TryGetValue((Int(row, "sceneID"), source), out var lists))
+                        foreach (int item in lists.Values.SelectMany(l => l))
+                            if (item >> 24 is 5 or 6 or 7 && Int(Sub(t["items"], (long)item), "templ_lv") == uses[id].Gear) pool.Add(item);
+            if (pool.Count > 0) uses[id] = uses[id] with { Pool = [.. pool] };
+        }
+        Program.Log($"Equipment boxes matched to sources: {uses.Values.Count(u => u.Pool is not null)}/{boxNames.Count}");
         return new { items, uses, rewards, drops, common };
     }
 

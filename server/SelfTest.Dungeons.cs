@@ -212,37 +212,31 @@ static partial class SelfTest
         Expect(Plays(await Stand(a, Dungeons.All[Cave].Stops[0].Arrive, s => Plays(s, "cg_d55_01")), "cg_d55_01") && !Plays((await Until(c)).Said, "cg_d55_01"), "Yemo: vor dem ersten Boss läuft die Zwischensequenz, nur in dieser Kopie");
         a.Parts = null;
         Expect(!(await Do(a, 303, true)).Said.Any(m => m is [289L, ..]) && Zones(a, false), "Yemo: übersprungen, danach steht die Karte wie zuvor");
+        await Say(a, 115, 0, "!summon Zweiter");
+        await Arrive(b);
         var cast = new byte[233];
         BinaryPrimitives.WriteInt32LittleEndian(cast.AsSpan(165), 1032011);
-        bool open = false;
-        for (int i = 0; i < 80 && !open; i++)
+        static long[] Boxes(List<(int Type, long Id)> frames) => [.. frames.Where(f => f.Type == World.SyncEnter && f.Id is > 4_500_000 and < 5_000_000).Select(f => f.Id)];
+        bool playing = false;
+        for (int i = 0; i < 120 && !playing; i++)
         {
             await Say(a, 97, new LuaTable().Set("x", (double)boss[0] - 150).Set("y", (double)boss[1]).Set("z", (double)boss[2]));
-            var turn = new byte[27];
-            await a.Send(8, turn); // looks along x
+            await a.Send(8, new byte[27]);
             await a.Send(9, cast);
             await Task.Delay(120, all);
-            if (i % 5 != 4) continue;
-            await Say(a, 11, gate);
-            open = Loads((await Until(a)).Said);
+            var step = await Until(a);
+            if (Boxes(step.Frames).Length > 0) throw new Exception("Chest visible before scene 02 ended");
+            playing = Plays(step.Said, "cg_d55_02_male");
         }
-        Expect(open, "Dungeon: nach dem Sieg führt das Portal weiter");
-        await a.Send(World.ClientEnter, new byte[21]);
-        var after = (await Until(a)).Frames;
-        var left = Enemies(after);
-        // Its chest: everybody in the copy sees it, one opens it, and what was in it is in a bag
-        var chests = after.Where(f => f.Type == World.SyncEnter && f.Id is > 4_500_000 and < 5_000_000).Select(f => f.Id).ToArray();
-        Expect(chests.Length == 1 && (await Until(b)).Frames.Contains((World.SyncEnter, chests[0])) && !(await Until(c)).Frames.Any(f => f.Id == chests[0]), "Kiste: sie steht nach dem Sieg da, nur in dieser Kopie");
-        int[] inside = Items.LootOf(Cave, Dungeons.ChestAt(Dungeons.All[Cave].Stops[0].Chests, 1)!.Tid, 1);
-        long Has() => Ask(dir, $"SELECT count(*) FROM character_items WHERE character_id IN ({pidA}, {pidB}) AND item_id IN ({string.Join(",", inside)})");
-        string gear = string.Join(",", Equips.All.Where(k => Equips.Of(k) is { Level: 15, Quality: 4, Pvp: false }));
-        long Pieces() => Ask(dir, $"SELECT count(*) FROM character_items WHERE character_id IN ({pidA}, {pidB}) AND item_id IN ({gear})");
-        long before = Pieces();
+        Expect(playing && !Loads((await Do(a, 11, gate)).Said), "Yemo: scene 02 follows the defeat before the chest and passage");
+        var chests = Boxes((await Do(a, 303, true)).Frames);
+        var other = await Until(b);
+        Expect(chests.Length == 1 && Zones(a, true) && Zones(c, false) && Boxes(other.Frames).Length == 0
+            && Plays(other.Said, "cg_d55_02_male") && !(await Until(c)).Frames.Any(f => f.Id == chests[0]), "Yemo: only the player who skipped sees the chest");
+        long Has() => Ask(dir, $"SELECT count(*) FROM character_dungeon_loot WHERE character_id IN ({pidA}, {pidB}) AND map = {Cave} AND difficulty = 1 AND source = 10000265");
         await Say(c, 11, chests[0]);
         Expect(!(await Until(a)).Frames.Contains((World.SyncLeave, chests[0])) && Has() == 0, "Kiste: von einer anderen Kopie aus geht sie nicht auf");
         var spot = Dungeons.All[Cave].Stops[0].ChestAt;
-        await Say(a, 115, 0, "!summon Zweiter");
-        await Arrive(b);
         double scale = Game.CastScale;
         Game.CastScale = 1;
         async Task Walk(double aside) => await Say(a, 97, new LuaTable().Set("x", (double)spot[0] + aside).Set("y", (double)spot[1]).Set("z", (double)spot[2]));
@@ -256,7 +250,7 @@ static partial class SelfTest
             if (i == 2) await Walk(400);
             told.AddRange((await Until(a)).Said);
         }
-        Expect(Bar(told, 519) is [_, 0L, 0L, 2000L, ..] && Bar(told, 544) is [_, false, 0L, 0L, false] && Has() == 0 && Pieces() == before && Bar((await Until(b)).Said, 519) is null,
+        Expect(Bar(told, 519) is [_, 0L, 0L, 2000L, ..] && Bar(told, 544) is [_, false, 0L, 0L, false] && Has() == 0 && Bar((await Until(b)).Said, 519) is null,
             "Kiste: wer weggeht, bricht ab, der Balken schließt sich, und die anderen sehen keinen");
         Game.CastScale = 0.1;
         bool gone = false, given = false;
@@ -273,14 +267,20 @@ static partial class SelfTest
                 if (p == a) told.AddRange(now.Said);
             }
             await Say(b, 97, new LuaTable().Set("x", (double)spot[0]).Set("y", (double)spot[1]).Set("z", (double)spot[2]));
-            given = Has() > 0 && Pieces() > before;
+            given = Has() == 1;
         }
         Game.CastScale = scale;
         Expect(Bar(told, 519) is [_, 0L, 0L, 200L, ..] && Bar(told, 544) is [_, true, 0L, 0L, false], "Kiste: danach schließt sich der Balken als fertig");
-        Expect(gone && given && Has() == 1 && Pieces() == before + 1, "Kiste: einmal geöffnet, ein Fund und ein Ausrüstungsteil für die Gruppe, dann ist sie weg");
-        told.AddRange(await Stand(a, spot, s => Plays(told, "cg_d55_02_male") || Plays(s, "cg_d55_02_male")));
-        await Do(a, 303, true);
-        Expect(Plays(told, "cg_d55_02_male") && Zones(a, true) && Zones(c, false), "Yemo: nach dem ersten Boss die zweite Sequenz, dann wechseln die Banner");
+        Expect(gone && given && Has() == 1, "Yemo: a double click gives only one personal claim");
+        Expect(Boxes((await Do(b, 303, true)).Frames).SequenceEqual(chests), "Yemo: the second player still gets the chest");
+        await Say(a, 115, 0, "!summon Zweiter");
+        await Arrive(b);
+        await Say(b, 11, chests[0]);
+        for (int i = 0; i < 40 && Has() != 2; i++) await Task.Delay(100, all);
+        Expect(Has() == 2 && Ask(dir, $"SELECT count(*) FROM character_items WHERE character_id IN ({pidA},{pidB}) AND item_id = 16789719") == 2,
+            "Yemo: both participants received their own reward");
+        await Say(a, 11, gate);
+        var left = Enemies((await Arrive(a)).Frames);
         Expect(Plays(await Stand(a, Dungeons.All[Cave].Stops[1].Enter, s => Plays(s, "cg_d55_03_male")), "cg_d55_03_male"), "Yemo: vor dem Palast die dritte");
         await Do(a, 303, true);
         Expect(left.Count == mine.Count - 1 && left.IsSubsetOf(mine), "Dungeon: der besiegte Boss bleibt weg");

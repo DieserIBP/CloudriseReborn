@@ -114,13 +114,13 @@ sealed partial class Game
                 foreach (var m in c.Items.All()) await c.Send(stop, (int)m[0]!, m[1..]);
                 foreach (var e in _fight.On(c.Place.Scene)) Present(c, e);
                 foreach (var flag in _fight.FlagsOn(c.Place.Scene)) PutUp(c, flag);
-                PresentChests(c);
                 await Quests.Enter(c, c.Quests, stop, n => !IsAwaited(c.Place, n.Uid));
                 PresentExits(c);
                 await SaveQuests(c, stop); // some begin and end on arrival
                 await EnterMausoleumMap(c, stop);
                 c.Watching = null;
                 await ShowZones(c, stop);
+                PresentChests(c);
                 if (c.Place.Copy is { } entered && Dungeons.All.ContainsKey(entered.Map) && !IsCleared(entered.Map, entered.Uid)) await Tell(c, "The way out appears after the last boss. To leave earlier type !leave", stop);
                 await c.Send(stop, ExteriorAll, c.Mall!.Wardrobe());
                 await SendCoins(c, stop);

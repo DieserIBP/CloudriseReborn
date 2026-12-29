@@ -76,6 +76,12 @@ static class Equips
         return 0;
     }
 
+    public static int FromPool(IEnumerable<int> pool, int vocation, int tier)
+    {
+        var choices = pool.Where(id => Items.For(id, vocation) && Of(id) is { Pvp: false } k && k.Level == tier && HasValues(id, k)).ToArray();
+        return choices.Length == 0 ? 0 : choices[Random.Shared.Next(choices.Length)];
+    }
+
     static int Pick<T>(List<T> from, Func<T, int> weight)
     {
         int at = Random.Shared.Next(Math.Max(1, from.Sum(weight))), i = 0;

@@ -23,13 +23,40 @@ sealed partial class Game
             foreach (var gift in WorldBosses.GiftsOf(enemy.Npc.Uid))
                 foreach (long pid in shares.Keys)
                     if (_online.TryGetValue(pid, out var lucky) && lucky.Items is { } bag && Items.For(gift.Item, bag.Vocation)) lucky.Looted.Enqueue((gift.Item, gift.Count));
-        // The loot of most dungeon bosses lies in a chest. An own list of the owner of the server still counts for the boss itself.
-        if (PutChests(enemy, shares, difficulty) && !Loot.Now.Enemies.ContainsKey(enemy.Npc.Tid)) return;
-        ShareLoot(enemy.Map, enemy.Npc.Tid, enemy.Npc.Level, shares, difficulty, enemy.Npc.Boss && difficulty != 0);
+        if (enemy.Npc.Boss && difficulty != 0 && _instances.ByUid(enemy.Scene) is { } copy)
+        {
+            RewardEncounter(copy, enemy, shares);
+            return;
+        }
+        ShareLoot(enemy.Map, enemy.Npc.Tid, enemy.Npc.Level, shares);
     }
 
-    /// <summary>Rolls what an enemy or a chest holds and shares it. Sure: a dungeon boss or its chest, see <see cref="Loot.Boss"/>.</summary>
-    void ShareLoot(int map, int tid, int level, IReadOnlyDictionary<long, double> shares, int difficulty, bool sure)
+    // Runs under the character gate. Save the claim and the inventory as one snapshot, including empty rolls.
+    async Task<bool> PersonalLoot(Connection c, int map, int mode, int source, CancellationToken stop)
+    {
+        if (c.Items is not { } bag || !Holds(c)) return false;
+        long period = Loot.Period(Dungeons.All[map].Modes[mode].Refresh, DateTime.Now);
+        if (bag.Claimed(map, mode, source, period))
+        {
+            await Tell(c, "You have already claimed this reward for the current reset period.", stop);
+            return true;
+        }
+        if (bag.Waiting > 0)
+        {
+            await Tell(c, "Make room in your bag to claim your dungeon reward.", stop);
+            return false;
+        }
+        var finds = Loot.Now.Personal(map, mode, source, bag.Vocation, Config.Now.Rates.Drops);
+        foreach (var (item, count) in finds) bag.Give(item, count);
+        bag.Claim(map, mode, source, period);
+        Store(c, ItemKey, bag.Save());
+        if (finds.Count == 0) await Tell(c, "No personal drop this time.", stop);
+        else if (bag.Waiting > 0) await Tell(c, "Your dungeon loot waits for room in your bag.", stop);
+        await ItemNews(c, stop);
+        return true;
+    }
+
+    void ShareLoot(int map, int tid, int level, IReadOnlyDictionary<long, double> shares)
     {
         // The groups first: their lock must not be taken while holding the list of players.
         var groups = shares.ToDictionary(s => s.Key, s => _teams!.LootRules(s.Key));
@@ -42,16 +69,8 @@ sealed partial class Game
                 var rules = groups[members[0].Pid];
                 bool Usable(int tid) => members.Any(m => Items.For(tid, m.Conn.Items!.Vocation));
                 double share = members.Sum(m => m.Share);
-                foreach (var (item, count) in Loot.Now.Roll(map, tid, level, Usable, (sure ? Math.Max(1, share) : share) * Config.Now.Rates.Drops, difficulty, sure))
+                foreach (var (item, count) in Loot.Now.Roll(map, tid, level, Usable, share * Config.Now.Rates.Drops))
                     HandOut(item, count, members.FindAll(m => Items.For(item, m.Conn.Items!.Vocation)));
-                if (sure && Dungeons.GearLevel(map, tid, difficulty) is > 0 and var worth)
-                    for (int n = Loot.Now.Pieces(tid, members.Count, Math.Max(1, share) * Config.Now.Rates.Drops); n > 0; n--)
-                    {
-                        // Made for one of them, but whoever can wear it as well may win it.
-                        var one = members[Random.Shared.Next(members.Count)].Conn.Items!;
-                        if (Equips.Piece(worth, one.Vocation, one.Level) is not 0 and var piece)
-                            HandOut(piece, 1, members.FindAll(m => Items.For(piece, m.Conn.Items!.Vocation) && m.Conn.Items.Level >= Items.Of(piece)!.Level));
-                    }
 
                 void HandOut(int item, int count, List<(long Pid, Connection Conn, double Share)> can)
                 {
@@ -62,7 +81,6 @@ sealed partial class Game
                     }
                     var winner = can[Random.Shared.Next(can.Count)];
                     winner.Conn.Looted.Enqueue((item, count));
-                    if (sure) Program.Log($"Loot {item} x{count} of {tid} for {winner.Pid}");
                     var notice = Pickle.Pack(LootNotice, winner.Pid, new LuaTable().Set("uid", 0L).Set("tid", item).Set("num", count));
                     foreach (var m in members)
                         if (m.Pid != winner.Pid && m.Conn.InWorld) m.Conn.Post(World.ScriptFrame, notice);
@@ -151,8 +169,14 @@ sealed partial class Game
         foreach (var drop in _drops.Due(Environment.TickCount64)) Settle(drop);
     }
 
-    static async Task TakeLoot(Connection c, CancellationToken stop)
+    async Task TakeLoot(Connection c, CancellationToken stop)
     {
+        while (c.Items is { Waiting: 0 } && c.DungeonDrops.TryPeek(out var reward))
+        {
+            if (c.Selected is { } actor && Pid(actor) == reward.Player
+                && !await PersonalLoot(c, reward.Map, reward.Mode, reward.Source, stop)) break;
+            c.DungeonDrops.TryDequeue(out _);
+        }
         while (c.Items is { } bag && c.Looted.TryDequeue(out var found))
             if (bag.Loot(found.Tid, found.Count) is var taken && taken != true)
                 await Tell(c, taken is null ? "Your bag is full. This loot is lost." : "Your bag is full. The loot waits until there is room.", stop);

@@ -36,7 +36,8 @@ static partial class SelfTest
         Expect(Equals((await Get(636))[0], 636L), $"Quest {id} mit Gegner angenommen");
         await c.Send(0xFF, Pickle.Pack(115, 0, "!stufe 1")); // weak enough that the enemy gets to strike
         var enemy = Quests.Enemies[q.Map].First(n => q.Goals[0].Tids.Contains(n.Tid));
-        Task Stand() => c.Send(0xFF, Pickle.Pack(97, new LuaTable().Set("x", enemy.X - 200.0).Set("y", (double)enemy.Y).Set("z", (double)enemy.Z)));
+        double offset = 200;
+        Task Stand() => c.Send(0xFF, Pickle.Pack(97, new LuaTable().Set("x", enemy.X - offset).Set("y", (double)enemy.Y).Set("z", (double)enemy.Z)));
         await Stand();
         var cast = new byte[233];
         BinaryPrimitives.WriteInt32LittleEndian(cast.AsSpan(165), 1032011); // hits everything in a box in front of the player
@@ -73,7 +74,8 @@ static partial class SelfTest
         var life = await Life();
         Expect(life.Fighting && life.Part > hurt, $"Heilung wirkt ({hurt:0.00} auf {life.Part:0.00})");
         async Task<object?[]> Own(long id) { while (true) if (await Get(id) is var m && Equals(m[1], self)) return m; } // the enemies hit before have buffs, too
-        // Sprinting brings its buff until the player stands
+        // Leave the reach of other enemies caught by the area attack. A hit would cancel sprint.
+        offset = 8000;
         await Stand();
         BinaryPrimitives.WriteInt32LittleEndian(cast.AsSpan(165), Combat.SprintSkill);
         await c.Send(9, cast);

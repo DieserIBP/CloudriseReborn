@@ -23,7 +23,18 @@ sealed class Database : IStorage
     /// The steps from an empty file to the tables of today. The file knows how many it has (PRAGMA user_version), the rest runs at the start after a copy
     /// was made. A step that has been published is never changed, a new one goes to the end.
     /// </summary>
-    internal static readonly string[] Steps = [First, Second, Third, Fourth, Fifth, Sixth, Seventh, Eighth, Ninth, Tenth, Eleventh, Twelfth, Thirteenth, Fourteenth, Fifteenth, Sixteenth, Sockets];
+    internal static readonly string[] Steps = [First, Second, Third, Fourth, Fifth, Sixth, Seventh, Eighth, Ninth, Tenth, Eleventh, Twelfth, Thirteenth, Fourteenth, Fifteenth, Sixteenth, Sockets, DungeonClaims];
+
+    const string DungeonClaims = """
+        CREATE TABLE character_dungeon_loot (
+            character_id INTEGER NOT NULL REFERENCES characters(id) ON DELETE CASCADE ON UPDATE CASCADE,
+            map INTEGER NOT NULL,
+            difficulty INTEGER NOT NULL,
+            source INTEGER NOT NULL,
+            period INTEGER NOT NULL,
+            PRIMARY KEY (character_id, map, difficulty, source)
+        ) STRICT;
+        """;
 
     // The gems in the sockets of a piece, the item of each one: "67110865,0".
     static string Sockets => string.Concat(new[] { "character_items", "letter_items", "auctions", "guild_bank_items" }.Select(table => $"ALTER TABLE {table} ADD COLUMN gems TEXT NOT NULL DEFAULT '';\n"));
@@ -483,7 +494,7 @@ sealed class Database : IStorage
     static object?[] Columns(CloudriseReborn.Upgrade? u) => [(long)(u?.Strength ?? 0), (long)(u?.Wear ?? 0), (long)(u?.Enchant ?? 0), u?.Gems ?? ""];
     static CloudriseReborn.Upgrade Upgraded(object?[] row, int from) => CloudriseReborn.Upgrade.From(new LuaTable(row[from], row[from + 1], row[from + 2], row[from + 3]));
 
-    static readonly string[] Children = ["home_guests", "guild_members", "guild_applications", "guild_ability_votes", "character_items", "character_waiting_items", "character_equipment_sets", "character_quests", "character_properties", "character_outfits", "character_favourite_mounts", "character_contacts",
+    static readonly string[] Children = ["character_dungeon_loot", "home_guests", "guild_members", "guild_applications", "guild_ability_votes", "character_items", "character_waiting_items", "character_equipment_sets", "character_quests", "character_properties", "character_outfits", "character_favourite_mounts", "character_contacts",
         "character_recipes", "character_materials", "character_residence_tasks"];
 
     readonly string _dir;
@@ -957,6 +968,7 @@ sealed class Database : IStorage
         if (c.Items is not { } b) return;
         Do(_write, "UPDATE characters SET money = @1, level = @2, experience = @3, equipment_set = @4 WHERE id = @0", pid, Math.Max(0, N(b["money"])), Math.Max(1, N(b["level"]) - Uncounted), Math.Max(0, N(b["exp"])), N(b["set"]));
         Sync("character_equipment_sets", pid, ["number"], ["name", "short_name"], List(b["sets"]).OfType<LuaTable>().Select((s, i) => new[] { i + 1L, s.Array[0], s.Array[1] }));
+        Sync("character_dungeon_loot", pid, ["map", "difficulty", "source"], ["period"], List(b["claims"]).OfType<LuaTable>().Select(s => s.Array.ToArray()));
         Sync("character_waiting_items", pid, ["position"], ["item_id", "count"], List(b["waiting"]).OfType<LuaTable>().Where(s => N(s.Array[1]) > 0).Select((s, i) => new object?[] { i + 1L, N(s.Array[0]), N(s.Array[1]) }));
         Sync("character_items", pid, ["place", "slot"], ["uid", "item_id", "count", "bound", "basic_values", "random_values", "strength_level", "wear", "enchant_item", "gems"], List(b["items"]).OfType<LuaTable>().Where(i => N(i.Array[4]) > 0).Select(i =>
         {
@@ -1435,6 +1447,7 @@ sealed class Database : IStorage
             .Set(IStorage.ItemKey, new LuaTable().Set("money", r[7]).Set("level", level).Set("exp", r[6]).Set("set", r[13])
                 .Set("sets", new LuaTable([.. Of("number, name, short_name", "character_equipment_sets").Select(s => (object?)new LuaTable(s[1], s[2]))]))
                 .Set("items", new LuaTable([.. items]))
+                .Set("claims", new LuaTable([.. Of("map, difficulty, source, period", "character_dungeon_loot").Select(w => (object?)new LuaTable(w[0], w[1], w[2], w[3]))]))
                 .Set("waiting", new LuaTable([.. Of("position, item_id, count", "character_waiting_items").Select(w => (object?)new LuaTable(w[1], w[2]))])));
     }
 

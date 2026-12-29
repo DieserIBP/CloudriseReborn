@@ -33,11 +33,10 @@ sealed class Loot
     public Rule Listed { get; init; } = new() { Chance = 30 };
     /// <summary>The bosses of dungeons and their chests: one item of the list. A file from before this rule has it too.</summary>
     public Rule Boss { get; init; } = new() { Chance = 100 };
-    /// <summary>
-    /// The bosses of dungeons and their chests also leave equipment: so many pieces for each started five members of the group.
-    /// The item level of a difficulty comes from the client, the rest is our own rule. A file from before this rule has it too.
-    /// </summary>
-    public Rule Gear { get; init; } = new() { Chance = 100 };
+    // Estimates, per eligible player. Completion rewards have a separate roll.
+    public Rule Gear { get; init; } = new() { Chance = 50 };
+    public Rule Completion { get; init; } = new() { Chance = 100 };
+    public Rule Extra { get; init; } = new() { Chance = 5 };
     /// <summary>All other enemies: a healing potion that fits their level.</summary>
     public Rule Common { get; init; } = new() { Chance = 10 };
     /// <summary>Own lists by enemy number. They replace all rules above, every line is rolled by itself.</summary>
@@ -73,9 +72,48 @@ sealed class Loot
         return result;
     }
 
-    /// <summary>How many pieces of equipment a dungeon boss or its chest leaves for a group of this size. An own list replaces them.</summary>
-    public int Pieces(int enemy, int members, double factor) =>
-        Enemies.ContainsKey(enemy) ? 0 : Enumerable.Range(0, (members + 4) / 5).Sum(_ => Happens(Gear.Chance, factor) ? Many(Gear.Min, Gear.Max) : 0);
+    // Server local time, like guild resets. The period is the day on which the current window began.
+    internal static long Period(int refresh, DateTime local)
+    {
+        if (refresh is not (1 or 2 or 3)) return 0;
+        var day = DateOnly.FromDateTime(local.AddHours(-6));
+        int start = refresh == 2 ? (int)DayOfWeek.Thursday : (int)DayOfWeek.Sunday;
+        return day.DayNumber - (refresh == 1 ? 0 : ((int)day.DayOfWeek - start + 7) % 7);
+    }
+
+    // One personal draw. The book supplies the source and item_source the candidates.
+    // Keep equipment, upgrade materials and optional finds independent.
+    public List<(int Tid, int Count)> Personal(int map, int mode, int source, int vocation, double factor)
+    {
+        var dungeon = Dungeons.All[map];
+        var rules = dungeon.Modes[mode];
+        if (Enemies.ContainsKey(source)) return Roll(map, source, rules.Level, id => Items.For(id, vocation), factor, mode, true);
+        bool completion = dungeon.Rewards.Any(c => c.Tid == source);
+        var pool = Items.ExactLoot(map, source, mode).Where(id => Items.For(id, vocation)).ToArray();
+        List<(int Tid, int Count)> result = [];
+        void Add(int id, Rule rule)
+        {
+            if (id > 0 && Happens(rule.Chance, factor)) result.Add((id, Many(rule.Min, rule.Max)));
+        }
+        static int Pick(int[] ids) => ids.Length == 0 ? 0 : ids[Random.Shared.Next(ids.Length)];
+        static bool Material(int id) => id is >= 67109129 and <= 67109134 or >= 67116965 and <= 67116968
+            or 16780285 or 16780288 or 16780289 or 16780292 or 16788387 or 16789719;
+        static bool Progression(int id) => Items.IsEquip(id) || Items.UseOf(id)?.Gear > 0 || id is 16789551 or 16789552;
+        if (rules.Token > 0 && !completion) Add(rules.Token, Boss);
+        else if (!rules.Practice) Add(Pick([.. pool.Where(Material)]), Boss);
+        if (rules.Gear > 0)
+        {
+            int award = Pick([.. pool.Where(id => Items.UseOf(id)?.Gear == rules.Gear || id is 16789551 or 16789552)]);
+            if (award == 0) award = Equips.FromPool(pool.Where(Items.IsEquip), vocation, rules.Gear);
+            Add(award, completion ? Completion : Gear);
+        }
+        // Some normal lists only have glazed stones in place of a runestone.
+        static bool Stone(int id) => id is >= 67110401 and <= 67110404 or 67110414;
+        bool stones = rules.Gear > 0 && !pool.Any(Material);
+        if (stones) Add(Pick([.. pool.Where(Stone)]), Boss);
+        Add(Pick([.. pool.Where(id => !Material(id) && !Progression(id) && !(stones && Stone(id)))]), Extra);
+        return result;
+    }
 
     static readonly JsonSerializerOptions Format = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow };
 
@@ -86,7 +124,9 @@ sealed class Loot
         try { loot = JsonSerializer.Deserialize<Loot>(Regex.Replace(text, @"(?m)^\s*//.*$", ""), Format) ?? throw new JsonException("empty"); }
         catch (JsonException e) { throw new InvalidDataException($"{FileName} cannot be read{(e.LineNumber is { } line ? $", line {line + 1}" : "")}: {e.Message}"); }
         static bool Fine(double chance, int min, int max) => chance is >= 0 and <= 100 && min >= 1 && max >= min && max <= 1000;
-        if (loot.Listed is not { } a || loot.Common is not { } b || loot.Boss is not { } c || !Fine(c.Chance, c.Min, c.Max) || loot.Gear is not { } d || !Fine(d.Chance, d.Min, d.Max) || d.Max > 20 || loot.Enemies is null || !Fine(a.Chance, a.Min, a.Max) || !Fine(b.Chance, b.Min, b.Max)
+        if (loot.Listed is not { } a || loot.Common is not { } b || loot.Boss is not { } c || !Fine(c.Chance, c.Min, c.Max) || loot.Gear is not { } d || !Fine(d.Chance, d.Min, d.Max) || d.Max > 20
+            || loot.Completion is not { } finish || !Fine(finish.Chance, finish.Min, finish.Max) || finish.Max > 20
+            || loot.Extra is not { } extra || !Fine(extra.Chance, extra.Min, extra.Max) || loot.Enemies is null || !Fine(a.Chance, a.Min, a.Max) || !Fine(b.Chance, b.Min, b.Max)
             || loot.Enemies.Values.Any(l => l is null || l.Any(e => e is null || !Fine(e.Chance, e.Min, e.Max))))
             throw new InvalidDataException($"{FileName}: chance must be between 0 and 100, min at least 1 and max between min and 1000, for gear at most 20");
         if (loot.RollSeconds is < 5 or > 600 || loot.AssignSeconds is < 5 or > 600)
@@ -107,12 +147,12 @@ sealed class Loot
         // Loot of the enemies. Change it and restart the server. "drops" under rates in server.json multiplies every chance.
         // These amounts and chances are our own rules: the client of the game does not contain them.
         {
-            // The bosses of dungeons and their reward chests: one item of the list the client has for them.
+            // Personal dungeon rewards. Estimates per source and eligible character, independent of party size.
+            // One material or token, one listed boss gear roll OR completion roll, one optional collectible or recipe.
             "boss": { "chance": 100, "min": 1, "max": 1 },
-
-            // Equipment from the same bosses and chests, on top of that item: so many pieces for each started five members of the group.
-            // It fits the class and level of somebody who took part, and is better on harder difficulties. Chance 0 switches it off.
-            "gear": { "chance": 100, "min": 1, "max": 1 },
+            "gear": { "chance": 50, "min": 1, "max": 1 },
+            "completion": { "chance": 100, "min": 1, "max": 1 },
+            "extra": { "chance": 5, "min": 1, "max": 1 },
 
             // Other enemies for which the client lists loot: one item of that list.
             "listed": { "chance": 30, "min": 1, "max": 1 },
