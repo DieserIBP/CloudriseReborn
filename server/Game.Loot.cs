@@ -18,18 +18,17 @@ sealed partial class Game
     void Spoils(Enemy enemy, IReadOnlyDictionary<long, double> shares)
     {
         int difficulty = _instances.DifficultyOf(enemy.Scene); // 0 outside of dungeons
-        lock (_world)
-            // A boss of the open world has something for everybody.
-            foreach (var gift in WorldBosses.GiftsOf(enemy.Npc.Uid))
-                foreach (long pid in shares.Keys)
-                    if (_online.TryGetValue(pid, out var lucky) && lucky.Items is { } bag && Items.For(gift.Item, bag.Vocation)) lucky.Looted.Enqueue((gift.Item, gift.Count));
+        // Bosses outside of dungeons have something for everybody who took part.
+        if (difficulty == 0 && !Loot.Now.Enemies.ContainsKey(enemy.Npc.Tid) && (enemy.Npc.Rank == 2 || WorldBosses.ByUid(enemy.Npc.Uid) is not null || WorldBosses.BountyOf(enemy.Map, enemy.Npc.Tid) is not null))
+            lock (_world) foreach (long pid in shares.Keys) if (_online.TryGetValue(pid, out var c)) c.FieldDrops.Enqueue((pid, enemy.Npc, enemy.Map));
         if (difficulty != 0 && _instances.ByUid(enemy.Scene) is { } copy)
         {
             if (enemy.Npc.Boss) RewardEncounter(copy, enemy, shares);
             Advance(copy, enemy, shares);
             if (enemy.Npc.Boss) return;
         }
-        ShareLoot(enemy.Map, enemy.Npc.Tid, enemy.Npc.Level, shares);
+        if (WorldBosses.ByUid(enemy.Npc.Uid) is not null && !Loot.Now.Enemies.ContainsKey(enemy.Npc.Tid)) return; // its list is the personal reward
+        ShareLoot(enemy.Map, enemy.Npc, difficulty == 0, shares);
     }
 
     // Runs under the character gate. Save the claim and the inventory as one snapshot, including empty rolls.
@@ -61,7 +60,56 @@ sealed partial class Game
         return true;
     }
 
-    void ShareLoot(int map, int tid, int level, IReadOnlyDictionary<long, double> shares)
+    /// <summary>The personal rewards of a boss outside of dungeons. Runs under the character gate, claims and inventory are saved as one.</summary>
+    async Task FieldReward(Connection c, Quests.Npc enemy, int map, CancellationToken stop)
+    {
+        if (c.Items is not { } bag || !Holds(c)) return;
+        const int Bounty = 0, FirstBounty = -1, Piece = 1, World = 2; // instead of the difficulty of a dungeon
+        double factor = Config.Now.Rates.Drops;
+        var now = DateTime.Now;
+        List<(int Tid, int Count)> finds = [];
+        if (WorldBosses.ByUid(enemy.Uid) is { } boss)
+        {
+            long week = Loot.Period(3, now);
+            if (bag.Claimed(map, World, enemy.Tid, week)) await Tell(c, "You have already had the reward of this world boss this week. It resets on Sunday.", stop);
+            else
+            {
+                finds.AddRange(Loot.Now.WorldGifts(boss, bag.Vocation, bag.Level, factor));
+                bag.Pay(Config.Now.Money(boss.Money));
+                bag.Claim(map, World, enemy.Tid, week);
+            }
+        }
+        else
+        {
+            if (WorldBosses.BountyOf(map, enemy.Tid) is { } bounty && Loot.BountyPeriod(bounty.Kind, now) is var period && !bag.Claimed(map, Bounty, enemy.Tid, period))
+            {
+                bool first = !bag.Claimed(map, FirstBounty, enemy.Tid, 1);
+                long week = Loot.Period(3, now);
+                // The first time does not count for the week, as in the original.
+                int before = bag.ClaimsSince(week, (m, mode, tid) => mode == Bounty && WorldBosses.BountyOf(m, tid)?.Kind == bounty.Kind && !bag.Claimed(m, FirstBounty, tid, week));
+                double share = Loot.Now.BountyShare(bounty.Kind, first, before);
+                if (factor > 0) finds.AddRange(bounty.Gifts.Select(g => (g.Item, (int)Math.Ceiling(g.Count * share))));
+                if (first) bag.Claim(map, FirstBounty, enemy.Tid, period);
+                bag.Claim(map, Bounty, enemy.Tid, period);
+            }
+            if (enemy.Rank == 2)
+            {
+                long day = Loot.Period(1, now);
+                bool first = !bag.Claimed(map, Piece, enemy.Tid, day);
+                if (Loot.Now.BossPiece(enemy, bag.Vocation, bag.Level, first, factor) is not 0 and var piece) finds.Add((piece, 1));
+                bag.Claim(map, Piece, enemy.Tid, day);
+            }
+        }
+        foreach (var (item, count) in finds) if (Fitting(bag, item, count) is > 0 and var fits) bag.Give(item, fits);
+        Store(c, ItemKey, bag.Save());
+        if (bag.Waiting > 0) await Tell(c, "Your bag is full. The loot waits until there is room.", stop);
+        await ItemNews(c, stop);
+    }
+
+    /// <summary>How many of it the character can still have, the client names a limit for some items.</summary>
+    static int Fitting(Bag bag, int item, int count) => Items.MostOf(item) is > 0 and var most ? Math.Clamp(most - bag.Count(item), 0, count) : count;
+
+    void ShareLoot(int map, Quests.Npc enemy, bool outside, IReadOnlyDictionary<long, double> shares)
     {
         // The groups first: their lock must not be taken while holding the list of players.
         var groups = shares.ToDictionary(s => s.Key, s => _teams!.LootRules(s.Key));
@@ -75,7 +123,10 @@ sealed partial class Game
                 bool Usable(int tid) => members.Any(m => Items.For(tid, m.Conn.Items!.Vocation));
                 var all = members.ConvertAll(m => (m.Pid, m.Conn));
                 double share = members.Sum(m => m.Share);
-                foreach (var (item, count) in Loot.Now.Roll(map, tid, level, Usable, share * Config.Now.Rates.Drops))
+                double factor = share * Config.Now.Rates.Drops;
+                var finds = Loot.Now.Roll(map, enemy.Tid, enemy.Level, Usable, factor);
+                if (outside && members[Random.Shared.Next(members.Count)].Conn.Items is { } wearer) finds.AddRange(Loot.Now.FieldRoll(map, enemy, wearer.Vocation, wearer.Level, Usable, factor));
+                foreach (var (item, count) in finds)
                     HandOut(rules, item, count, all);
             }
         }
@@ -230,8 +281,11 @@ sealed partial class Game
                 && !await PersonalLoot(c, reward.Map, reward.Mode, reward.Source, reward.Crowd, stop)) break;
             c.DungeonDrops.TryDequeue(out _);
         }
+        while (c.Items is { Waiting: 0 } && c.FieldDrops.TryDequeue(out var won))
+            if (c.Selected is { } hero && Pid(hero) == won.Player) await FieldReward(c, won.Enemy, won.Map, stop);
         while (c.Items is { } bag && c.Looted.TryDequeue(out var found))
-            if (bag.Loot(found.Tid, found.Count) is var taken && taken != true)
+            if (Fitting(bag, found.Tid, found.Count) is not (> 0 and var fits)) await Tell(c, "You cannot carry more of this item.", stop);
+            else if (bag.Loot(found.Tid, fits) is var taken && taken != true)
                 await Tell(c, taken is null ? "Your bag is full. This loot is lost." : "Your bag is full. The loot waits until there is room.", stop);
     }
 }

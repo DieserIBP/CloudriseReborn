@@ -16,7 +16,7 @@ An enemy notices players from as far as its `ai_data` row says. Without a row it
 
 ## Strength
 
-The client ranks each enemy (`prop_npc_intensity`): ordinary, elite or boss, not by how much. Outside of dungeons 135 kinds are elite and 67 are bosses. Elite ones have three times the health, bosses ten times, `elite` and `boss` under `enemies` in `data/server.json` change that. Both numbers are estimates chosen with the owner on 2026-12-29, a search of public sources gave none. Damage, experience and money are those of ordinary enemies. Inside dungeons the rules of the [bosses](Bosses.md) count.
+The client ranks each enemy (`prop_npc_intensity`): ordinary, elite or boss, not by how much. Outside of dungeons 135 kinds are elite and 67 are bosses. Elite ones have three times the health, bosses ten times, `elite` and `boss` under `enemies` in `data/server.json` change that. Both numbers are estimates chosen with the owner on 2026-12-29, a search of public sources gave none. Damage is that of ordinary enemies. Experience and money are three and ten times as much, what they leave is described in [Loot](Loot.md). Inside dungeons the rules of the [bosses](Bosses.md) count.
 
 ## Threat
 

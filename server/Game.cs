@@ -31,9 +31,10 @@ sealed partial class Game
             },
             (enemy, by) =>
             {
+                double worth = enemy.Npc.Boss ? 10 : _instances.DifficultyOf(enemy.Scene) == 0 ? Loot.Now.Field.WorthOf(enemy.Npc.Rank) : 1; // our own rule
                 Program.Log($"Enemy {enemy.Npc.Tid} defeated by {string.Join(", ", by)}");
                 var shares = _teams!.Share(by);
-                lock (_world) foreach (var (pid, share) in shares) if (_online.TryGetValue(pid, out var o)) o.Defeated.Enqueue((enemy.Npc.Tid, enemy.Npc.Level, share * (enemy.Npc.Boss ? 10 : 1))); // our own rule
+                lock (_world) foreach (var (pid, share) in shares) if (_online.TryGetValue(pid, out var o)) o.Defeated.Enqueue((enemy.Npc.Tid, enemy.Npc.Level, share * worth));
                 Spoils(enemy, shares);
                 OpenExits(enemy);
             },

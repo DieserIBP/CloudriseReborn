@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 92; // raise it when the exported files change, then they are created again
+    public const int Version = 93; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -95,7 +95,7 @@ static partial class Content
         ["collection"] = 4, ["emotion_act"] = 3, ["model_binds_client"] = 2, ["model_binds_action_client"] = 2, ["monster_action"] = 4,
         ["guild_lv"] = 3, ["guild_ability"] = 5, ["guild_quest"] = 4, ["guild_quest_progress"] = 4,
         ["submaps"] = 3, ["areas"] = 3, ["path_infos"] = 5,
-        ["dungeons"] = 3, ["dungeon_process"] = 2, ["pubquest_target"] = 2, ["catalog_boss_list"] = 3, ["arena_queue"] = 3, ["catalog_skill_list"] = 3, ["world_boss"] = 2,
+        ["dungeons"] = 3, ["dungeon_process"] = 2, ["pubquest_target"] = 2, ["catalog_boss_list"] = 3, ["arena_queue"] = 3, ["catalog_skill_list"] = 3, ["world_boss"] = 2, ["chiyujinling_bosses"] = 7,
         ["home_templates"] = 4, ["facility_templates"] = 5, ["homeland_templates"] = 4, ["seed_templates"] = 4, ["seed_extra_templates"] = 3, ["prefab_limit_templates"] = 3,
         ["galaxy"] = 8, ["pets"] = 5, ["ai_data"] = 2,
         ["home_objects"] = 3, ["home_recipe_templates"] = 5, ["home_recipe_learn_templates"] = 5, ["model_binds_home"] = 2, ["quest_templates"] = 5,
@@ -1010,7 +1010,50 @@ static partial class Content
             if (pool.Count > 0) uses[id] = uses[id] with { Pool = [.. pool] };
         }
         Program.Log($"Equipment boxes matched to sources: {uses.Values.Count(u => u.Pool is not null)}/{boxNames.Count}");
-        return new { items, uses, rewards, drops, common };
+        var (finds, contents) = FieldFinds(t, items.Keys.ToHashSet());
+        foreach (var (box, inside) in contents) uses[box] = new(1, 0, 0, [], Any: inside);
+        var most = t["items"].Values.OfType<Table>().Where(i => Int(i, "max_own") > 0 && Int(i, "tid") >> 24 is not (5 or 6 or 7)).ToDictionary(i => Int(i, "tid"), i => Int(i, "max_own"));
+        return new { items, uses, rewards, drops, common, finds, most };
+    }
+
+    /// <summary>
+    /// What the client lists for all enemies of a map: "17*0:Level=37~73&NpcRank={1,2,3}" or without the level. And what is in the packages, which it says with the contents.
+    /// Items that only start a quest are left out, nothing would happen with them here.
+    /// </summary>
+    static (Items.Find[] Finds, SortedDictionary<int, int[]> Contents) FieldFinds(Dictionary<string, Table> t, HashSet<int> known)
+    {
+        static int[] Numbers(string s) => [.. s.Split(',').Select(x => int.TryParse(x, out int n) ? n : 0).Where(n => n != 0)];
+        static string Plain(string s) => s.StartsWith("L(\"") ? s[3..^2] : s;
+        var found = new SortedDictionary<(int Map, int From, int To, string Ranks), SortedSet<int>>();
+        var inside = new Dictionary<int, SortedSet<int>>();
+        foreach (var s in t["item_source"].Values.OfType<Table>())
+        {
+            int tid = Int(s, "ID");
+            if (!known.Contains(tid)) continue;
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(Str(s, "itemdrop_source"), @"(\d+)_(\d+)"))
+            {
+                int box = int.Parse(m.Groups[1].Value) << 24 | int.Parse(m.Groups[2].Value);
+                if (!inside.TryGetValue(box, out var list)) inside[box] = list = [];
+                list.Add(tid);
+            }
+            if (Str(Sub(Sub(t["items"], (long)tid), "effects"), "Effect_quest") != "") continue;
+            foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(Str(s, "scene_source"), @"(\d+)\*0:(?:Level=(\d+)~(\d+)&)?NpcRank=\{([\d,]+)\}"))
+            {
+                int Bound(int group) => int.TryParse(m.Groups[group].Value, out int n) ? n : 0;
+                var key = (int.Parse(m.Groups[1].Value), Bound(2), Bound(3), m.Groups[4].Value);
+                if (!found.TryGetValue(key, out var list)) found[key] = list = [];
+                list.Add(tid);
+            }
+        }
+        var contents = new SortedDictionary<int, int[]>();
+        foreach (int box in found.Values.SelectMany(l => l).Distinct()) if (inside.TryGetValue(box, out var list)) contents[box] = [.. list];
+        // The boxes of the world bosses let the player choose. That window is not known, so chance decides.
+        var byName = t["items"].Values.OfType<Table>().ToLookup(i => Plain(Str(i, "name")), i => Int(i, "tid"));
+        foreach (int box in t["world_boss"].Values.OfType<Table>().SelectMany(GiftsIn).Select(g => g.Gift.Item).Distinct())
+            if (System.Text.RegularExpressions.Regex.Match(Plain(Str(Sub(t["items"], (long)box), "tips_desc")), "从(.+)任选其一") is { Success: true } choice
+                && choice.Groups[1].Value.Split('、').Select(n => byName[n].ToArray()).ToArray() is { Length: > 1 } named && named.All(n => n.Length == 1)) contents[box] = [.. named.Select(n => n[0])];
+        Program.Log($"{found.Count} loot rules for the enemies of whole maps, {contents.Count} packages with contents");
+        return ([.. found.Select(f => new Items.Find(f.Key.Map, f.Key.From, f.Key.To, Numbers(f.Key.Ranks), [.. f.Value]))], contents);
     }
 
     // Merchants by the word in their title, the shops of all their levels, and one from the city of Jiangdu for maps without an own one
@@ -1482,7 +1525,7 @@ static partial class Content
             if (here.ContainsKey(tid)) return;
             lives(map, at);
             (camps.TryGetValue(map, out var others) ? others : camps[map] = []).Add(at);
-            here.Add(tid, new { place = at, from = source, level = EnemyLevel(map, tid), rank = RankOf(Sub(t["new_npcs"], (long)tid)!), template = NpcFields.Where(Sub(t["new_npcs"], (long)tid)!.ContainsKey).ToDictionary(f => f, f => Sub(t["new_npcs"], (long)tid)![f]) });
+            here.Add(tid, new { place = at, from = source, level = EnemyLevel(map, tid), rank = RankOf(Sub(t["new_npcs"], (long)tid)!), kind = Int(Sub(t["new_npcs"], (long)tid)!, "prop_npc_rank"), template = NpcFields.Where(Sub(t["new_npcs"], (long)tid)!.ContainsKey).ToDictionary(f => f, f => Sub(t["new_npcs"], (long)tid)![f]) });
         }
         int staged = 0, named = 0, reached = 0; // goals placed by a cutscene or by a name, and those one can walk to from the NPCs of the quest
         var cut = new SortedSet<int>(); // quests with a goal nobody can walk to

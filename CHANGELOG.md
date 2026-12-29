@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-29
 
+- New: **Loot in the open world.** Enemies outside of dungeons now drop packages with materials and equipment, and elites, bosses and world bosses are worth hunting.
+  - Packages, bounties and world boss gifts from the client, resets and shares from public notes, chances are estimates under `field` in loot.json. World bosses pay once a week, their mounts are rare finds now. Experience and money three and ten times for elites and bosses. Export 93. Self-test only, see K20.
+
 - Improved: **Stronger bosses in the open world.** Elite enemies and bosses outside of dungeons now have much more health, also in the main story.
   - Three and ten times, by the rank `prop_npc_intensity` of the client. Estimates, `enemies.elite` and `enemies.boss` in server.json. Export 92. Self-test only, see K19.
 

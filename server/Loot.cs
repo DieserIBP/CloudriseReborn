@@ -74,6 +74,40 @@ sealed class Loot
     }
     public Amounts Tokens { get; init; } = new();
 
+    /// <summary>
+    /// Outside of dungeons. What there is comes from the client (packages, materials of a map, bounties, gifts of the world bosses) or from notes on the original (green and blue equipment).
+    /// How often it falls is our own rule, except for the times when a boss has something again.
+    /// </summary>
+    public sealed record FieldRules
+    {
+        /// <summary>Percent by the rank of the enemy.</summary>
+        public sealed record Ranks
+        {
+            public double Ordinary { get; init; }
+            public double Elite { get; init; }
+            public double Boss { get; init; }
+            public double Of(int rank) => rank switch { 2 => Boss, 1 => Elite, _ => Ordinary };
+        }
+        public Ranks Packages { get; init; } = new() { Ordinary = 10, Elite = 30, Boss = 100 };
+        /// <summary>A boss has its piece for everybody once a day, afterwards it counts like an elite one.</summary>
+        public Ranks Gear { get; init; } = new() { Ordinary = 0.5, Elite = 8, Boss = 100 };
+        public double Specials { get; init; } = 3;
+        public int MostItemLevel { get; init; } = 50;
+        /// <summary>Experience and money compared with ordinary enemies.</summary>
+        public double WorthElite { get; init; } = 3;
+        public double WorthBoss { get; init; } = 10;
+        public double WorthOf(int rank) => rank switch { 2 => WorthBoss, 1 => WorthElite, _ => 1 };
+        /// <summary>Bounties: percent of the reward when more bosses are defeated in a week than the original paid in full.</summary>
+        public double LateBounty { get; init; } = 50;
+        /// <summary>World bosses: percent for the rare find, such as a mount, and for a piece of equipment of up to this item level.</summary>
+        public double WorldRare { get; init; } = 2;
+        public double WorldGear { get; init; } = 10;
+        public int WorldItemLevel { get; init; } = 230;
+        /// <summary>Nothing by chance, for tests.</summary>
+        public static FieldRules Off => new() { Packages = new(), Gear = new(), Specials = 0, WorldRare = 0, WorldGear = 0 };
+    }
+    public FieldRules Field { get; init; } = new();
+
     /// <summary>All other enemies: a healing potion that fits their level.</summary>
     public Rule Common { get; init; } = new() { Chance = 10 };
     /// <summary>Own lists by enemy number. They replace all rules above, every line is rolled by itself.</summary>
@@ -107,6 +141,47 @@ sealed class Loot
         int[] can = [.. pool.Where(usable)];
         if (can.Length > 0 && Happens(rule.Chance, factor)) result.Add((can[Random.Shared.Next(can.Length)], Many(rule.Min, rule.Max)));
         return result;
+    }
+
+    /// <summary>What an enemy outside of dungeons leaves for a group on top of <see cref="Roll"/>. Own lists replace this too.</summary>
+    public List<(int Tid, int Count)> FieldRoll(int map, Quests.Npc enemy, int vocation, int level, Func<int, bool> usable, double factor)
+    {
+        List<(int, int)> result = [];
+        if (Enemies.ContainsKey(enemy.Tid)) return result;
+        void Add(int[] pool, double chance)
+        {
+            if (pool.Length > 0 && Happens(chance, factor)) result.Add((Pick(pool), 1));
+        }
+        Add([.. Items.PackagesOf(map, enemy.Level, enemy.Kind).Where(usable)], Field.Packages.Of(enemy.Rank));
+        Add([.. Items.SpecialsOf(map, enemy.Kind).Where(usable)], Field.Specials);
+        // The piece of a boss is personal, see BossPiece.
+        if (enemy is { Rank: < 2, Kind: > 0 } && Happens(Field.Gear.Of(enemy.Rank), factor) && Equips.FieldPiece(vocation, level, enemy.Level, 2, Field.MostItemLevel) is not 0 and var piece) result.Add((piece, 1));
+        return result;
+    }
+
+    /// <summary>The equipment of a boss outside of dungeons for one player, blue the first time of the day. 0 if there is none.</summary>
+    public int BossPiece(Quests.Npc enemy, int vocation, int level, bool first, double factor) =>
+        Happens(first ? Field.Gear.Boss : Field.Gear.Elite, factor) ? Equips.FieldPiece(vocation, level, enemy.Level, first ? 3 : 2, Field.MostItemLevel) : 0;
+
+    /// <summary>What a world boss has for one player, once in the period.</summary>
+    public List<(int Tid, int Count)> WorldGifts(WorldBosses.Boss boss, int vocation, int level, double factor)
+    {
+        List<(int Tid, int Count)> result = factor > 0 ? [.. boss.Gifts.Where(g => Items.For(g.Item, vocation)).Select(g => (g.Item, g.Count))] : [];
+        int[] rare = [.. boss.Rare.Where(g => Items.Of(g.Item) is not null && Items.For(g.Item, vocation)).Select(g => g.Item)];
+        if (rare.Length > 0 && Happens(Field.WorldRare, factor)) result.Add((Pick(rare), 1));
+        if (Happens(Field.WorldGear, factor) && Equips.Piece(Field.WorldItemLevel, vocation, level) is not 0 and var piece) result.Add((piece, 1));
+        return result;
+    }
+
+    /// <summary>When a bounty can be claimed again, as the original had it since July 2020: one player daily, a group on Thursday and Sunday, a raid on Sunday.</summary>
+    public static long BountyPeriod(int kind, DateTime local) => kind switch { 0 => Period(1, local), 1 => Math.Max(Period(2, local), Period(3, local)), _ => Period(3, local) };
+
+    /// <summary>How much of a bounty there is: twice for the first time, one and a half for the first ones of the week, then in full, then less. The numbers are the original's, except for the last.</summary>
+    public double BountyShare(int kind, bool first, int before)
+    {
+        if (first) return 2;
+        int some = kind switch { 0 => 5, 1 => 6, _ => 1 };
+        return before < some ? 1.5 : before < 2 * some ? 1 : Field.LateBounty / 100;
     }
 
     // Server local time, like guild resets. The period is the day on which the current window began.
@@ -206,6 +281,10 @@ sealed class Loot
             throw new InvalidDataException($"{FileName}: under progress bossWeight must be between 1 and 100, enemyShare between 0 and 100 and minutes between 0 and 1440, gatherMinutes between 1 and 60");
         if (loot.Fairness is not { SureGear: not null } luck || luck.SureAfter is < 0 or > 100 || luck.NewPieces is not (>= 0 and <= 100))
             throw new InvalidDataException($"{FileName}: under fairness sureAfter and newPieces must be between 0 and 100");
+        static bool Percent(params double[] all) => all.All(p => p is >= 0 and <= 100);
+        if (loot.Field is not { Packages: { } packages, Gear: { } pieces } field || !Percent(packages.Ordinary, packages.Elite, packages.Boss, pieces.Ordinary, pieces.Elite, pieces.Boss, field.Specials, field.LateBounty, field.WorldRare, field.WorldGear)
+            || field.MostItemLevel is < 0 or > 400 || field.WorldItemLevel is < 0 or > 400 || field.WorthElite is not (>= 0 and <= 100) || field.WorthBoss is not (>= 0 and <= 100))
+            throw new InvalidDataException($"{FileName}: under field all chances and lateBounty must be between 0 and 100, mostItemLevel and worldItemLevel between 0 and 400, worthElite and worthBoss between 0 and 100");
         if (loot.Tokens is not { Dungeon: >= 1 and <= 1000, Raid: >= 1 and <= 1000 })
             throw new InvalidDataException($"{FileName}: tokens must be between 1 and 1000");
         if (loot.RollSeconds is < 5 or > 600 || loot.AssignSeconds is < 5 or > 600)
@@ -249,6 +328,19 @@ sealed class Loot
 
             // Other enemies for which the client lists loot: one item of that list.
             "listed": { "chance": 30, "min": 1, "max": 1 },
+
+            // Outside of dungeons. Chances in percent for ordinary enemies, elites and bosses. All numbers are estimates.
+            // packages: food or materials for the crafts, open them in the bag. specials: a material that only the enemies of one map have.
+            // gear: green or blue equipment up to mostItemLevel. A boss has a piece for everybody once a day, afterwards the chance of an elite counts.
+            // worthElite, worthBoss: experience and money compared with an ordinary enemy.
+            // lateBounty: percent of a bounty after many bosses in one week. World bosses pay once a week: worldRare is the chance of a rare find such as a mount,
+            // worldGear of equipment up to worldItemLevel.
+            "field": {
+                "packages": { "ordinary": 10, "elite": 30, "boss": 100 },
+                "gear": { "ordinary": 0.5, "elite": 8, "boss": 100 },
+                "specials": 3, "mostItemLevel": 50, "worthElite": 3, "worthBoss": 10,
+                "lateBounty": 50, "worldRare": 2, "worldGear": 10, "worldItemLevel": 230
+            },
 
             // All other enemies: a healing potion that fits their level (none below level 5). Chance 0 switches it off.
             "common": { "chance": 10, "min": 1, "max": 1 },

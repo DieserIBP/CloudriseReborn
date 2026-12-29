@@ -71,6 +71,7 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public DateTime PlaceSaved;
 
     public readonly System.Collections.Concurrent.ConcurrentQueue<(long Player, int Map, int Mode, int Source, double Crowd)> DungeonDrops = [];
+    public readonly System.Collections.Concurrent.ConcurrentQueue<(long Player, Quests.Npc Enemy, int Map)> FieldDrops = []; // personal rewards of bosses outside of dungeons
     public long Traced; // the list in the progress window of the client, 0 if it is closed
 
     public bool Show(long id) { lock (_visible) return _visible.Add(id); }

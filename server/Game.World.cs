@@ -177,6 +177,7 @@ sealed partial class Game
         c.Resources = null;
         c.Visit.Clear();
         c.Defeated.Clear();
+        c.FieldDrops.Clear();
     }
 
     /// <summary>Loads a map on the client. It answers with "client enter", then the player appears there.</summary>
