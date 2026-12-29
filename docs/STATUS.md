@@ -4,6 +4,8 @@
 
 Administrators on password-protected servers can grant and revoke account roles in chat using account or character names. The protection self-test covers both changes, ambiguous names and the last active administrator. Real-client verification remains open in [W06](CLIENT-TESTS.md).
 
+Accepting a guild invitation declined it, and applications were decided the wrong way round. Both answers now follow the client scripts and the self-test uses the same values. Retest in the client, see [S04](CLIENT-TESTS.md).
+
 Rock-paper-scissors now tells the result in the chat. The self-test covers the line, the real client has not shown it yet, see [S10](CLIENT-TESTS.md).
 
 **Housing closed on 2026-12-28.** The owner accepted the final residence portal alignment on island 1 with export 78. Automated checks covered the relative placement on all 20 islands. Travel after this adjustment and visuals on other islands remain outside that confirmation. Reopen housing only for reported bugs. Keep unverified cases in the [matrix](CLIENT-TESTS.md). Resume non-housing work from the [roadmap](ROADMAP.md).

@@ -4,6 +4,8 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-29
 
+- Fixed: **Guild invitations.** Accepting an invitation or an application now lets the player join instead of turning them away.
+
 - Fixed: **Rock-paper-scissors result.** The chat now tells both players and everyone nearby who has won.
 
 - New: **Admin roles in chat.** Administrators can grant and revoke admin rights by account or character name.
