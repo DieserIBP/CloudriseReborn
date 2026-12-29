@@ -27,6 +27,26 @@ sealed partial class Game
         await GoTo(c, Biographies.Beside(at, off), stop);
     }
 
+    /// <summary>
+    /// Some quests want the secret enemy of a dungeon, which only comes at the higher difficulties and in time. At the others it stands at the place of the quest, once somebody with that quest is there.
+    /// </summary>
+    void BringWanted(Connection c, Instance copy)
+    {
+        if (c.Quests is not { } s || !Dungeons.All.TryGetValue(copy.Map, out var dungeon) || dungeon.Hidden is not { } hidden || dungeon.Finale(copy.Difficulty) is not null) return;
+        foreach (var (id, status) in s.Active.ToArray())
+        {
+            if (status != Quests.Accepted || !Quests.All.TryGetValue(id, out var q)) continue;
+            foreach (var (i, g) in q.Goals.Index())
+                if (g.Kind == "TargetMonster" && g.Map == copy.Map && !s.Has(id, i) && Quests.Enemies.GetValueOrDefault(g.Map, []).FirstOrDefault(n => g.Tids.Contains(n.Tid) && hidden.Bosses.Any(b => b.Tid == n.Tid)) is { } wanted
+                    && _fight.On(copy.Uid).All(e => e.Npc.Tid != wanted.Tid))
+                {
+                    var enemy = _fight.Add(Dungeons.Wanted(wanted, copy.Difficulty), copy.Map, copy.Uid);
+                    foreach (var player in OnScene(copy.Uid)) if (player.InWorld) Present(player, enemy);
+                    c.Log($"→ Enemy {wanted.Tid} comes for quest {id}");
+                }
+        }
+    }
+
     /// <summary>"!biography", for every player: back to the hidden place of the running biography.</summary>
     async Task<bool> BiographyCommand(Connection c, string line, CancellationToken stop)
     {

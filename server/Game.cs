@@ -104,6 +104,7 @@ sealed partial class Game
     internal Homes HomesForTest => _homes;
     internal Fight FightForTest => _fight;
     internal Connection? PlayerForTest(long pid) { lock (_world) return _online.GetValueOrDefault(pid); }
+    internal Task GoForTest(Connection c, Place to, CancellationToken stop) => With(c, stop, () => GoTo(c, to, stop));
     readonly Fight _fight;
     readonly Teams _teams;
     readonly Trades _trades;

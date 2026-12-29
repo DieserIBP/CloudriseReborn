@@ -3,9 +3,9 @@ id: SYS-QUESTS
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: 9c8df5fd0053ddee6b8ced3b90c2a87161ebf4a6404f6228d07e32cec6dd3919
+source_digest: 88bf9c38b91eb52b448c35bde3a8862e6b1af37e75f52220e7ab81392a4404c8
 review_interval_days: 30
-sources: [server/Content.cs, server/Quests.cs, server/Crowd.cs, server/Game.Quests.cs, server/Game.Mausoleum.cs, server/Content.Scenes.cs, server/Story.cs, server/Game.Story.cs, server/Levels.cs, server/Travel.cs, server/SelfTest.Quests.cs, server/Biographies.cs, server/Game.Biographies.cs, server/Content.Biographies.cs, server/SelfTest.Biographies.cs]
+sources: [server/Content.cs, server/Quests.cs, server/Crowd.cs, server/Game.Quests.cs, server/Game.Mausoleum.cs, server/Content.Scenes.cs, server/Story.cs, server/Game.Story.cs, server/Levels.cs, server/Travel.cs, server/SelfTest.Quests.cs, server/Biographies.cs, server/Game.Biographies.cs, server/Content.Biographies.cs, server/SelfTest.Biographies.cs, server/SelfTest.Stories.cs]
 tests: [W01, W02, W10, W11, W12, W13, W14]
 ---
 # Quests
@@ -41,6 +41,12 @@ Three of the day (以文入道): the client's script for the window names 16 gro
 Thirteen maps of biographies have no travel point (memories, visions). The server takes the player there when the next step is there, once for each quest. `!biography` leads back after leaving.
 
 The client only names the biography of a scene. 45 scenes were given to quests by place and order, a few carry the number of the quest in their name. They play again in a new run.
+
+The self-test group geschichten plays each of the 94 with one class that may play it, over the connection: every talk has to open with the right quest, every thing and place has to count, every enemy has to be there, strike back and count, and all 45 scenes have to be sent. It found that a step for one class only opened the end of a story at its beginning, and that quest 2992 wanted the secret enemy of dungeon 1028, which only comes at the higher difficulties. At the others it now stands at the place of the quest for whoever has it (`BringWanted`). The test puts the player next to each goal and ends the fights itself, so ways, looks and difficulty stay with the client check.
+
+The scripts of the original server are not in the client. 108 of the goals had one. Here such a step is done by talking to its person or reaching its place, which replaces whatever happened there. 184 offers and 43 endings have no text in the client, their window opens without one.
+
+The client ranks enemies as ordinary, elite and boss. Of the 121 enemies of biographies 6 are bosses and 29 elites. Outside of dungeons the server does not use the rank yet, they have the health of ordinary ones but attacks of their own.
 
 Estimates: finished quests stay done when a first run is given up, a repeated run starts over. The order of the groups of the day and whether their reward was meant for each one. The quests of the scenes.
 

@@ -174,8 +174,19 @@ static class Quests
         {
             var q = All[id];
             if (Round.Contains(id) || Active.ContainsKey(id) || !ForMe(q) || q.Mutex.Any(Round.Contains)) return false;
-            var pre = q.Pre.Where(p => ForMe(All[p])).ToArray();
+            var pre = Before(q);
             return pre.Length == 0 || (q.AnyPre ? pre.Any(Round.Contains) : pre.All(Round.Contains));
+        }
+
+        /// <summary>What has to be done first. In place of a step for other classes the ones in front of it count, or the end of the story would be offered at its beginning.</summary>
+        int[] Before(Quest q)
+        {
+            var (found, seen, open) = (new List<int>(), new HashSet<int>(), new Queue<int>(q.Pre));
+            while (open.TryDequeue(out int p))
+                if (!seen.Add(p)) continue;
+                else if (ForMe(All[p])) found.Add(p);
+                else foreach (int earlier in All[p].Pre) open.Enqueue(earlier);
+            return [.. found];
         }
     }
 
