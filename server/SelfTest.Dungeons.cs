@@ -193,7 +193,32 @@ static partial class SelfTest
         }
         Expect(open, "Dungeon: nach dem Sieg führt das Portal weiter");
         await a.Send(World.ClientEnter, new byte[21]);
-        var left = Enemies((await Until(a)).Frames);
+        var after = (await Until(a)).Frames;
+        var left = Enemies(after);
+        // Its chest: everybody in the copy sees it, one opens it, and what was in it is in a bag
+        var chests = after.Where(f => f.Type == World.SyncEnter && f.Id is > 4_500_000 and < 5_000_000).Select(f => f.Id).ToArray();
+        Expect(chests.Length == 1 && (await Until(b)).Frames.Contains((World.SyncEnter, chests[0])) && !(await Until(c)).Frames.Any(f => f.Id == chests[0]), "Kiste: sie steht nach dem Sieg da, nur in dieser Kopie");
+        int[] inside = Items.LootOf(Cave, Dungeons.ChestAt(Dungeons.All[Cave].Stops[0].Chests, 1)!.Tid, 1);
+        long Has() => Ask(dir, $"SELECT count(*) FROM character_items WHERE character_id IN ({pidA}, {pidB}) AND item_id IN ({string.Join(",", inside)})");
+        await Say(c, 11, chests[0]);
+        Expect(!(await Until(a)).Frames.Contains((World.SyncLeave, chests[0])) && Has() == 0, "Kiste: von einer anderen Kopie aus geht sie nicht auf");
+        var spot = Dungeons.All[Cave].Stops[0].ChestAt;
+        await Say(a, 115, 0, "!summon Zweiter");
+        await Arrive(b);
+        double scale = Game.CastScale;
+        Game.CastScale = 0;
+        bool gone = false, given = false;
+        for (int i = 0; i < 40 && !(gone && given); i++)
+        {
+            await Say(a, 97, new LuaTable().Set("x", (double)spot[0]).Set("y", (double)spot[1]).Set("z", (double)spot[2]));
+            if (i == 0) { await Say(a, 11, chests[0]); await Say(a, 11, chests[0]); }
+            await Task.Delay(100, all);
+            foreach (var p in new[] { a, b }) gone |= (await Until(p)).Frames.Any(f => f.Type == World.SyncLeave);
+            await Say(b, 97, new LuaTable().Set("x", (double)spot[0]).Set("y", (double)spot[1]).Set("z", (double)spot[2]));
+            given = Has() > 0;
+        }
+        Game.CastScale = scale;
+        Expect(gone && given && Has() == 1, "Kiste: einmal geöffnet, ein Fund für die Gruppe, dann ist sie weg");
         Expect(left.Count == mine.Count - 1 && left.IsSubsetOf(mine), "Dungeon: der besiegte Boss bleibt weg");
         await Say(d, 115, 0, "!leave");
         Expect((await Arrive(d)) is var outD && outD.Map == door.Map && outD.Copy == door.Map && outD.Kind == 0, "Dungeon: !leave führt vor den Eingang");

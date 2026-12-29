@@ -103,7 +103,7 @@ Bosses are set under `bosses`: `health` is a factor for all of them, `world` tur
 those stay away after a defeat. `music` is played in the fights whose file in `data\bosses` names none, for example `event:/bgm/2_2/bgm_temp_swhx_judabosszhandou`.
 `!music` in the game lists more names.
 
-What enemies drop is set in `data\loot.json`, made at the first start: the chance and amount for enemies for which the game lists loot, the same
+What enemies drop is set in `data\loot.json`, made at the first start: the chance and amount for dungeon bosses and their chests (`boss`, 100 percent unless the file says otherwise), for other enemies for which the game lists loot, the same
 for all other enemies (healing potions, none below level 5), and your own lists by enemy number. `rates.drops` in `server.json` multiplies every
 chance. In a group whose leader has set "need before greed" or "leader assigns", finds from the chosen quality on wait for that decision;
 `rollSeconds` (60) and `assignSeconds` (120) set how long. Restart the server after a change.

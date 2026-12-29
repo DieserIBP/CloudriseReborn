@@ -105,6 +105,7 @@ sealed partial class Game
     {
         if (!_instances.Close(copy)) return;
         _fight.Clear(copy.Uid);
+        ClearChests(copy.Uid);
         Program.Log($"Copy {copy.Uid} of map {copy.Map} is gone");
     }
 
