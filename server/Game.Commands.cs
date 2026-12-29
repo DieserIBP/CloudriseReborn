@@ -43,6 +43,8 @@ sealed partial class Game
         ("kick", "!kick player: disconnect a player"),
         ("ban", "!ban player or account: lock the account and disconnect"),
         ("unban", "!unban account: unlock it"),
+        ("grantadmin", "!grantadmin account or character: grant administrator rights. You can specify account:NAME or character:NAME"),
+        ("revokeadmin", "!revokeadmin account or character: remove administrator rights. You can specify account:NAME or character:NAME"),
         ("test", "!test: a guided test of what is new. It prepares everything, says what to do and asks. Answer with !yes, !no WHAT HAPPENED or !skip. !test list shows all, !test NUMBER a certain one"),
         ("enemy", "!enemy ID: put an enemy here, for testing"),
         ("dummy", "!dummy (LEVEL): put a post here to practise on, it tells the damage per second. !dummy off takes away everything you put on this map"),
@@ -343,6 +345,9 @@ sealed partial class Game
             case "ban" or "unban":
                 await Ban(c, w[0].Equals("ban", StringComparison.OrdinalIgnoreCase), From(1), stop);
                 break;
+            case "grantadmin" or "revokeadmin":
+                await ChangeAdmin(c, w[0].Equals("grantadmin", StringComparison.OrdinalIgnoreCase), w.Length > 1 ? line[(line.IndexOf(' ') + 1)..].Trim() : "", stop);
+                break;
             case "enemy" or "gegner":
                 if (Combat.Create(Number(1, out int tid) ? tid : 615, c.Place) is { } enemy)
                 {
@@ -399,6 +404,45 @@ sealed partial class Game
                 await Say("Unknown command. !help lists all.");
                 break;
         }
+    }
+
+    async Task ChangeAdmin(Connection c, bool grant, string who, CancellationToken stop)
+    {
+        Task Say(string text) => Tell(c, text, stop);
+        if (accounts is null) { await Say("Administrator roles require accounts with passwords"); return; }
+        const string accountPrefix = "account:", characterPrefix = "character:";
+        bool accountOnly = who.StartsWith(accountPrefix, StringComparison.OrdinalIgnoreCase);
+        bool characterOnly = who.StartsWith(characterPrefix, StringComparison.OrdinalIgnoreCase);
+        string name = (accountOnly ? who[accountPrefix.Length..] : characterOnly ? who[characterPrefix.Length..] : who).Trim();
+        if (name.Length == 0)
+        {
+            await Say("Use: " + Help.First(h => h.Name == (grant ? "grantadmin" : "revokeadmin")).Text);
+            return;
+        }
+
+        var matches = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (!characterOnly && accounts.Find(name) is { } direct) matches.Add(direct.Name);
+        if (!accountOnly)
+            lock (_lock)
+                matches.UnionWith(_store.CharacterAccounts(NameKey(name)));
+        if (matches.Count == 0) { await Say("No matching account or character"); return; }
+        if (matches.Count > 1) { await Say("That name matches several accounts. Use account:NAME to choose the account"); return; }
+
+        string account = matches.Single();
+        var result = accounts.SetAdmin(account, grant, by: c.Account);
+        if (result == Accounts.AdminChange.Changed && !grant)
+            foreach (var online in SignedIn().Where(o => o.Account.Equals(account, StringComparison.OrdinalIgnoreCase)))
+                online.DropAdmin();
+        await Say(result switch
+        {
+            Accounts.AdminChange.NotAuthorized => "Your account is no longer an administrator",
+            Accounts.AdminChange.NotFound => "No registered account for that name",
+            Accounts.AdminChange.Banned => $"Account {account} is banned",
+            Accounts.AdminChange.LastAdmin => $"Account {account} is the last administrator",
+            Accounts.AdminChange.Unchanged => $"Account {account} already {(grant ? "has" : "does not have")} administrator rights",
+            _ => grant ? $"Account {account} is now an administrator. Sign in again to use the role"
+                : $"Account {account} is no longer an administrator",
+        });
     }
 
     async Task Ban(Connection c, bool ban, string who, CancellationToken stop)
