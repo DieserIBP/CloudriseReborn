@@ -7,6 +7,13 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 - New: **Reward chests in dungeons.** Defeated dungeon bosses now leave a chest with loot, and another one waits after the last boss.
   - Chests, looks and lists come from the client, place, opening time and one find per party are our own rules. Bosses without a chest now always drop from their list. New rule `boss` in loot.json. Not seen in the real client yet, see D11.
 
+- Fixed: **Start and end of duels.** The ghost figure of your opponent now goes away when the duel begins.
+  Messages 483 and 347 name the opponent first instead of the banner. Read from the client scripts, not yet seen in the client.
+
+- Fixed: **Whispers.** Private messages now reach the other player, and you are told when that player is not online.
+  - The client names the receiver as a table with pid and `Name@Server`, or only the name when typed.
+  - An absent receiver is answered with the client's own error text. Covered by the self-test, retest S07 in the client.
+
 - Fixed: **Mausoleum on the starting map.** The large dark building no longer covers the sword terrace and only appears during the vision quests that take place inside it.
   - Shown and hidden through message 714 `DesignFunction.SetSceneZoneListVisible`, by quests 2941 to 2948. The enemies and the goal of these quests have hand-set places on its floor. Export 79. Not seen in the real client yet, see W11.
 
@@ -17,6 +24,10 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 - New: **Admin roles in chat.** Administrators can grant and revoke admin rights by account or character name.
 
 ## 2026-12-28
+
+- Improved: **Respawn marker checks.** The checks now cover when the marker should appear and disappear.
+
+- Improved: **Quest marker checks.** Quest offers cleared from the map after acceptance, and the quest giver's sign appeared above their head.
 
 - Improved: **Residence portal check.** The new position and angle were confirmed on the first island.
 
