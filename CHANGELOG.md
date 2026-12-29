@@ -10,6 +10,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 - Fixed: **Progress bars close again.** The bar for opening a chest, gathering or crafting now disappears when you are done or walk away.
   - Message 544 needs a boolean, the type and the ID. The client ignored the 0 sent before. Walking away or falling now ends the action at once. Automated tests only, see D11.
 
+- New: **Revive command.** Administrators can now bring fallen players, themselves or their whole group back to their feet on the spot, even inside dungeons.
+  - `!revive`, `!revive NAME` and `!revive all`. The wait of "Revive here" is neither checked nor restarted. `!heal` no longer shows a fallen player as healthy. Self-test only, see K16.
+
 - Fixed: **Minimap in Yemo City.** After the portal behind Wu Yeyu the minimap now shows the palace, so your arrow is on the map again.
   - The client has a picture for each half and shows the one named in property 227. Pictures whose names end with a number were skipped. Also for 1002 and 2525. Export 84. Automated tests only, see D12.
 

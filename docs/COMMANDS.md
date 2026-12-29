@@ -52,7 +52,8 @@ Parts in parentheses are optional.
 | `!gift ID COUNT player` | Send items by letter, up to 100 at once. Also works for a player who is offline |
 | `!money AMOUNT (player)` | Give silver (up to 1,000,000,000 at once), a negative amount takes it away |
 | `!coins AMOUNT (player)` | Give shop coins, a negative amount takes them away. The coins belong to the account, so all its characters share them |
-| `!heal (player)` | Full health, qi and class points |
+| `!heal (player)` | Full health, qi and class points. Whoever has fallen needs `!revive` |
+| `!revive (player)`, `!revive all` | Raise a fallen player on the spot, also in a dungeon and as often as needed. Without a name it raises you, even while you are down yourself. `all` raises you and everybody in your group. The wait for "Revive here" does not matter and stays as it was |
 | `!kit (player)` | Silver, material to strengthen everything that is worn by three steps, and an enchantment for the weapon. If it cannot be strengthened, a better one for the class comes along: put it on. Best tried at level 73 |
 | `!gems (player)` | Gems for the worn equipment with sockets. If nothing worn has sockets, a piece with sockets comes along. Shift and left click on the piece in the bag opens the window. Best tried at level 73 |
 | `!wear PERCENT (player)` | Adds 1–100 percent wear to equipped gear for repair tests |
@@ -92,7 +93,7 @@ Parts in parentheses are optional.
 | `!material ID COUNT (player)` | Put materials into the pocket, limited by capacity and a change of at most 1000 per command. Use a negative count to remove materials |
 | `!life LEVEL (player)` | Set the profession level (1 to 12), for testing |
 
-The German forms `!karte`, `!stufe`, `!gegner` and `!hilfe` work too, `!goto` is the same as `!tp`.
+The German forms `!karte`, `!stufe`, `!gegner`, `!wiederbeleben` and `!hilfe` work too, `!goto` is the same as `!tp`.
 
 Use the full English or German map name. Case, spaces and punctuation do not matter.
 If several maps share a name, choose one of the numbers shown with `!map`.
@@ -100,6 +101,6 @@ If several maps share a name, choose one of the numbers shown with `!map`.
 ## Good to know
 
 - Item, NPC and enemy IDs are the numbers of the client's own tables. Items can be found with `!find`, the others have no search by name yet.
-- There is no revive command: a fallen character chooses in a window where to stand up, and returns to the travel point by itself after one minute, or after five with a party in a dungeon. A healer can raise it there with a skill.
+- Without `!revive` a fallen character chooses in a window where to stand up, and returns to the travel point by itself after one minute, or after five with a party in a dungeon. A healer can raise it there with a skill.
 - Administrators cannot be banned. Take the role away first.
 - A ban locks the account, not the person: with open registration they can create a new account.

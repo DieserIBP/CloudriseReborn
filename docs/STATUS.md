@@ -4,6 +4,8 @@
 
 Dungeon bosses and their chests now also leave equipment for the class and level of the group, of the item level the entrance window shows, and the boxes that promise equipment open. How many pieces is our own rule `gear` in loot.json. Bars for opening, gathering and crafting now close, the old end message was ignored by the client. Self-test only, retest [D11](CLIENT-TESTS.md). Export 85.
 
+Administrators can raise a fallen player, themselves or their group on the spot with `!revive`, also in a dungeon and while "Revive here" still waits. Self-test only, it is open whether the client lets a fallen character type, see [K16](CLIENT-TESTS.md).
+
 Dishes with an effect now give their buff and rolled values, food merchants sell the reputation recipe scrolls and three profession levels send a scroll by mail. The self-test covers it, the real client has not, see [B08](CLIENT-TESTS.md). Export 82.
 
 Administrators on password-protected servers can grant and revoke account roles in chat using account or character names. The protection self-test covers both changes, ambiguous names and the last active administrator. Real-client verification remains open in [W06](CLIENT-TESTS.md).
