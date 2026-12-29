@@ -4,6 +4,8 @@
 
 Administrators on password-protected servers can grant and revoke account roles in chat using account or character names. The protection self-test covers both changes, ambiguous names and the last active administrator. Real-client verification remains open in [W06](CLIENT-TESTS.md).
 
+Whispers never arrived in a real session on 2026-12-29 because the client names the receiver in a table. The server now reads it, finds typed names and reports an absent receiver. The self-test sends the same shapes. Retest in the client, see [S07](CLIENT-TESTS.md).
+
 Accepting a guild invitation declined it, and applications were decided the wrong way round. Both answers now follow the client scripts and the self-test uses the same values. Retest in the client, see [S04](CLIENT-TESTS.md).
 
 Rock-paper-scissors now tells the result in the chat. The self-test covers the line, the real client has not shown it yet, see [S10](CLIENT-TESTS.md).
