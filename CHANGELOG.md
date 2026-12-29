@@ -12,6 +12,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
   Our own rule, `gear.sellSupplies` in server.json switches it off. The prices are the client's.
 
+- Fixed: **Start and end of duels.** The ghost figure of your opponent now goes away when the duel begins.
+  Messages 483 and 347 name the opponent first instead of the banner. Read from the client scripts, not yet seen in the client.
+
 - Fixed: **Whispers.** Private messages now reach the other player, and you are told when that player is not online.
   - The client names the receiver as a table with pid and `Name@Server`, or only the name when typed.
   - An absent receiver is answered with the client's own error text. Covered by the self-test, retest S07 in the client.
@@ -26,6 +29,10 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 - New: **Admin roles in chat.** Administrators can grant and revoke admin rights by account or character name.
 
 ## 2026-12-28
+
+- Improved: **Respawn marker checks.** The checks now cover when the marker should appear and disappear.
+
+- Improved: **Quest marker checks.** Quest offers cleared from the map after acceptance, and the quest giver's sign appeared above their head.
 
 - Improved: **Residence portal check.** The new position and angle were confirmed on the first island.
 
