@@ -52,6 +52,7 @@ static partial class SelfTest
         }
 
         public int Reputations; // how often the list of the factions came
+        public readonly List<string> Films = []; // the cutscenes of quests it was shown. It watches none of them to the end
         public LuaTable? Parts; // which parts of the first map it was last told to show or hide
         public async Task<byte[]> Next()
         {
@@ -67,6 +68,12 @@ static partial class SelfTest
                         _buf.RemoveRange(0, 4 + len);
                         if (LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == World.Reputations) { Reputations++; continue; }
                         if (LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == World.InvokeClient && Pickle.Unpack(p) is [_, "DesignFunction", "SetSceneZoneListVisible", LuaTable parts]) { Parts = parts; continue; }
+                        if (LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == World.CutsceneStart && Pickle.Unpack(p) is [_, string film, ..] && Story.All.Any(s => film == s.Male || film == s.Female || film == s.Small))
+                        {
+                            Films.Add(film);
+                            await Send(0xFF, Pickle.Pack(World.CutsceneEnded, true));
+                            continue;
+                        }
                         if (!WithMall && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) is 102 or 368 or 713 or 587 or 471) continue;
                         if (!WithTalents && LastType == 0 && p is [_, 3 or 4, ..] or [0xFF, ..] && Id(p) is Talents.All or Astral.All) continue;
                         if (!WithThings && LastType == 0 && p is [_, 3 or 4, ..] && Id(p) == Quests.QuestThings) continue;

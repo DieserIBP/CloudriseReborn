@@ -69,6 +69,7 @@ sealed partial class Game
             foreach (var player in OnScene(copy.Uid)) if (player.InWorld) Present(player, enemy);
         }
         copy.See("finale-started");
+        if (Scenes.GetValueOrDefault(copy.Map)?.Any(s => s.Secret) == true) foreach (var player in Inside(copy).Where(o => o.InWorld)) _fight.Spare(Pid(player.Selected!), SceneGrace); // its scene comes first
         foreach (var player in OnScene(copy.Uid)) ShowProgress(player);
     }
 

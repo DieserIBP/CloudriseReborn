@@ -61,6 +61,7 @@ sealed class Connection(TcpClient tcp, Stream net, System.Net.IPAddress from, in
     public long ShownAt, LookedAround;
     public (Travel.Lift Lift, long Since)? Lifting; // a cutscene is running, then the player is taken up
     public (string Scene, long Until)? Watching; // a cutscene of a dungeon, see Game.Scenes
+    public (Story.Scene Scene, int Quest)? Telling; // the one that is playing belongs to a quest, see Game.Story
     public bool InMausoleum, KeepTerrace, TerraceHidden; // see Game.Mausoleum
     public readonly System.Collections.Concurrent.ConcurrentQueue<(int Tid, int Level, double Share)> Defeated = []; // enemies whose defeat the quests do not know yet
     public readonly System.Collections.Concurrent.ConcurrentQueue<(int Tid, int Count)> Looted = []; // loot that is not in the bag yet

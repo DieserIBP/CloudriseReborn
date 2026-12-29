@@ -3,9 +3,9 @@ id: SYS-DUNGEONS
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: 0872684359e343729113f13329dae0492d1ad833ef67bdeb83722a99f32c238b
+source_digest: 759bc57081558b35f5d084f3eab3dcbd1ef1e515583e0e89a424e63c2aac9479
 review_interval_days: 30
-sources: [server/Instances.cs, server/Dungeons.cs, server/Game.Dungeons.cs, server/Game.Scenes.cs, server/Progress.cs, server/Game.Progress.cs, server/Ground.Heights.cs, server/Content.Packs.cs, server/Content.Routes.cs, server/Content.Chests.cs]
+sources: [server/Instances.cs, server/Dungeons.cs, server/Game.Dungeons.cs, server/Game.Scenes.cs, server/Story.cs, server/Content.Scenes.cs, server/Progress.cs, server/Game.Progress.cs, server/Ground.Heights.cs, server/Content.Packs.cs, server/Content.Routes.cs, server/Content.Chests.cs]
 tests: [D01, D02, D04, D12, D13]
 ---
 # Dungeons
@@ -39,7 +39,9 @@ Weights, share and the exact moment are estimates in loot.json. All of it is sel
 
 ## Cutscenes and map changes
 
-Game.Scenes plays the four cutscenes of Yemo City once per copy: 01 near Wu Yeyu, 02 after her defeat, 03 for each player in front of the palace, 04 after the palace trio. A defeat starts a three-second delay. Chests and the first passage wait for the viewer to finish, skip or time out. The timeout is the scene length plus five seconds. No enemy notices a player during one. Afterwards and on every entry the zones follow: banners `bai` until 02 and `hei` after it, the dragon `binglong` and `texiao` until 04 and `binglong01` after it. The moments and the meaning of the zones are inferred from actors and places. The floor `diban`, hidden in 02, is always restored, since portal and chest stand there. The [Yemo guide](https://gjol.17173.com/content/08042018/080808318.shtml?_platform=PC) places transformed Wu Yeyu (5666) later in the palace. She appears after 04 when the progress reached 100 percent in time and no viewer is still watching. Ten maps have a book encounter without coordinates. The server stages it in the final arena on eligible modes. Positions and automatic activation are inferred. [Players reported time limits](https://www.reddit.com/r/SwordsOfLegends/comments/nktoee), a guide of 2018 names 30 and 45 minutes. Transformation mechanics remain open. Other dungeons have cutscenes too, their moments are unknown.
+Game.Scenes plays the four cutscenes of Yemo City once per copy: 01 near Wu Yeyu, 02 after her defeat, 03 for each player in front of the palace, 04 after the palace trio. A defeat starts a three-second delay. Chests and the first passage wait for the viewer to finish, skip or time out. The timeout is the scene length plus five seconds. No enemy notices a player during one. Afterwards and on every entry the zones follow: banners `bai` until 02 and `hei` after it, the dragon `binglong` and `texiao` until 04 and `binglong01` after it. The moments and the meaning of the zones are inferred from actors and places. The floor `diban`, hidden in 02, is always restored, since portal and chest stand there. The [Yemo guide](https://gjol.17173.com/content/08042018/080808318.shtml?_platform=PC) places transformed Wu Yeyu (5666) later in the palace. She appears after 04 when the progress reached 100 percent in time and no viewer is still watching. Ten maps have a book encounter without coordinates. The server stages it in the final arena on eligible modes. Positions and automatic activation are inferred. [Players reported time limits](https://www.reddit.com/r/SwordsOfLegends/comments/nktoee), a guide of 2018 names 30 and 45 minutes. Transformation mechanics remain open.
+
+Since export 90, 62 scenes of 23 dungeons play, listed in `Game.Scenes`. Three moments exist: near a boss before the fight, after its defeat, and when the secret enemy appears. Nine scenes introduce exactly the secret enemies of the boss book. The assignment follows actors, spoken lines and places and is inferred. Not used: 1047 scenes 2 and 3, whose enemies are not placed, a variant of the last scene of 1034, and scenes of maps that are no dungeon here.
 
 ## Instance lifecycle
 

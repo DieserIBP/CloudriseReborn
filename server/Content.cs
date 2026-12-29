@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 89; // raise it when the exported files change, then they are created again
+    public const int Version = 90; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -83,7 +83,7 @@ static partial class Content
     static readonly Dictionary<string, int> Depths = new()
     {
         ["scene"] = 3, ["traffic"] = 6,
-        ["quest_name"] = 5, ["quest"] = 6, ["quest_target"] = 5, ["new_npcs"] = 5, ["quest_camera"] = 10, ["quest_level"] = 3,
+        ["quest_name"] = 5, ["quest"] = 6, ["quest_target"] = 5, ["new_npcs"] = 5, ["quest_camera"] = 10, ["quest_level"] = 3, ["cutscene"] = 2, ["cutscene_replay"] = 3,
         ["skill_book_by_vocation"] = 4, ["skill_choice"] = 4, ["skill_upgrade"] = 5, ["skill_group_set"] = 3, ["remnant_page"] = 3, ["skill"] = 4, ["instant_effect"] = 3, ["buff"] = 4, ["skill_combo"] = 3, ["vocation_initequip_templ"] = 5, ["vocation_templ"] = 3, ["fight_npc_prop"] = 2, ["mastery_templ"] = 3,
         ["model_avatar_configs"] = 2, ["weapon_avatar_configs"] = 2, ["passive_skill"] = 3,
         ["items"] = 5, ["item_source"] = 3, ["recipe"] = 5, ["material"] = 6, ["cook_recipe"] = 5, ["pocket_upgrade"] = 3, ["cook_pool"] = 9,
@@ -106,6 +106,9 @@ static partial class Content
     {
         public ClientArchive Archive => archive;
         public readonly Dictionary<string, Table> Tables = tables;
+        public Story.Scene[] Story = []; // see StoryScenes, known before the quests are written
+        public bool Listed(string file) => (_listed ??= new(archive.Files, StringComparer.OrdinalIgnoreCase)).Contains(file); // also encrypted ones
+        HashSet<string>? _listed;
         public string Client = ""; // the folder of the game and all of its tables, for what is not read as a whole
         public ClientTables? Raw;
         public readonly SortedSet<string> Music = new(StringComparer.Ordinal); // see WriteMusic
@@ -146,6 +149,8 @@ static partial class Content
         WriteCombat(from);
         WriteItems(from);
         WriteEquips(from);
+        from.Story = StoryScenes(from);
+        WriteStory(from);
         WriteQuests(from);
         WriteLevels(from);
         WriteExteriors(from);
@@ -777,7 +782,7 @@ static partial class Content
 
     static void WriteEquips(Source from) => Write("equips.json", EquipContent(from.Tables), true);
 
-    static void WriteQuests(Source from) => Write("quests.json", QuestContent(from.Tables, from.GroundOf, from.StationOf, put =>
+    static void WriteQuests(Source from) => Write("quests.json", QuestContent(from.Tables, from.Story, from.GroundOf, from.StationOf, put =>
     {
         foreach (var (map, m) in from.Maps)
             if (from.StationOf(map) is { } at) from.Merchants[map] = PlaceMerchants(from.Tables["npcs"], m.Name, at, from.GroundOf(map), (tid, place) => put(map, tid, place));
@@ -1341,7 +1346,7 @@ static partial class Content
     /// on the server, those where the client says whom or which place each step leads to.
     /// NPCs stand where the cutscenes of the quests show them; actor template 1 is the player.
     /// </summary>
-    static object QuestContent(Dictionary<string, Table> t, Func<int, Ground?> groundOf, Func<int, float[]?> stationOf, Action<Action<int, int, float[]>> merchants, Action<int, float[]> lives)
+    static object QuestContent(Dictionary<string, Table> t, Story.Scene[] story, Func<int, Ground?> groundOf, Func<int, float[]?> stationOf, Action<Action<int, int, float[]>> merchants, Action<int, float[]> lives)
     {
         var names = t["quest_name"].Values.OfType<Table>().ToDictionary(q => Int(q, "ID"));
         // Where a place comes from if not from an actor of a cutscene, see PlaceTheRest
@@ -1362,6 +1367,18 @@ static partial class Content
                     places.TryAdd(id, [(float)Num(pos, 1L), (float)Num(pos, 2L), (float)Num(pos, 3L), face]);
                 }
 
+        // The talks in the middle of a quest have scenes of their own. The first map is as it was tried out in the game.
+        foreach (var (id, q) in names.OrderBy(q => q.Key))
+            for (int i = 1; i <= 3; i++)
+                foreach (var actor in Sub(Sub(Sub(t["quest_camera"], (long)id), "Dialog" + i), "tNpcs")?.Values.OfType<Table>() ?? [])
+                {
+                    var move = Sub(actor, "tMove")?.Values.OfType<Table>().Select(m => Sub(m, 1L)).FirstOrDefault(m => Sub(m, "tPos") is not null);
+                    int tid = Int(Sub(actor, "tBase"), "dwTID"), map = DialogMap(Sub(t["quest_target"], (long)id), i) is var m2 and not 0 ? m2 : Map(q, "scene_id");
+                    if (move is null || tid <= 1 || map == Place.Birth.Map || Sub(t["scene"], (long)map) is null) continue;
+                    var pos = Sub(move, "tPos");
+                    if (actors.TryAdd((map, tid), new() { [id] = [(float)Num(pos, 1L), (float)Num(pos, 2L), (float)Num(pos, 3L), (float)((Num(Sub(move, "tOri"), 1L) + 360) % 360)] })) from[(map, tid)] = "dialog";
+                }
+
         PlaceTheRest(t, names, actors, from, groundOf);
         var givers = names.Values.SelectMany(q => new[] { Int(q, "accept_npc_id"), Int(q, "submit_npc_id") }).ToHashSet(); // nobody fights those
         // Some quests ask for level 143 or 999, which the character levels of the client do not reach. They stay for the last level.
@@ -1371,6 +1388,7 @@ static partial class Content
         const int FirstClasses = 63;
         int homeless = Vocations(t).Where(v => Sub(t["scene"], (long)Int(v.Value, "BornScendTID")) is null).Sum(v => 1 << v.Key);
         int Classes(int mask) => (mask & FirstClasses) == FirstClasses ? mask | homeless : mask;
+        int gaps = 0; // people of quests nobody knows the place of
         var replaced = new SortedSet<int>(); // quests with a goal that was left out
         foreach (var (id, q) in names)
         {
@@ -1380,6 +1398,10 @@ static partial class Content
             {
                 bool Known(int tid, int m) => tid == 0 || actors.ContainsKey((m, tid)) && Sub(t["new_npcs"], (long)tid) is not null && Sub(t["scene"], (long)m) is not null;
                 // Without any NPC a quest needs something to do: it begins after the quest before it and ends on its own.
+                // A gap in a chain hides what comes after it. Whoever has no known place is left out: the quest begins after the one before it,
+                // or ends with what it asks for.
+                if (!Known(accept, map) && Sub(t["scene"], (long)map) is not null && Ints(Sub(q, "pre_ids")).Any(p => p != 0)) (accept, gaps) = (0, gaps + 1);
+                if (!Known(submit, submitMap) && Sub(t["scene"], (long)submitMap) is not null && Goals(Sub(t["quest_target"], (long)id), map, true, givers).Length > 0) (submit, gaps) = (0, gaps + 1);
                 if (accept == 0 && submit == 0 && Goals(Sub(t["quest_target"], (long)id), map, true, givers).Length == 0 || !Known(accept, map) || !Known(submit, submitMap)) continue;
                 if (OutOfUse(Str(q, "name"))) continue;
                 // Where the server cannot check a goal (an item to use, a step that names only a map), the quest is just handed in.
@@ -1452,13 +1474,17 @@ static partial class Content
             (camps.TryGetValue(map, out var others) ? others : camps[map] = []).Add(at);
             here.Add(tid, new { place = at, from = source, level = EnemyLevel(map, tid), template = NpcFields.Where(Sub(t["new_npcs"], (long)tid)!.ContainsKey).ToDictionary(f => f, f => Sub(t["new_npcs"], (long)tid)![f]) });
         }
+        int staged = 0, named = 0, reached = 0; // goals placed by a cutscene or by a name, and those one can walk to from the NPCs of the quest
+        var cut = new SortedSet<int>(); // quests with a goal nobody can walk to
         // Neither does it say where the other objects and the areas are. Guess: around the NPC the quest leads to,
         // or the one that gives it. An NPC known from a cutscene stands where that shows it.
         foreach (var (id, q) in quests.ToArray())
         {
             if (StartQuests.Contains(id)) continue;
-            float[]? Spot(int map)
+            float[]? Spot(int map, bool stage = false)
             {
+                // Things and enemies stand where the cutscene of the quest happens, unless the quest also leads to a place
+                if (stage && !q.Goals.Any(g => g.Tids.Length == 0) && StageOf(id, map) is { } there && (Spot(map) is not { } near || groundOf(map)?.Joins(there, near) != false)) return there;
                 // Without an NPC on that map: the one of the quest before, or the one before that
                 var seen = new HashSet<int> { id };
                 var open = new Queue<int>(seen);
@@ -1474,9 +1500,11 @@ static partial class Content
             // A few steps give the coordinates of their place instead of its name
             float[]? Exact(int map, int step) => Str(Sub(t["quest_target"], (long)id), "TargetCustomProgressesTraceTriggers" + step).Split(',') is [var x, var y]
                 && int.TryParse(x, out int atX) && int.TryParse(y, out int atY) ? groundOf(map)?.At(atX, atY) : null;
-            var goals = q.Goals.Select(g => g with { Place = g.Step > 0 && g.Tids.Length == 0 && Exact(g.Map, g.Step) is { } exact ? exact : Spot(g.Map) }).ToArray();
+            var goals = q.Goals.Select(g => g with { Place = g.Step > 0 && g.Tids.Length == 0 && Exact(g.Map, g.Step) is { } exact ? exact : g.Tids.Length == 0 && Spot(g.Map) is var near && Told(id, q, g, near) is { } told && (near is null || groundOf(g.Map)?.Joins(told, near) != false) ? told : Spot(g.Map, g.Tids.Length > 0) }).ToArray();
             if (goals.Any(g => g.Place is null)) { quests.Remove(id); continue; }
             quests[id] = q with { Goals = goals };
+            foreach (var g in goals)
+                if (Spot(g.Map) is { } home && groundOf(g.Map)?.Joins(g.Place!, home) is { } joined) { if (joined) reached++; else cut.Add(id); }
             int n = 0;
             foreach (var g in goals)
                 foreach (int tid in g.Kind == "TargetMonster" ? g.Tids.Take(EnemyKinds) : g.Tids)
@@ -1500,6 +1528,34 @@ static partial class Content
                     else Put(g.Map, tid, groundOf(g.Map)?.Near(at, 400, angle) is { } spot ? [.. spot, at[3]]
                         : [at[0] + 300 * (float)Math.Cos(angle), at[1] + 300 * (float)Math.Sin(angle), at[2], at[3]], "guess");
                 }
+        }
+        // Where the cutscene of a quest happens, on the ground
+        float[]? StageOf(int id, int map)
+        {
+            foreach (var scene in story)
+                if (scene.Place is { } at && scene.Quests.Contains(id) && scene.Maps.Contains(map) && groundOf(map) is { } ground)
+                    foreach (var spot in ground.Room([at[0], at[1], at[2]], 1500).Prepend([at[0], at[1], at[2]]).Where(ground.Has).Take(1)) { staged++; return [spot[0], spot[1], spot[2], 0]; }
+            return null;
+        }
+        // A place to reach has a name in the client, often that of somebody who stands there or of a part of the map. Where both are known, the person is about
+        // 10 m off. Next best is the cutscene of the quest. Without any of them it is the NPC the quest leads to, and if there is none on that map, what the hint names.
+        float[]? Told(int id, Quests.Quest q, Quests.Goal goal, float[]? near)
+        {
+            var target = Sub(t["quest_target"], (long)id);
+            string name = goal.Step > 0 ? Str(target, "TargetCustomProgressesTraceTriggers" + goal.Step)
+                : Enumerable.Range(1, 3).Select(i => Str(target, "TargetRegionID" + i)).Where(r => r is not ("" or "0")).ElementAtOrDefault(q.Goals.Where(g => g.Kind == goal.Kind).Index().First(g => ReferenceEquals(g.Item, goal)).Index) ?? "";
+            var stage = StageOf(id, goal.Map);
+            var from = near ?? stage;
+            if (name.Length > 1 && from is not null
+                && actors.Where(a => a.Key.Map == goal.Map && a.Key.Tid > 1 && Bare(Str(Sub(t["new_npcs"], (long)a.Key.Tid), "prop_base_name")) is { Length: > 1 } who && name.Contains(who))
+                    .Select(a => a.Value.First().Value).OrderBy(at => Off(at, from)).FirstOrDefault() is { } person) { named++; return person; }
+            var area = NamedArea(t, goal.Map, name, groundOf);
+            if (stage is not null && (area is null || Off(stage, area) < 20000)) return stage;
+            if (area is not null) { named++; return area; }
+            if (new[] { (q.SubmitMap, q.SubmitNpc), (q.Map, q.AcceptNpc) }.Any(n => n.Item1 == goal.Map && n.Item2 != 0)) return null;
+            if ((NamedArea(t, goal.Map, q.Hint, groundOf) ?? NamedArea(t, goal.Map, q.Description, groundOf)) is not { } hinted) return null;
+            named++;
+            return hinted;
         }
         // Only if it is close enough to the NPCs of the quest to be found without a mark on the map, and not on a first map or map 2,
         // where the fights were tried out in the game.
@@ -1546,6 +1602,7 @@ static partial class Content
         static string Sources(SortedDictionary<int, SortedDictionary<int, object>> maps) => string.Join(", ", maps.Values.SelectMany(m => m.Values)
             .GroupBy(n => (string)n.GetType().GetProperty("from")!.GetValue(n)!).OrderByDescending(g => g.Count()).Select(g => $"{g.Key} {g.Count()}"));
         Program.Log($"Places of NPCs: {Sources(npcs)}. Of enemies: {Sources(enemies)}");
+        Program.Log($"{named} goals lie where a name says, {staged} looks at the cutscene of a quest. On foot from the NPC to {reached} goals, not to those of {(cut.Count == 0 ? "none" : string.Join(", ", cut))}");
         replaced.IntersectWith(quests.Keys);
         Program.Log($"{replaced.Count} quests lose an objective that cannot be checked");
         return new { quests, npcs, enemies, replaced };
@@ -1615,6 +1672,8 @@ static partial class Content
 
     // The client stores a map as "map << 4 | part".
     static int Map(Table q, string field) => (Int(q, field) is var packed and not 0 ? packed : Int(q, "scene_id")) >> 4;
+
+    static int DialogMap(Table? target, int i) => (int)(target?.GetValueOrDefault("TargetDialogTraceScene" + i) switch { long n => n, Table s => Num(s, 1L), _ => 0 }) >> 4;
 
     static readonly string[] CanDo = ["TargetMonster", "TargetRegion", "TargetGear", "TargetDialog", "TargetInterNpc", "TargetInterGear", "TargetItemTraceScene"];
 

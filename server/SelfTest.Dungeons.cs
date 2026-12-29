@@ -69,6 +69,8 @@ static partial class SelfTest
         bool first = Shown("bai") && !Shown("hei") && Shown("binglong") && !Shown("binglong01") && there.See("cg_d55_02") && !there.See("cg_d55_02");
         bool second = !Shown("bai") && Shown("hei") && Shown("diban") && Shown("binglong") && there.See("cg_d55_04");
         Expect(first && second && !Shown("binglong") && Shown("binglong01") && Game.ZonesOf(a) is null, "Yemo: erst wechseln die Banner, am Ende liegt der Drache am Boden");
+        Expect(Game.Scenes.Count > 20 && Game.Scenes.All(d => d.Value.All(s => s.Film.Length > 0 && s.Stop < Dungeons.All[d.Key].Stops.Length && (s.Near is null || s.Near.Length >= 3) && (!s.Secret || Dungeons.All[d.Key].Hidden is not null))
+            && d.Value.Where(s => s.Near is null).GroupBy(s => s.Stop).All(g => g.Count() == 1)), $"Dungeons: {Game.Scenes.Values.Sum(s => s.Length)} Zwischensequenzen in {Game.Scenes.Count} Dungeons haben einen Moment");
         Expect(Dungeons.All.Count(d => Way(d.Value.Stops[0].Enter, d.Value.Stops[0].Bosses[0].Place) > 3000) > 10, "Dungeons: man beginnt nicht vor dem Boss");
         Expect(Dungeons.Portals.Select(p => p.Npc.Uid).Distinct().Count() == Dungeons.Portals.Count(), "Dungeons: jedes Portal hat eine eigene Nummer");
     }

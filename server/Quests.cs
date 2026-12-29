@@ -34,7 +34,7 @@ static class Quests
     sealed record NpcEntry(float[] Place, Dictionary<string, JsonElement> Template, int Level = Levels.First, string From = "");
 
     // Status values of the client: 0 unknown, 1 not acceptable, 2 acceptable, 3 accepted, 4 ready to submit, 5 submitted
-    const int Accepted = 3, Ready = 4;
+    public const int Accepted = 3, Ready = 4;
 
     const int FinishWords = 8434 / 64 + 1; // highest quest id in the client
 
@@ -94,12 +94,15 @@ static class Quests
         public readonly Dictionary<int, (int Day, int Count, bool Claimed)> Residence = [];
         public readonly Dictionary<int, int> Active = [];
         public readonly Dictionary<int, int> Got = []; // reached goals of the active quests, one bit each
+        public readonly HashSet<int> Seen = [];     // cutscenes of quests that have played, by their number
+        public readonly HashSet<int> Finished = []; // quests handed in whose cutscenes may still have to play, see Game.Story
         public bool Has(int id, int goal) => Active.GetValueOrDefault(id) == Ready || (Got.GetValueOrDefault(id) & 1 << goal) != 0;
 
         public static State From(LuaTable? t, int vocation)
         {
             var s = new State(vocation);
             foreach (var x in (t?["done"] as LuaTable)?.Array ?? []) s.Done.Add((int)(long)x!);
+            foreach (var x in (t?["seen"] as LuaTable)?.Array ?? []) s.Seen.Add((int)(long)x!);
             foreach (var row in (t?["residence"] as LuaTable)?.Array ?? [])
                 if (row is LuaTable { Array: [long id, long day, long count, long claimed] })
                     s.Residence[(int)id] = ((int)day, (int)count, claimed == 1);
@@ -110,10 +113,25 @@ static class Quests
                 s.Active[id] = (int)(long)a[1]!;
                 if (a.Count > 2) s.Got[id] = (int)(long)a[2]!;
             }
+            s.CatchUp();
             return s;
         }
 
+        /// <summary>
+        /// A newer server can have a quest in the middle of a chain that was missing before. Whoever is already past it has it done, without a reward:
+        /// otherwise it would begin late, or hold up what comes after it.
+        /// </summary>
+        void CatchUp()
+        {
+            var open = new Queue<int>(Done.Concat(Active.Keys));
+            while (open.TryDequeue(out int id))
+                if (All.TryGetValue(id, out var q) && !q.AnyPre)
+                    foreach (int p in q.Pre)
+                        if (ForMe(All[p]) && !Active.ContainsKey(p) && Done.Add(p)) open.Enqueue(p);
+        }
+
         public LuaTable Save() => new LuaTable()
+            .Set("seen", new LuaTable([.. Seen.Order().Select(x => (object?)(long)x)]))
             .Set("residence", new LuaTable([.. Residence.Select(r => (object?)new LuaTable((long)r.Key, (long)r.Value.Day, (long)r.Value.Count, r.Value.Claimed ? 1L : 0L))]))
             .Set("done", new LuaTable([.. Done.Order().Select(x => (object?)(long)x)]))
             .Set("active", new LuaTable([.. Active.Select(a => (object?)new LuaTable((long)a.Key, (long)a.Value, (long)Got.GetValueOrDefault(a.Key)))]));
@@ -332,6 +350,7 @@ static class Quests
     {
         s.Active.Remove(id);
         s.Got.Remove(id);
+        s.Finished.Add(id);
         if (s.Done.Add(id) && c.Items is { } bag)
         {
             s.JustDone++;

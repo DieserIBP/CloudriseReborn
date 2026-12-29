@@ -98,6 +98,28 @@ sealed partial class Ground
         public IEnumerable<(float[] At, double Far)> All() => Enumerable.Range(0, far.Length).Where(n => !double.IsInfinity(far[n])).Select(n => (new[] { ground._nodes[n].X, ground._nodes[n].Y, ground._nodes[n].Z }, far[n]));
     }
 
+    int[]? _islands;
+
+    /// <summary>Whether one can walk from one place to the other. Null if one of them is not on the net.</summary>
+    public bool? Joins(float[] a, float[] b)
+    {
+        if (!Has(a) || !Has(b)) return null;
+        if (_islands is null)
+        {
+            _islands = new int[_nodes.Length];
+            int count = 0;
+            var open = new Stack<int>();
+            for (int i = 0; i < _nodes.Length; i++)
+            {
+                if (_islands[i] != 0) continue;
+                _islands[i] = ++count;
+                open.Push(i);
+                while (open.TryPop(out int at)) foreach (int to in _links[at]) if (_islands[to] == 0) { _islands[to] = count; open.Push(to); }
+            }
+        }
+        return _islands[Nearest(a)] == _islands[Nearest(b)];
+    }
+
     /// <summary>Whether a place stands on the net itself, not only somewhere near it.</summary>
     public bool Has(float[] at) => Nearest(at) is >= 0 and var n && Off(_nodes[n], at) <= 350;
 

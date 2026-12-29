@@ -51,5 +51,6 @@ sealed partial class Game
         if (LearnToFly(c)) await c.SendFrame(World.SyncUpdate, World.MayFly(Pid(c.Selected!), c.Mounts!.MayFly), stop);
         await LearnFromQuests(c, stop);
         await ItemNews(c, stop); // a finished quest gives something
+        await WatchStory(c, stop);
     }
 }

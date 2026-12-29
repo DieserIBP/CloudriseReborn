@@ -42,6 +42,7 @@ sealed partial class Game
                         if (await Quests.Arrive(c, active, stop)) await SaveQuests(c, stop);
                         await LookAround(c, stop);
                         await WatchMausoleum(c, stop);
+                        await WatchStory(c, stop);
                         await WatchScenes(c, stop);
                     }
                     while (c.Quests is { } mine && c.Defeated.TryDequeue(out var won))
@@ -114,11 +115,11 @@ sealed partial class Game
                 foreach (var m in c.Items.All()) await c.Send(stop, (int)m[0]!, m[1..]);
                 foreach (var e in _fight.On(c.Place.Scene)) Present(c, e);
                 foreach (var flag in _fight.FlagsOn(c.Place.Scene)) PutUp(c, flag);
+                (c.Watching, c.Telling) = (null, null);
                 await Quests.Enter(c, c.Quests, stop, n => !IsAwaited(c.Place, n.Uid));
                 PresentExits(c);
                 await SaveQuests(c, stop); // some begin and end on arrival
                 await EnterMausoleumMap(c, stop);
-                c.Watching = null;
                 await ShowZones(c, stop);
                 PresentChests(c);
                 ShowProgress(c);
