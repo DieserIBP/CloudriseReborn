@@ -70,12 +70,14 @@
     // Gathering for the professions, our own rules.
     //   regrowSeconds: until the same player can use the same spot again. rarePercent: how often something else than the usual raw item comes.
     //   nodesPerKind: spots of each kind on a map, 1 to 6.
+    //   reputationRecipes: the food merchants also sell the recipe scrolls the game gave for reputation, which this server lacks.
     "crafting": {
         "gatherSeconds": 3,
         "gatherAmount": 1,
         "regrowSeconds": 60,
         "rarePercent": 5,
-        "nodesPerKind": 3
+        "nodesPerKind": 3,
+        "reputationRecipes": true
     },
 
     // How fast guilds grow. experience and tokens: factors, 1 is as the game shows it. dailyExperience: the most a guild gets in a day, the client shows 5000.

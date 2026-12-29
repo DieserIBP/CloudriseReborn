@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 81; // raise it when the exported files change, then they are created again
+    public const int Version = 82; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -86,7 +86,7 @@ static partial class Content
         ["quest_name"] = 5, ["quest"] = 6, ["quest_target"] = 5, ["new_npcs"] = 5, ["quest_camera"] = 10, ["quest_level"] = 3,
         ["skill_book_by_vocation"] = 4, ["skill_choice"] = 4, ["skill_upgrade"] = 5, ["skill_group_set"] = 3, ["remnant_page"] = 3, ["skill"] = 4, ["instant_effect"] = 3, ["buff"] = 4, ["skill_combo"] = 3, ["vocation_initequip_templ"] = 5, ["vocation_templ"] = 3, ["fight_npc_prop"] = 2, ["mastery_templ"] = 3,
         ["model_avatar_configs"] = 2, ["weapon_avatar_configs"] = 2, ["passive_skill"] = 3,
-        ["items"] = 5, ["item_source"] = 3, ["recipe"] = 5, ["material"] = 6, ["cook_recipe"] = 5, ["pocket_upgrade"] = 3,
+        ["items"] = 5, ["item_source"] = 3, ["recipe"] = 5, ["material"] = 6, ["cook_recipe"] = 5, ["pocket_upgrade"] = 3, ["cook_pool"] = 9,
         ["equip_pool"] = 8, ["equip_rand_mother"] = 12, ["gems"] = 10,
         ["shops"] = 3, ["npcs"] = 3, ["npc_function"] = 2,
         ["strengthen_cost"] = 7, ["strengthen_bonus"] = 3, ["enchant_prop_table"] = 5, ["gem_enchant_lv_max"] = 12,
@@ -257,8 +257,38 @@ static partial class Content
             .Select(r => new Cooking.Dish(Int(r, "id"), Ingredients(r), Int(r, "money"), Int(r, "chant_time"), Int(r, "level_restriction"), Products(r)))
             .Where(d => d.Id > 0 && d.Ingredients.Length > 0 && d.Products.Length > 0)
             .OrderByDescending(d => d.Ingredients.Count(categories.ContainsKey)).ThenBy(d => d.Id).ToArray();
-        Program.Log($"{dishes.Length} cooking recipes, {categories.Count} cooking ingredients");
-        Write("cooking.json", new Cooking.File(categories, dishes), true);
+        var meals = Meals(from, templates);
+        Program.Log($"{dishes.Length} cooking recipes, {categories.Count} cooking ingredients, {meals.Count} dishes with an effect");
+        Write("cooking.json", new Cooking.File(categories, dishes, meals), true);
+    }
+
+    /// <summary>
+    /// What eating a dish does: the buff of the client ("831#1") and the properties of its pool in cook_pool. As the client's own
+    /// generator the level of a dish from 360 on counts 15 less.
+    /// </summary>
+    static Dictionary<int, Cooking.Meal> Meals(Source from, IEnumerable<Table> templates)
+    {
+        var meals = new SortedDictionary<int, Cooking.Meal>();
+        foreach (var i in templates)
+        {
+            if (Sub(i, "cook_basic_prop_idx") is not { Count: > 0 } pools
+                || !int.TryParse(Str(Sub(i, "effects"), "Effect_buff").Split('#')[0], out int buff)
+                || Sub(from.Tables["buff"], (long)buff) is not { } effect) continue;
+            int level = Int(i, "templ_lv");
+            if (level >= 360) level -= 15;
+            var bonuses = new List<Cooking.Bonus>();
+            foreach (var name in pools.Values.OfType<string>())
+                foreach (var group in (Sub(Sub(from.Tables["cook_pool"], name), "groups")?.Values ?? Enumerable.Empty<object?>()).OfType<Table>())
+                    foreach (var entry in group.Values.OfType<Table>())
+                    {
+                        var numeric = Sub(entry, "numeric");
+                        if (numeric is null || Sub(numeric, (long)Math.Clamp(level, 0, numeric.Count - 1)) is not { } range) continue;
+                        double min = Num(range, 1L), max = Num(range, 2L);
+                        if (max > 0) bonuses.Add(new(Str(entry, "magic_prop"), min, max));
+                    }
+            if (bonuses.Count > 0) meals[Int(i, "tid")] = new(buff, Int(effect, "duration"), Int(i, "level_restriction"), Math.Max(1, Int(i, "cook_basic_prop_count")), [.. bonuses]);
+        }
+        return new(meals);
     }
 
     /// <summary>
@@ -362,7 +392,16 @@ static partial class Content
         // What each profession level (神工) asks for before the next one.
         var pocket = t["pocket_upgrade"];
         int[] levels = [.. Enumerable.Range(1, pocket.Count).Select(level => Int(Sub(pocket, (long)level), "exp"))];
-        return new { recipes, materials, ores, scrolls, yields, stands, levels };
+        // Some scrolls are the reward for a level of the pocket: the client says so where it tells where an item comes from.
+        var gifts = new SortedDictionary<int, SortedSet<int>>();
+        foreach (var s in t["item_source"].Values.OfType<Table>())
+            if (scrolls.ContainsKey(Int(s, "ID")) && System.Text.RegularExpressions.Regex.Match(Str(s, "custom_source"), @"乾坤袋等级提升至(\d+)级") is { Success: true } at)
+            {
+                int level = int.Parse(at.Groups[1].Value);
+                if (!gifts.TryGetValue(level, out var list)) gifts[level] = list = [];
+                list.Add(Int(s, "ID"));
+            }
+        return new { recipes, materials, ores, scrolls, yields, stands, levels, gifts };
     }
 
     /// <summary>The heights of the ground on every map somebody can be on, see <see cref="Floor"/>.</summary>
@@ -775,7 +814,21 @@ static partial class Content
         Write("gestures.json", new Gestures.File(new(own), Gestures.GuessActs.ToDictionary(id => id, id => Act(id) ?? throw new InvalidDataException($"gesture {id} is missing")), Act(Gestures.Map)));
     }
 
-    static void WriteShops(Source from) => Write("shops.json", new { shops = ShopContent(from.Tables), merchants = from.Merchants, supplies = Supplies(from.Tables) });
+    static void WriteShops(Source from) => Write("shops.json", new { shops = ShopContent(from.Tables), merchants = from.Merchants, reputation = ReputationScrolls(from.Tables), supplies = Supplies(from.Tables) });
+
+    /// <summary>The shops for reputation and of the homestead, of which only the recipe scrolls are taken.</summary>
+    static readonly int[] ScrollShops = [37, 39, 47, 48, 51, 61, 1267];
+
+    /// <summary>A scroll of a recipe that can be made, the others are of no use.</summary>
+    static bool IsScroll(Table items, Table recipes, int tid) => Sub(items, (long)tid) is { } item
+        && int.TryParse(Str(Sub(item, "effects"), "Effect_master_recipe"), out int id) && Sub(recipes, (long)id)?.GetValueOrDefault("shown") is true;
+
+    /// <summary>Scrolls the original sold for reputation. The server has none, so it is a setting whether they are sold for silver.</summary>
+    static int[] ReputationScrolls(Dictionary<string, Table> t) => [.. t["item_source"].Values.OfType<Table>()
+        .Where(s => IsScroll(t["items"], t["recipe"], Int(s, "ID"))
+            && System.Text.RegularExpressions.Regex.Match(Str(s, "shop_source"), @"shop:\{([\d,]+)\}") is { Success: true } m
+            && Numbers(m.Groups[1].Value).Any(n => ScrollShops.Contains((int)n)) && !Numbers(m.Groups[1].Value).Any(n => Trades.Any(k => k.Shops.Contains((int)n))))
+        .Select(s => Int(s, "ID")).Order()];
 
     /// <summary>
     /// Gems of the first level and materials for strengthening for which the client names no quest, enemy or recipe a player could get here, dearest last.
@@ -907,6 +960,9 @@ static partial class Content
                     }
         var shops = Trades.Where(k => k.Shops[0] > 0).ToDictionary(k => k.Shops[0], k => new Shops.Shop(Str(Sub(t["shops"], (long)k.Shops[0]), "name"), Int(Sub(t["shops"], (long)k.Shops[0]), "type"),
             [.. k.Shops.SelectMany(s => goods.GetValueOrDefault(s, [])).Distinct().OrderBy(g => g.Level).ThenBy(g => g.Tid).Select(g => g.Tid)], Num(Sub(t["shops"], (long)k.Shops[0]), "repair_coef")));
+        // The food merchants also sell the scrolls of the reputation shops, see Crafting.ReputationRecipes in the settings.
+        if (shops.TryGetValue(57, out var food))
+            shops[57] = food with { Goods = [.. food.Goods.Concat(ReputationScrolls(t)).Distinct()] };
         // The smith sells nothing, here is only what the map calls that kind of service
         long smith = (t.GetValueOrDefault("npc_function") ?? []).Where(f => f.Key is long && f.Value is Table row && new[] { "炼铸", "强化", "铸造" }.Any(Str(row, "name").Contains)).Select(f => (long)f.Key).Order().FirstOrDefault(1);
         shops[CloudriseReborn.Shops.Smith] = new("", (int)smith, [], 0);

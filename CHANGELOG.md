@@ -7,6 +7,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 - Fixed: **Damage numbers.** Normal hits now show their own damage number and can be told apart from critical hits.
   - Message 348 sent 0 for `super_number` and the process, which Lua reads as true. The damage itself was always taken. Not seen in the real client yet, see K15.
 
+- New: **Food effects and more recipes.** Eating a special dish now strengthens your character for a while, and more recipe scrolls can be obtained.
+  Meals roll their values from the client tables. Food merchants sell the reputation scrolls (crafting.reputationRecipes), profession levels 4, 7 and 10 mail one. Export 82. Not yet seen in the real client.
+
 - New: **Reward chests in dungeons.** Defeated dungeon bosses now leave a chest with loot, and another one waits after the last boss.
   - Chests, looks and lists come from the client, place, opening time and one find per party are our own rules. Bosses without a chest now always drop from their list. New rule `boss` in loot.json. Not seen in the real client yet, see D11.
 

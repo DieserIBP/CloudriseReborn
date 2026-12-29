@@ -67,7 +67,10 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
     readonly Dictionary<long, long> _fallen = []; // the death awaiting revival, cleared on arrival
     long _lastDeath;
     Buffs? _buffs;
-    Buffs Buffs => _buffs ??= new((owner, message) => { if (SceneOf(owner) is { } scene) messageToViewers(scene, owner, message); });
+    Buffs Buffs => _buffs ??= new((owner, message) => { if (SceneOf(owner) is { } scene) messageToViewers(scene, owner, message); })
+        { Gone = (owner, tid) => { if (Cooking.BuffOf(tid) is not null) MealEnded?.Invoke(owner); } };
+    /// <summary>The buff of a meal has ended. Called under the lock of the fight.</summary>
+    public Action<long>? MealEnded;
     int? SceneOf(long id) => _enemies.TryGetValue(id, out var e) ? e.Scene : where(id)?.Scene;
 
     readonly Dictionary<long, Perks> _perks = []; // of the players in the world
@@ -428,6 +431,18 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
             }
         }
     }
+
+    /// <summary>The buff of a dish. It replaces the one of the meal before.</summary>
+    public void Meal(long pid, int buff)
+    {
+        lock (_lock)
+        {
+            foreach (int other in Cooking.MealBuffs) Buffs.Remove(pid, other);
+            Buffs.Give(pid, buff, 1, 0, pid);
+            Pace(pid);
+        }
+    }
+    public bool Eaten(long pid) { lock (_lock) return Cooking.MealBuffs.Any(b => Buffs.Has(pid, b)); }
 
     /// <summary>The player gives itself a buff, for testing.</summary>
     public void Give(long pid, int buff) { lock (_lock) { Buffs.Give(pid, buff, 1, 0, pid); Pace(pid); } }

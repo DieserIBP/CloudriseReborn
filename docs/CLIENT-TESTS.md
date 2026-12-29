@@ -42,6 +42,7 @@ Read [test strategy](06-Testing/Strategy.md) first. Each ID owns its latest scop
 | B01 | open | Map 3006 gather, interrupt, convert to material, inspect teacher and table. |  |
 | B02 | partial | !learn 6012, !material 4011 10, !material 2021 10, !money 5000. Check table costs and repeat cooking. | 2026-12-28 the workbench on map 3006 could not be opened because somebody stood inside it, spread since. Stew and two learned vegetable portions confirmed 2026-12-26 with supplied ingredients. Table open. |
 | B03 | open | Use !life 11 and craft. Compare XP, material capacity and vendor scroll learning. |  |
+| B08 | open | !item 16837316 1, eat it and compare buff, tooltip and character values, end it by hand. Check the new scrolls at the food merchant and !life 4, 7, 10 mail. |  |
 | B04 | partial | !level 73, !kit and !npc 2044. Enhance and enchant. Check progress, value, binding and persistence through transfers. | 2026-12-27 the smith opens the window and a charm went onto the weapon. !kit gave too little material to strengthen, more since. |
 | B05 | open | !wear 50. Compare repair one/all, icon, quoted cost, actual debit and broken equipment. |  |
 | B06 | partial | Stack, split, move, sort, discard, expand, change sets and relog. Check invalid moves. | Bank deposit, withdrawal and sort on map 2, bag 24 to 32 and set switching seen. |
