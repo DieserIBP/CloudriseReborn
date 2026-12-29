@@ -7,6 +7,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 - New: **Reward chests in dungeons.** Defeated dungeon bosses now leave a chest with loot, and another one waits after the last boss.
   - Chests, looks and lists come from the client, place, opening time and one find per party are our own rules. Bosses without a chest now always drop from their list. New rule `boss` in loot.json. Not seen in the real client yet, see D11.
 
+- Improved: **Steadier server checks.** The automatic checks no longer fail when the computer is busy.
+  - The part spiel may take 120 instead of 60 seconds, its fixed waits alone need about 57.
+
 - New: **Gems for your equipment.** Put gems into the sockets of weapons and jewellery and get stronger.
 
   Sockets, limits and values from the client, stored in a new column of the database. They stay in the piece in trade, letters, the auction house, the guild bank and buyback. Values against monsters do not count in duels. Senior gems are refused because their effects are unknown. `!gems` helps with testing. Automated tests only, not seen in the client yet.
