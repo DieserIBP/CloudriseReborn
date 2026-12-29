@@ -2,6 +2,11 @@
 
 Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
+## 2026-12-29
+
+- Fixed: **Start and end of duels.** The ghost figure of your opponent now goes away when the duel begins.
+  Messages 483 and 347 name the opponent first instead of the banner. Read from the client scripts, not yet seen in the client.
+
 ## 2026-12-28
 
 - Improved: **Residence portal check.** The new position and angle were confirmed on the first island.
