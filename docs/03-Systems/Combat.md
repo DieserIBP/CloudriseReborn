@@ -6,7 +6,7 @@ reviewed_at: 2026-12-29
 source_digest: f80823203ef6623b0b781b6409cd3faf129697feb9f2ca924497550d6a6be306
 review_interval_days: 30
 sources: [server/Combat.cs, server/Fight.cs, server/Fight.Enemies.cs, server/Game.Rescue.cs, server/Game.Inspect.cs, server/Game.Fight.cs, server/Resources.cs, server/Buffs.cs, server/Cooldowns.cs, server/Talents.cs, server/Game.Talents.cs, server/Content.Attacks.cs]
-tests: [K03, K04, K05, K08]
+tests: [K03, K04, K05, K08, K15]
 ---
 # Combat
 

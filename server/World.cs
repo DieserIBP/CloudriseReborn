@@ -527,12 +527,14 @@ static class World
 
     /// <summary>
     /// The values of message 348: who, whom, immune, missed, critical, countered, the change of health, kind (1 a skill, 2 a buff) and id of the source, two unknown,
-    /// time and direction of a heavy hit, what shields took (buff, who gave it, how much, one after the other), three unknown, the effect, one unknown.
-    /// The four must be real booleans: for the client a 0 means "yes", and it shows no damage. A negative damage is a heal.
+    /// time and direction of a heavy hit, what shields took (buff, who gave it, how much, one after the other), what a golden shell lost, the counter, the process, the effect,
+    /// and whether the client shows its huge number for special attacks. That one knows no critical hits and adds up those of the same process.
+    /// The four and the last must be real booleans: for the client a 0 means "yes", and it shows no damage or only huge numbers. No process is nil for the same reason.
+    /// A negative damage is a heal.
     /// </summary>
     public static object?[] HitMessage(long from, long to, double damage, int source, int effect, bool critical = false, bool buff = false, (int Tid, long From, double Amount)[]? absorbed = null, double dent = 0) =>
         [CombatResult, from, to, false, false, critical, false, -damage, buff ? 2 : 1, source, 0, 0, 0, 0,
-            absorbed is { Length: > 0 } ? new LuaTable([.. absorbed.SelectMany(a => new object?[] { a.Tid, a.From, a.Amount })]) : null, dent > 0 ? -Math.Round(dent) : 0, 0, 0, effect, 0];
+            absorbed is { Length: > 0 } ? new LuaTable([.. absorbed.SelectMany(a => new object?[] { a.Tid, a.From, a.Amount })]) : null, dent > 0 ? -Math.Round(dent) : 0, 0, null, effect, false];
 
     /// <summary>The golden shell of a boss: prop_combat_endure_max, _cur, and whether it is whole (_bar_state).</summary>
     public static byte[] Shell(long id, double now, double most, bool whole) { var p = new Props(); p.Add(285, (long)Math.Round(most)); p.Add(284, Math.Round(now)); p.Add(282, whole); return Update(id, p); }

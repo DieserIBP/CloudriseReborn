@@ -10,6 +10,8 @@ Whispers never arrived in a real session on 2026-12-29 because the client names 
 
 Accepting a guild invitation declined it, and applications were decided the wrong way round. Both answers now follow the client scripts and the self-test uses the same values. Retest in the client, see [S04](CLIENT-TESTS.md).
 
+Only critical hits seemed to do damage. A measurement with all ten classes on practice posts showed that normal hits take health as well, but the hit message made the client show every skill hit as a huge special number and add up earlier ones. Fixed and covered by the self-test. Retest in the client, see [K15](CLIENT-TESTS.md).
+
 Rock-paper-scissors now tells the result in the chat. The self-test covers the line, the real client has not shown it yet, see [S10](CLIENT-TESTS.md).
 
 Defeated dungeon bosses now leave the reward chest the client has for them, and a second one stands there after the last boss. Before, bosses with a chest were treated like ordinary enemies and gave almost nothing. The self-test opens one and checks that every boss of every difficulty has loot. The real client has not shown a chest yet, see [D11](CLIENT-TESTS.md). The self-test part spiel has 120 seconds now, its fixed waits alone take about 57. The two items of the easiest difficulty have no use on the server yet, see [Loot](03-Systems/Loot.md).
