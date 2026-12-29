@@ -12,6 +12,16 @@ static partial class SelfTest
         Expect(own > tids.Length * 9 / 10, $"{own} von {tids.Length} Gegnern haben eigene Angriffe");
         Expect(tids.SelectMany(Combat.AttacksOf).Where(a => a.Strength > 0).All(a => Combat.HitsOf(a.Skill) is { Hits.Length: > 0 } h && a.Reach > 0 && a.Lasts > a.Sing && h.Hits.Sum(x => x.Ratio) * a.Strength is > 0.5 and < 5), "jeder Angriff trifft und bleibt im Rahmen");
 
+        // The blow of a player lands with the swing, not before it
+        Expect(Fight.Underway(0, 5000) == 0 && Fight.Underway(5000, 5040) == 40 && Fight.Underway(5040, 5000) == 0 && Fight.Underway(1, 5000) == 150, "der Weg einer Meldung zählt mit, aber nur einen Augenblick");
+        if (Library.Open() is { } library)
+        {
+            var foes = tids.SelectMany(Combat.AttacksOf).Select(a => a.Skill).ToHashSet();
+            var swung = Enumerable.Range(0, 11).SelectMany(Combat.AllOf).Select(s => s.Id).Distinct().Where(id => !foes.Contains(id) && Combat.HitsOf(id) is { Hits: var all } && all.All(h => h.Ratio != 1 || h.Shape != 1))
+                .Select(id => (Id: id, Row: library.Row("skill", id))).Where(s => s.Row is { } r && Lua.Number(r["charging_time"]) is 0L && Lua.Number(r["sing_time"]) is long and > 0).ToArray();
+            Expect(swung.Length > 50 && swung.All(s => Combat.HitsOf(s.Id)!.Hits.All(h => h.Time >= (long)Lua.Number(s.Row!["sing_time"])!)), $"bei {swung.Length} Fertigkeiten trifft der Schlag erst nach dem Ausholen");
+        }
+
         var at = new Place(1, 0, 0, 0, 0);
         Expect(Fight.Covers(at, 200, 0, 0, 3, 250, 90) && !Fight.Covers(at, -200, 0, 0, 3, 250, 90) && !Fight.Covers(at, 400, 0, 0, 3, 250, 90)
             && Fight.Covers(at, -200, 0, 0, 2, 250, 0) && Fight.Covers(at, 500, 50, 0, 4, 600, 100) && !Fight.Covers(at, 500, 200, 0, 4, 600, 100), "wer aus dem Bereich geht, wird nicht getroffen");

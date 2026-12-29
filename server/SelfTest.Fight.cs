@@ -72,31 +72,32 @@ static partial class SelfTest
         Expect(Equals(healed[1], self) && Equals(healed[2], self) && Convert.ToDouble(healed[7]) >= 1 && Equals(healed[9], (long)Combat.AnyHeal), "Heilung als Zahl (348, positiv)");
         var life = await Life();
         Expect(life.Fighting && life.Part > hurt, $"Heilung wirkt ({hurt:0.00} auf {life.Part:0.00})");
+        async Task<object?[]> Own(long id) { while (true) if (await Get(id) is var m && Equals(m[1], self)) return m; } // the enemies hit before have buffs, too
         // Sprinting brings its buff until the player stands
         await Stand();
         BinaryPrimitives.WriteInt32LittleEndian(cast.AsSpan(165), Combat.SprintSkill);
         await c.Send(9, cast);
-        var sprint = await Get(Buffs.Begin);
+        var sprint = await Own(Buffs.Begin);
         Expect(Equals(sprint[1], self) && Equals(sprint[10], (long)Combat.SprintBuff), "Sprint bringt seinen Buff");
         foreach (int move in new[] { 1000060, 1000061 })
         {
             BinaryPrimitives.WriteInt32LittleEndian(cast.AsSpan(165), move);
             await c.Send(9, cast);
         }
-        var glide = await Get(Buffs.Begin);
+        var glide = await Own(Buffs.Begin);
         Expect(glide[10] is (long)Combat.GlideBuff && glide[6] is true, "Shift startet den Gleitbuff");
-        Expect(Equals((await Get(Buffs.End))[2], glide[11]), "Landung beendet Gleiten");
-        var landing = await Get(Buffs.Begin);
+        Expect(Equals((await Own(Buffs.End))[2], glide[11]), "Landung beendet Gleiten");
+        var landing = await Own(Buffs.Begin);
         Expect(updates.Any(f => f.SequenceEqual(World.GlideGravity(self, true))) && updates.Any(f => f.SequenceEqual(World.GlideGravity(self, false))), "Schwerkraft beim Gleiten und nach der Landung");
         Expect(landing[10] is (long)Combat.LandingBuff && landing[4] is 1000L && landing[6] is true, "Landung aktiviert den Folgesprung");
-        Expect(Equals((await Get(Buffs.End))[2], landing[11]), "Folgesprung endet nach einer Sekunde");
+        Expect(Equals((await Own(Buffs.End))[2], landing[11]), "Folgesprung endet nach einer Sekunde");
         await Task.Delay(1200);
         await Stand();
-        Expect(Equals((await Get(Buffs.End))[2], sprint[11]), "im Stehen endet der Sprint");
+        Expect(Equals((await Own(Buffs.End))[2], sprint[11]), "im Stehen endet der Sprint");
         // A buff on the player itself: 30 % faster for 20 seconds, then a map change
         BinaryPrimitives.WriteInt32LittleEndian(cast.AsSpan(165), 1033053);
         await c.Send(9, cast);
-        var buff = await Get(Buffs.Begin);
+        var buff = await Own(Buffs.Begin);
         Expect(Equals(buff[1], self) && Equals(buff[4], 20000L) && Equals(buff[8], self) && Equals(buff[10], 1034052L) && (long)buff[5]! - DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() is > 19000 and <= 20000, "ein Buff beginnt (567)");
         while (true) if ((await c.Next()).AsSpan().SequenceEqual(World.Pace(self, 1.3)) && c.LastType == World.SyncUpdate) break;
         Expect(true, "er macht schneller");

@@ -3,14 +3,14 @@ id: SYS-MOVEMENT
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: ab4a55e8fed01bea649a169a1f97d4a0f0eb9011bf5b279e2dff277908cb105a
+source_digest: a7ed54149750a878cca89d4d11ac443d5ad78031f0fbbad2fa1ff5657d761bfe
 review_interval_days: 30
 sources: [server/World.cs, server/Game.World.cs, server/Game.Sight.cs, server/Fight.Sprint.cs, server/Game.Rules.cs, server/Travel.cs, server/Areas.cs, server/Game.Fight.cs]
-tests: [K01, K08, W02]
+tests: [K01, K08, K17, W02]
 ---
 # Movement
 
-Use 100 as normal running speed. Up to 60 walks. Sight enters at 100 m and leaves beyond 120 m in 3D. NPCs remain map-wide. Map 5 blocks flight. Submaps use the smallest containing rectangle ignoring elevation. Compare stationary turns, late arrival, landing, target updates and healing on two clients. Between maps the client keeps its own character (92) and the server confirms every arrival with frame 8. Test the wall cutscene after LiftTo for music and input. LiftTo also sets the player down at the door of the mausoleum on map 5, see [Quests](Quests.md). A 50-peer split and reunite is a short self-test only.
+Use 100 as normal running speed. Up to 60 walks. Sight enters at 100 m and leaves beyond 120 m in 3D. NPCs remain map-wide. Map 5 blocks flight. Submaps use the smallest containing rectangle ignoring elevation. Compare stationary turns, late arrival, landing, target updates and healing on two clients. Between maps the client keeps its own character (92) and the server confirms every arrival with frame 8. Test the wall cutscene after LiftTo for music and input. LiftTo also sets the player down at the door of the mausoleum on map 5, see [Quests](Quests.md). A 50-peer split and reunite is a short self-test only. Others hear of a walk about every 110 to 125 ms and get a goal 1.5 steps ahead, because with one step the figure stops whenever the next message is a little late.
 
 ## Sprint and glide
 

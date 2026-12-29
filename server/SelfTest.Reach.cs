@@ -20,7 +20,7 @@ static partial class SelfTest
             BinaryPrimitives.WriteInt64LittleEndian(body.AsSpan(4), target);
             double[] had = [near.Hp, far.Hp, beside.Hp, away.Hp];
             fight.Cast(pid, at, new(skill, target, body));
-            await Task.Delay(700); // longer than the hit takes
+            await Task.Delay(1100); // longer than the hit takes
             return [near.Hp < had[0], far.Hp < had[1], beside.Hp < had[2], away.Hp < had[3]];
         }
         const int Orb = 1051005, Blades = 1032011; // a circle around the target, and boxes in a row towards it

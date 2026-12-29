@@ -152,7 +152,7 @@ static class Combat
     }
     static Skill[] Of(int vocation) => Data.Skills.GetValueOrDefault(vocation, []);
     public static Choice[] ChoicesOf(int vocation) => Data.Choices?.GetValueOrDefault(vocation) ?? [];
-    static IEnumerable<Skill> AllOf(int vocation) => Of(vocation).Concat(ChoicesOf(vocation).SelectMany(c => c.Options).SelectMany(o => o.Adds.Prepend(o.Skill)))
+    internal static IEnumerable<Skill> AllOf(int vocation) => Of(vocation).Concat(ChoicesOf(vocation).SelectMany(c => c.Options).SelectMany(o => o.Adds.Prepend(o.Skill)))
         .Concat(Of(vocation).SelectMany(s => UpgradeOf(s.Id, s.Passive)?.Steps ?? []).SelectMany(s => s.Adds));
 
     // prop_combat_skill_choice: [mastery][configuration] = {[choice] = 1 to 3}. Message 35 chooses, 326 is the answer.

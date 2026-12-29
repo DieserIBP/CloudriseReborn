@@ -5,7 +5,11 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 ## 2026-12-29
 
 - Fixed: **Skills from a distance.** Ranged area skills now hit your target and the enemies around it from afar, no longer only what stands next to you.
-  - The server put every circle around the attacker. `target_require` of the effect says where it lies: 2 around the target, 1 at a place, 3 at the attacker. Rows of boxes such as 1032011 are one box towards the target. Classes 2, 3, 4 and others were affected as long as skill programs are off. Export 86. Self-test only, see K17.
+  - The server put every circle around the attacker. `target_require` of the effect says where it lies: 2 around the target, 1 at a place, 3 at the attacker. Rows of boxes such as 1032011 are one box towards the target. Classes 2, 3, 4 and others were affected as long as skill programs are off. Export 87. Self-test only, see K18.
+
+- Improved: **Smoother fights together.** Damage now lands with the swing of a skill instead of before it, and other players walk without tiny stops.
+  - Skills without an effect time used a fixed 200 ms and ignored `sing_time` and the delay of an effect. The way of the message counts up to 150 ms. Others see a walk 1.5 instead of 1 step ahead. Export 86.
+  - Measured in one session over the internet: round trip 10 to 13 ms, server nearly idle, so neither the line nor the protocol was the cause. Automated tests only, see K17.
 
 - New: **Equipment from dungeons.** Dungeon bosses and their chests now give equipment that fits your class and level, better on harder difficulties.
   - The item level per difficulty comes from the client, one piece per started five members is our own rule `gear` in loot.json, also for older files. Boxes whose text promises a piece of an item level now open. Finds of bosses are logged. Export 85. Automated tests only, see D11.

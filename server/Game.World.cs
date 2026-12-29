@@ -246,9 +246,11 @@ sealed partial class Game
     const int LongestCutscene = 90_000; // milliseconds
 
     const int MoveInterval = 100; // milliseconds between two movement messages of a player
+    // How many steps ahead the others see a player walk. With exactly one it is there just when the next message is due, and stops for a moment whenever that comes a little late.
+    const double Ahead = 1.5;
 
     /// <summary>
-    /// Passes a position on. The client reports it on every frame. The others see the player walk one step ahead
+    /// Passes a position on. The client reports it on every frame. The others see the player walk a little more than one step ahead
     /// of the last report, so that it does not stop between two messages, and then to where it really stopped.
     /// </summary>
     void Moved(Connection c)
@@ -265,7 +267,7 @@ sealed partial class Game
         long pid = Pid(c.Selected!);
         // Predict a short horizontal step only. Extending the descent of a jump can put the goal below ground.
         var goal = walking && way <= MostSpeed * Hurry(c, pid) * MoveInterval / 1000
-            ? c.Place with { X = c.Place.X + dx, Y = c.Place.Y + dy } : c.Place;
+            ? c.Place with { X = c.Place.X + dx * Ahead, Y = c.Place.Y + dy * Ahead } : c.Place;
         var frame = World.MoveTo(pid, c.Place, goal, speed);
         List<long>? met;
         lock (_world)

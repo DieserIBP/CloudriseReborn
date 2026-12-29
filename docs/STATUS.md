@@ -2,7 +2,9 @@
 
 [Dashboard](00-Home/Dashboard.md) · [Roadmap](ROADMAP.md) · [Test evidence](CLIENT-TESTS.md) · [Handover policy](09-Handover/README.md)
 
-Area skills from afar only hit what stood next to the attacker, because the server put every circle around the attacker. In the dungeon runs of 2026-12-29 the bosses lost only about a fifth to a quarter of what the casts of both players would have done if all had hit. Such skills now strike around their target. Self-test only, export 86, retest in the client, see [K17](CLIENT-TESTS.md). The server does not log damage, so the share of one player in a group cannot be told afterwards.
+Area skills from afar only hit what stood next to the attacker, because the server put every circle around the attacker. In the dungeon runs of 2026-12-29 the bosses lost only about a fifth to a quarter of what the casts of both players would have done if all had hit. Such skills now strike around their target. Self-test only, export 87, retest in the client, see [K18](CLIENT-TESTS.md). The server does not log damage, so the share of one player in a group cannot be told afterwards.
+
+On 2026-12-29 the owner noticed a slight lag over the internet when players attack enemies in a dungeon. Round trip was 10 to 13 ms, the server used about 2% of one core in a ten-second sample, and in a small copy with two connections it answered within 1 ms. What did not fit was the moment of the damage: 50 to 200 ms, with a cast 640 ms, before the skill programs deal it. It now follows the swing, and others see a walk 1.5 steps ahead. Whether this was what the owner saw is open, retest [K17](CLIENT-TESTS.md). Export 86. Cast time before the swing is still not counted, because its haste is only known with [skill programs](03-Systems/Programs.md).
 
 Dungeon bosses and their chests now also leave equipment for the class and level of the group, of the item level the entrance window shows, and the boxes that promise equipment open. How many pieces is our own rule `gear` in loot.json. Bars for opening, gathering and crafting now close, the old end message was ignored by the client. Self-test only, retest [D11](CLIENT-TESTS.md). Export 85.
 
