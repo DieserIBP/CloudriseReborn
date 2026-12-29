@@ -31,6 +31,7 @@ Now highlights selected tasks from the workflow below. Each open task appears on
 | 1 | 1 | [MOV-001](Tasks/MOV-001.md) · Investigate missing boost | review | — | K02 |
 | 2 | 1 | [QST-002](Tasks/QST-002.md) · Find out why one quest giver shows no sign | review | — | W10 |
 | 2 | 2 | [EQP-001](Tasks/EQP-001.md) · Review gem and socket recovery | review | — | B07 |
+| 2 | 3 | [WIN-001](Tasks/WIN-001.md) · Trace the green respawn marker | review | — | K07 |
 | 3 | 1 | [ECO-001](Tasks/ECO-001.md) · Verify mail settlement and auction trading | review | — | T09, S02, S03 |
 
 ## Ready
@@ -59,7 +60,6 @@ No tasks.
 | 2 | 2 | [AST-001](Tasks/AST-001.md) · Switch between saved star maps | backlog | — | K14 |
 | 2 | 2 | [EQP-003](Tasks/EQP-003.md) · Find sources for higher gems and upgrades | backlog | [EQP-001](Tasks/EQP-001.md) | T29, B07 |
 | 2 | 2 | [TUT-001](Tasks/TUT-001.md) · Remember tutorial progress | backlog | — | T34, W01, W08 |
-| 2 | 3 | [WIN-001](Tasks/WIN-001.md) · Trace the green respawn marker | backlog | — | K07 |
 | 3 | 1 | [ACT-001](Tasks/ACT-001.md) · Track daily and weekly activities | backlog | — | T10 |
 | 3 | 1 | [REP-001](Tasks/REP-001.md) · Build reputation with the factions | backlog | — | W14 |
 | 3 | 1 | [WBO-001](Tasks/WBO-001.md) · Locate and track world bosses | backlog | — | T16, K20 |

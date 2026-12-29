@@ -45,6 +45,7 @@ sealed partial class Game
                 lock (_world) c = _online.GetValueOrDefault(pid);
                 if (c is null) return;
                 c.Log("The character fell");
+                ShowRespawnPoints(c);
                 _ = Fallen(c, pid, death);
                 if (defeated) _ = WearOut(c);
             },

@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-29
 
+- Fixed: **Respawn marker.** The green respawn marker now appears only when you have fallen or a quest asks you to use it.
+  - NPC 88 on maps 2 and 14 is shown after a fall and taken away after every kind of revival. Quests 847 and 4258 keep it visible until it is used. Seen in the real client on both maps, the quests are self-test only, see K07.
+
 - Improved: **Original dungeon routes** The plan requires the original way into every dungeon and raid.
   Verify all 31 routes against version-specific sources and keep unknown ones open.
 
