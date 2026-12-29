@@ -66,10 +66,16 @@ Talk to the grocer and look at the end of the list.
 !announce This is only a test
 ? Is the line large enough, and does it stay long enough?
 
+# Yemo City
+!level 73
+!dungeon 1028 1
+Walk to Wu Yeyu, defeat her, wait a moment for the cutscene and take the portal. Then walk past the next boss to the last fight.
+? Do you start far from the boss, are there enemies on the way, do the cutscenes play, and is there ground under you everywhere? Add what looks wrong.
+
 # Wu Yeyu
 !level 73
 !dungeon 1028 1
-Go to the first boss and fight for a while. Also hit until her golden bar is empty.
+Walk to the first boss and fight for a while. Also hit until her golden bar is empty.
 ? Does she stay close to you, and does she fall when the bar is empty? Does she get up again after about eight seconds?
 
 # Bosses of Frostbitten Path

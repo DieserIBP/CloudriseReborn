@@ -36,6 +36,8 @@ The rider test now measures the rush up to its stop frame. The previous fixed wi
 
 Since 2026-12-29 gems can be put into sockets, and every stone for strengthening has a source. Export 80 and one more database step. Automated tests only, nobody has seen it in the client: repeat `!test` or B07. Senior gems remain refused and 73 gems of higher levels have no source yet, see [Equipment](03-Systems/Equipment.md).
 
+On 2026-12-29 the owner reported for Yemo City (1028) an arrival in front of the boss, missing enemies and missing cutscenes. One now walks to the bosses past soldiers, four cutscenes play and the map changes with them. Dungeons with a usable waypoint net got a start farther away and enemies along the way as well. Start place, moments of the cutscenes and meaning of the map parts are inferred, export 83. Self-test only, check D02 and D12. Cutscenes of other dungeons are not assigned, see [Dungeons](03-Systems/Dungeons.md).
+
 The changelog groups changes by Berlin calendar date. Documentation checks reject undated, repeated or out-of-order day headings.
 
 The English vault replaces the previous project notes. Use Git history for past states. Read `09-Handover/ACTIVE.md` if present on this branch. No session diary is required.

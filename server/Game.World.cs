@@ -42,6 +42,7 @@ sealed partial class Game
                         if (await Quests.Arrive(c, active, stop)) await SaveQuests(c, stop);
                         await LookAround(c, stop);
                         await WatchMausoleum(c, stop);
+                        await WatchScenes(c, stop);
                     }
                     while (c.Quests is { } mine && c.Defeated.TryDequeue(out var won))
                     {
@@ -59,6 +60,9 @@ sealed partial class Game
                 break;
             case World.CutsceneEnded when c.InWorld && c.Lifting is var (up, _): // watched or skipped
                 await LiftTo(c, up.To, stop);
+                break;
+            case World.CutsceneEnded when c.InWorld && c.Watching is not null:
+                await EndScene(c, stop);
                 break;
             case 262 when c.InWorld && a.FirstOrDefault() is long id: // travel point clicked on the map
                 if (Travel.Stations.TryGetValue((int)id, out var station)) await GoTo(c, station.Place, stop);
@@ -114,6 +118,8 @@ sealed partial class Game
                 await Quests.Enter(c, c.Quests, stop);
                 await SaveQuests(c, stop); // some begin and end on arrival
                 await EnterMausoleumMap(c, stop);
+                c.Watching = null;
+                await ShowZones(c, stop);
                 await c.Send(stop, ExteriorAll, c.Mall!.Wardrobe());
                 await SendCoins(c, stop);
                 await SendMounts(c, stop);

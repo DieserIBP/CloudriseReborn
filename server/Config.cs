@@ -84,7 +84,7 @@ sealed record Config
         public int LeaveSeconds { get; init; } = 60; // for whoever is no longer in the group
         public int MostCopies { get; init; } = 200;
         public bool FullGroups { get; init; } = true;
-        /// <summary>Ordinary enemies: how many groups wait before each boss and how many are in one. 0 groups leave only the bosses.</summary>
+        /// <summary>Ordinary enemies: how many groups wait on each 100 meters of the way to a boss (before it if the way is unknown) and how many are in one. 0 groups leave only the bosses.</summary>
         public int Groups { get; init; } = 3;
         public int GroupSize { get; init; } = 3;
         /// <summary>How many players the group finder puts together. 0 takes the numbers of the client (10, or 20 for the large dungeons), a small server may want fewer.</summary>

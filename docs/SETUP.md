@@ -96,7 +96,7 @@ Guilds are set under `guild`: factors for the experience and the tokens they get
 
 Dungeons are set under `dungeons`: how long an empty one stays as it is, when somebody who left the group is brought out, how many there can be
 at the same time and whether the smallest group size of the game counts. Setting `fullGroups` to `false` removes the minimum party size for direct entry. Level and difficulty checks remain. `mostCopies` includes active housing planets.
-`groups` (0 to 6) and `groupSize` (1 to 5) say how many ordinary enemies wait before each boss. `finderPlayers` is how many players the group finder
+`groups` (0 to 6) says how many groups of ordinary enemies wait on each 100 meters of the way to a boss, or before the boss where the way is unknown. `groupSize` (1 to 5) is how many are in one. `finderPlayers` is how many players the group finder
 puts together: 0 means the numbers of the game (10, or 20 for the large dungeons), a small server may want 2 to 5. A positive override can reduce the target but cannot exceed the queue's original size.
 
 Bosses are set under `bosses`: `health` is a factor for all of them, `world` turns the bosses of the open world on or off and `returnMinutes` is how long

@@ -97,7 +97,7 @@ Gilden stehen unter `guild`: Faktoren für ihre Erfahrung und ihre Gildenmarken 
 
 Dungeons stehen unter `dungeons`: wie lange ein leerer bleibt, wie er ist, wann jemand hinausgebracht wird, der die Gruppe verlassen hat, wie viele
 es gleichzeitig geben darf und ob die kleinste Gruppengröße des Spiels gilt. Mit `fullGroups` auf `false` entfällt die Mindestgruppengröße beim direkten Eintritt. Stufe und Schwierigkeit werden weiterhin geprüft. `mostCopies` zählt auch aktive Housing-Planeten.
-`groups` (0 bis 6) und `groupSize` (1 bis 5) bestimmen, wie viele gewöhnliche Gegner vor jedem Boss warten. `finderPlayers` ist die Zahl der Spieler, die
+`groups` (0 bis 6) bestimmt, wie viele Gruppen gewöhnlicher Gegner auf je 100 Metern Weg zu einem Boss warten, oder vor dem Boss, wo der Weg unbekannt ist. `groupSize` (1 bis 5) ist die Zahl der Gegner in einer Gruppe. `finderPlayers` ist die Zahl der Spieler, die
 die Gruppensuche zusammenbringt: 0 heißt wie im Spiel (10, große Dungeons 20), für einen kleinen Server passen 2 bis 5. Ein positiver Wert kann die Zielgröße der Warteschlange nur verkleinern.
 
 Bosse stehen unter `bosses`: `health` ist ein Faktor für die Lebenspunkte aller Bosse, `world` schaltet die Bosse der offenen Welt an oder aus und

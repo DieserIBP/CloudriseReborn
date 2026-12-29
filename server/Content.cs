@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 82; // raise it when the exported files change, then they are created again
+    public const int Version = 83; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -94,7 +94,7 @@ static partial class Content
         ["exteriors"] = 4,
         ["collection"] = 4, ["emotion_act"] = 3, ["model_binds_client"] = 2, ["model_binds_action_client"] = 2, ["monster_action"] = 4,
         ["guild_lv"] = 3, ["guild_ability"] = 5, ["guild_quest"] = 4, ["guild_quest_progress"] = 4,
-        ["submaps"] = 3, ["areas"] = 3,
+        ["submaps"] = 3, ["areas"] = 3, ["path_infos"] = 5,
         ["dungeons"] = 3, ["catalog_boss_list"] = 3, ["arena_queue"] = 3, ["catalog_skill_list"] = 3, ["world_boss"] = 2,
         ["home_templates"] = 4, ["facility_templates"] = 5, ["homeland_templates"] = 4, ["seed_templates"] = 4, ["seed_extra_templates"] = 3, ["prefab_limit_templates"] = 3,
         ["galaxy"] = 8, ["pets"] = 5, ["ai_data"] = 2,
@@ -467,7 +467,7 @@ static partial class Content
     /// <summary>
     /// Levels, group sizes and which difficulties were open come from `dungeons`, the entrances and the places of the bosses from the client's
     /// book of bosses, `catalog_boss_list`. A boss without a place there (most hidden last ones) is left out. Where players arrived is not in the client:
-    /// they do some 15 meters from each boss, which is our own choice.
+    /// see RouteContent. A portal leads to some 15 meters from the next boss, which is our own choice.
     /// </summary>
     static Dungeons.File DungeonContent(Source from)
     {
@@ -535,15 +535,12 @@ static partial class Content
             foreach (var r in rows.Where(r => Int(r, "sceneID") == id && r.GetValueOrDefault("isBoss") is true))
                 if (At(r) is { } at && (int)Num(Sub(r, "MapID"), 1L) is var map && from.Maps.ContainsKey(map))
                     door ??= new(map, at, Template(byModel.GetValueOrDefault("portal_dungeons_" + Str(scene, "map"), Entrance), Str(d, "name")));
-            var exit = Beside(stops[0].Arrive, 400, 180);
             var kinds = ordinary.GetValueOrDefault(id, []);
-            var taken = new List<float[]>(stops.SelectMany(s => s.Bosses.Select(b => b.Place).Append(s.Arrive).Append(s.Gate))) { exit };
-            for (int i = 0; kinds.Length > 0 && i < stops.Count; i++)
-            {
-                stops[i] = stops[i] with { Packs = PackContent(ground, stops[i].Arrive, taken) };
-                taken.AddRange(stops[i].Packs.Select(p => p[0]));
-            }
-            foreach (var at in stops.SelectMany(s => s.Bosses.Select(b => b.Place).Concat(s.Packs.SelectMany(p => p)))) from.Lives(id, at);
+            (stops, var start) = RouteContent(from, id, stops, kinds.Length > 0);
+            if (Routes.GetValueOrDefault(id)?.Kinds is { } before)
+                for (int i = 0; i < stops.Count && i < before.Length; i++) stops[i] = stops[i] with { Ordinary = [.. before[i].Where(kinds.Contains).Select(k => Template(k))] };
+            var exit = Beside(start, 400, 180);
+            foreach (var at in stops.SelectMany(s => s.Bosses.Select(b => b.Place).Append(s.Enter).Concat(s.Packs.SelectMany(p => p)))) from.Lives(id, at);
             var rewards = ChestContent(from, id, stops, tid => Template(tid));
             for (int i = 0; i < stops.Count; i++)
                 stops[i] = stops[i] with { ChestAt = Beside(stops[i].Bosses[0].Place, 300, 90), RewardAt = Beside(stops[i].Bosses[0].Place, 600, 90) };

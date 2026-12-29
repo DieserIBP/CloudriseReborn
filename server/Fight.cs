@@ -174,6 +174,9 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         return death;
     }
 
+    /// <summary>For so many milliseconds no enemy notices the player. Who is after it already stays so.</summary>
+    public void Spare(long pid, int time) { lock (_lock) _spared[pid] = Environment.TickCount64 + time; }
+
     public long? DeathOf(long pid) { lock (_lock) return _fallen.TryGetValue(pid, out long death) ? death : null; }
 
     /// <summary>A fallen player stands up where it is, with this share of its health. The enemies have let go of it when it fell.</summary>
