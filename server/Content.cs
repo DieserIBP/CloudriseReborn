@@ -11,7 +11,7 @@ using Table = Dictionary<object, object?>;
 /// </summary>
 static partial class Content
 {
-    public const int Version = 88; // raise it when the exported files change, then they are created again
+    public const int Version = 89; // raise it when the exported files change, then they are created again
     static readonly int[] StartQuests = [2932, 2933, 2934, 2935, 2936];
 
     /// <summary>Set by hand: who appears in the vision of the mausoleum, on its flat floor (see Game.Mausoleum). Left to chance they stood on mounds and stairs of the terrace.</summary>
@@ -95,7 +95,7 @@ static partial class Content
         ["collection"] = 4, ["emotion_act"] = 3, ["model_binds_client"] = 2, ["model_binds_action_client"] = 2, ["monster_action"] = 4,
         ["guild_lv"] = 3, ["guild_ability"] = 5, ["guild_quest"] = 4, ["guild_quest_progress"] = 4,
         ["submaps"] = 3, ["areas"] = 3, ["path_infos"] = 5,
-        ["dungeons"] = 3, ["dungeon_process"] = 2, ["catalog_boss_list"] = 3, ["arena_queue"] = 3, ["catalog_skill_list"] = 3, ["world_boss"] = 2,
+        ["dungeons"] = 3, ["dungeon_process"] = 2, ["pubquest_target"] = 2, ["catalog_boss_list"] = 3, ["arena_queue"] = 3, ["catalog_skill_list"] = 3, ["world_boss"] = 2,
         ["home_templates"] = 4, ["facility_templates"] = 5, ["homeland_templates"] = 4, ["seed_templates"] = 4, ["seed_extra_templates"] = 3, ["prefab_limit_templates"] = 3,
         ["galaxy"] = 8, ["pets"] = 5, ["ai_data"] = 2,
         ["home_objects"] = 3, ["home_recipe_templates"] = 5, ["home_recipe_learn_templates"] = 5, ["model_binds_home"] = 2, ["quest_templates"] = 5,
@@ -141,6 +141,7 @@ static partial class Content
         var present = archive.Maps();
         foreach (var k in t["scene"].Where(s => s.Value is not Table m || !present.Contains(Str(m, "map").Split('#')[0])).Select(s => s.Key).ToArray()) t["scene"].Remove(k);
         var from = new Source(archive, t) { Client = client, Raw = raw };
+        MendBook(t);
         WriteTravel(from); // first: the others need the travel points
         WriteCombat(from);
         WriteItems(from);
@@ -475,7 +476,7 @@ static partial class Content
             _ => 0
         };
         return new(level, min, max) { Search = search, Gear = Int(row, "nDropInfo"), Practice = practice,
-            Refresh = practice ? 0 : Int(row, "dwRefreshType"), Token = token };
+            Refresh = Int(row, "dwRefreshType"), Token = token };
     }
 
     static Dungeons.File DungeonContent(Source from)
@@ -510,7 +511,10 @@ static partial class Content
                 if (IsOpen(Str(Sub(d, "open_time"), i)) && Str(Sub(d, "array"), i).Split('-') is [var least, var most] && int.TryParse(least, out int min) && int.TryParse(most, out int max))
                 {
                     int number = (int)(long)difficulty!;
-                    modes[number] = DungeonMode(process[(id, number)].FirstOrDefault(), (int)Num(Sub(d, "level"), i), min, max, searches.GetValueOrDefault((id, number)));
+                    // The lines of the progress window: one for each stop, in small dungeons one more for the ordinary enemies.
+                    string[] Lines(long list) => Sub(from.Tables["pubquest_target"], list) is { } t ? [.. Enumerable.Range(1, 14).Select(n => Str(t, "target" + n)).Where(s => s != "")] : [];
+                    modes[number] = DungeonMode(process[(id, number)].FirstOrDefault(), (int)Num(Sub(d, "level"), i), min, max, searches.GetValueOrDefault((id, number)))
+                        with { Targets = Lines(Dungeons.Mode.List(id, number)), Secret = Lines(Dungeons.Mode.SecretList(id, number)).FirstOrDefault() };
                 }
             if (modes.Count == 0) continue;
 
@@ -550,8 +554,8 @@ static partial class Content
                     door ??= new(map, at, Template(byModel.GetValueOrDefault("portal_dungeons_" + Str(scene, "map"), Entrance), Str(d, "name")));
             var kinds = ordinary.GetValueOrDefault(id, []);
             (stops, var start) = RouteContent(from, id, stops, kinds.Length > 0);
-            if (Routes.GetValueOrDefault(id)?.Kinds is { } before)
-                for (int i = 0; i < stops.Count && i < before.Length; i++) stops[i] = stops[i] with { Ordinary = [.. before[i].Where(kinds.Contains).Select(k => Template(k))] };
+            var before = Routes.GetValueOrDefault(id)?.Kinds ?? KindsByStop(from, id, stops, kinds);
+            for (int i = 0; i < stops.Count && i < before.Length; i++) stops[i] = stops[i] with { Ordinary = [.. before[i].Where(kinds.Contains).Select(k => Template(k))] };
             var exit = Beside(start, 400, 180);
             foreach (var at in stops.SelectMany(s => s.Bosses.Select(b => b.Place).Append(s.Enter).Concat(s.Packs.SelectMany(p => p)))) from.Lives(id, at);
             // The book gives no coordinates for the secret encounter. Reuse the last arena after it clears.

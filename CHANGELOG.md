@@ -4,6 +4,11 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-29
 
+- New: **Dungeon progress.** A window shows how far you are, and at 100 percent the last reward chest and, if you were fast enough, a secret enemy appear.
+  - Lists of `pubquest_target`, messages 582, 208, 301 and 252. Bosses 18 percent each, 80 percent of the ordinary enemies, clock from the first fight. Leaving and entering again begins at the start if only enemies are missing. Estimates in loot.json. Self-test only, see D13.
+  - Groups, starts and portal landings are checked against the exact heights and placed anew where they could not be reached. Enemies belong to a dungeon by title. Export 89.
+  - Raids 1048, 1050, 1056 and 1057 have certain equipment, older raids after four bosses without any. Need before greed and leader assignment in raids with the piece numbers of the client, limits per class, more tokens, weekly practice, new pieces preferred. Older loot.json files take the defaults. See D14.
+
 - Improved: **Personal dungeon loot.** Each player can open their own chest after the cutscene and face hidden bosses on higher difficulties.
   - Boss book rewards, class pools, separate completion rewards and personal resets. Export 88, database step 18. Estimates and remaining checks are in Loot, D11 and D12. The sprint test now moves away from enemies before checking the landing buff.
 

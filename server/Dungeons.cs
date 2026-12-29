@@ -18,6 +18,12 @@ static class Dungeons
         public int Refresh { get; init; }
         public int Token { get; init; }
         public bool Practice { get; init; }
+        /// <summary>What the client writes in its progress window: the stops in their order, then the ordinary enemies. And the line of the secret encounter.</summary>
+        public string[] Targets { get; init; } = [];
+        public string? Secret { get; init; }
+        /// <summary>The numbers of these two lists in the client.</summary>
+        public static long List(int map, int difficulty) => map * 10L + difficulty;
+        public static long SecretList(int map, int difficulty) => map * 100L + difficulty * 10 + 1;
     }
     /// <summary>The number the client knows the search by, how many players it brings together, and the milliseconds everybody has to accept.</summary>
     public sealed record Search(int Id, int Players, int Patience);
@@ -129,6 +135,13 @@ static class Dungeons
     }
 
     static Dictionary<string, JsonElement>[] KindsOf(Dungeon d, Stop stop) => stop.Ordinary.Length > 0 ? stop.Ordinary : d.Ordinary;
+
+    /// <summary>How many ordinary enemies stand on a new copy, without those of quests.</summary>
+    public static int Crowd(int map, int difficulty, int packs, int members) =>
+        StopsOf(map, difficulty).Sum(s => s.Groups(packs).Sum(p => Math.Min(members, p.Length)));
+
+    /// <summary>The stops that have a boss at this difficulty.</summary>
+    public static Stop[] StopsOf(int map, int difficulty) => [.. All[map].Stops.Where(s => s.Bosses.Any(b => b.Difficulties.Contains(difficulty)))];
 
     const double BossHealth = 12;
     static long _nextUid = 6_000_000;

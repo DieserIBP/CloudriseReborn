@@ -13,6 +13,10 @@ sealed class Instance(int uid, int map, int difficulty, string owner, Place entr
     public readonly Place Entry = entry;
     public long UsedAt = Environment.TickCount64;
     public bool Closed;
+    /// <summary>Put together by the group finder. Its loot is always personal.</summary>
+    public bool Matched;
+    /// <summary>What has been done in a dungeon, null on other maps.</summary>
+    public Progress? Progress;
 
     readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> _seen = [];
     /// <summary>The cutscenes that have played here, see Game.Scenes. See says whether this is the first time.</summary>

@@ -55,8 +55,9 @@ sealed partial class Game
         var dungeon = Dungeons.All[map];
         if (_instances.ByUid(scene) is { } copy)
         {
+            if (copy.HasSeen("way-out")) return true; // what has opened stays open
             if (!Released(copy, DefeatScene(map, dungeon.Stops.Length - 1))) return false;
-            if (dungeon.Finale(difficulty) is { } last && (!copy.HasSeen("finale-started") || last.Bosses.Any(b => alive.Contains(b.Tid)))) return false;
+            if (copy.HasSeen("finale-ready") && dungeon.Finale(difficulty) is { } last && (!copy.HasSeen("finale-started") || last.Bosses.Any(b => alive.Contains(b.Tid)))) return false;
         }
         return !dungeon.Stops.Any(s => s.Bosses.Any(b => b.Difficulties.Contains(difficulty) && alive.Contains(b.Tid)));
     }
@@ -64,6 +65,7 @@ sealed partial class Game
     void OpenExits(Enemy boss)
     {
         if (!boss.Npc.Boss || _instances.DifficultyOf(boss.Scene) == 0 || !Dungeons.All.ContainsKey(boss.Map) || !IsCleared(boss.Map, boss.Scene)) return;
+        _instances.ByUid(boss.Scene)?.See("way-out");
         foreach (var o in OnScene(boss.Scene)) if (o.InWorld) PresentExits(o);
     }
 
@@ -115,10 +117,13 @@ sealed partial class Game
         }
         copy ??= _instances.Open(owner, Dungeons.Arrival(map, 0), difficulty, rules.MostCopies, i =>
         {
-            foreach (var npc in Dungeons.Enemies(map, difficulty, rules.Groups, rules.GroupSize)) _fight.Add(npc, map, i.Uid);
+            var all = Dungeons.Enemies(map, difficulty, rules.Groups, rules.GroupSize).ToArray();
+            i.Progress = new(map, difficulty, all.Where(n => !n.Boss).Select(n => n.Uid), Dungeons.Crowd(map, difficulty, rules.Groups, rules.GroupSize));
+            foreach (var npc in all) _fight.Add(npc, map, i.Uid);
             Program.Log($"Copy {i.Uid} of map {map}, difficulty {difficulty}, for {i.Owner}");
         });
         if (copy is null) { await Tell(c, "Too many dungeons are open right now, please try again later", stop); return; }
+        if (found) copy.Matched = true;
         await GoTo(c, BackTo(copy), stop);
     }
 
@@ -126,6 +131,8 @@ sealed partial class Game
     Place BackTo(Instance copy)
     {
         if (!Dungeons.All.ContainsKey(copy.Map)) return copy.Entry with { Copy = copy };
+        // Only ordinary enemies are missing for 100 percent: from the start one passes all of them, the portals are open.
+        if (copy.Progress is { BossesDone: true, Complete: false }) return Dungeons.Arrival(copy.Map, 0) with { Copy = copy };
         var alive = _fight.On(copy.Uid).Select(e => e.Npc.Tid).ToHashSet();
         return Dungeons.Return(copy.Map, copy.Difficulty, alive.Contains) with { Copy = copy };
     }
@@ -197,6 +204,7 @@ sealed partial class Game
                         if (copy.Ready.TryGetValue("playing/" + scene.Name, out long deadline) && Environment.TickCount64 > deadline)
                             ReleaseScene(copy, scene.Name);
                 }
+                WatchProgress(c, copy);
                 if (copy.HasSeen("finale-ready") && !copy.HasSeen("finale-started")) StartFinale(copy);
                 if (Belongs(c, copy)) { c.StrangerSince = null; continue; }
                 if (c.StrangerSince is null)

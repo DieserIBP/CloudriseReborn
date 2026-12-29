@@ -114,7 +114,12 @@ sealed class Bag
         return Waiting == before;
     }
     // Saved together with the items. One entry per source, replaced at the next reset.
-    readonly Dictionary<(int Map, int Mode, int Source), long> _claims = [];
+    // The equipment that a raid has shared is claimed under the negative number of its source.
+    // Map 0 counts the raid bosses of a level of equipment that had none for the character.
+    readonly System.Collections.Concurrent.ConcurrentDictionary<(int Map, int Mode, int Source), long> _claims = []; // a boss may fall while something else is saved
+    public long Misses(int tier) => _claims.GetValueOrDefault((0, tier, 0));
+    public void Miss(int tier, long count) { if (count > 0) _claims[(0, tier, 0)] = count; else _claims.TryRemove((0, tier, 0), out _); }
+    public bool Owns(int tid) => _items.Values.Any(i => i.Tid == tid);
     public bool Claimed(int map, int mode, int source, long period) =>
         period > 0 && _claims.GetValueOrDefault((map, mode, source)) >= period;
     public void Claim(int map, int mode, int source, long period)
@@ -618,7 +623,9 @@ sealed class Bag
     public int? UseItem(int place, int slot)
     {
         if (place != Pack || IsHeld(place, slot) || _items.GetValueOrDefault((place, slot)) is not { } i || Items.UseOf(i.Tid) is not { } use || i.Count < use.Consume) { Unlock(place, slot); return null; }
-        int piece = use.Gear == 0 ? 0 : use.Pool is { } pool ? Equips.FromPool(pool, _vocation, use.Gear) : Equips.Piece(use.Gear, _vocation, Level, true);
+        int Piece(Func<int, bool> fits) => use.Pool is { } pool ? Equips.FromPool(pool.Where(fits), _vocation, use.Gear) : Equips.Piece(use.Gear, _vocation, Level, true, fits);
+        int piece = use.Gear > 0 && CloudriseReborn.Loot.Now.WantsNew ? Piece(id => !Owns(id)) : 0;
+        if (use.Gear > 0 && piece == 0) piece = Piece(_ => true);
         if (use.Gear > 0 && piece == 0) { Unlock(place, slot); return null; }
         if (use.Consume > 0) Take(place, slot, i, use.Consume); else Unlock(place, slot);
         Pay(use.Money);

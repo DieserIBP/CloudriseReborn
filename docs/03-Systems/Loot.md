@@ -3,10 +3,10 @@ id: SYS-LOOT
 type: system
 implementation: partial
 reviewed_at: 2026-12-29
-source_digest: 3be0f7329992d4d44857ed9649cc1d1cdafe2be4db0260d96ac0dc943951de3e
+source_digest: e2aa494ec610715d16a91deb864bebe465c6617eccd3ad14adcd42f9548ac83d
 review_interval_days: 30
 sources: [server/Loot.cs, server/Drops.cs, server/Game.Loot.cs, server/Game.Chests.cs, server/Content.Chests.cs, server/Teams.cs, server/Items.cs, server/Equips.cs, server/Content.cs, server/Database.cs]
-tests: [D06, D11]
+tests: [D06, D11, D13, D14]
 ---
 # Loot
 
@@ -20,24 +20,38 @@ The client book catalog_boss_list identifies encounters, participating NPCs and 
 
 Each nearby participant in Teams.Share opens their own copy of a chest in two seconds. A successful opening hides it for that player. Leaving the spot cancels it. When gear comes directly from a raid encounter the server queues a personal draw for the next position update. Queued direct rewards are volatile until delivery. World bosses, ordinary enemies and their party rolls stay separate. Custom enemy lists replace the draw for that source. An override on the defeated boss itself can also pay alongside a chest.
 
-The server saves the last claim period in character_dungeon_loot together with the bag, including empty rolls. Keys are character, map, difficulty and source. Reset follows dungeon_process.dwRefreshType at 06:00 local server time, daily (1), Thursday (2) or Sunday (3). Resetting the instance leaves those claims intact. Practice has no progression and no saved period. A waiting inventory blocks further chest openings until the player frees space.
+The server saves the last claim period in character_dungeon_loot together with the bag, including empty rolls. Keys are character, map, difficulty and source. Reset follows dungeon_process.dwRefreshType at 06:00 local server time, daily (1), Thursday (2) or Sunday (3). Resetting the instance leaves those claims intact. Practice has no progression and its period follows the client as well, weekly from Sunday. A waiting inventory blocks further chest openings until the player frees space.
 
 ## Default personal draws
 
-At normal rates each eligible character gets up to one of each row. Group size and distribution settings do not alter the probabilities. Estimates are operator settings in loot.json. Individual item weights, original token quantities and duplicate protection remain unknown.
+At normal rates each eligible character gets up to one of each row. Estimates are operator settings in loot.json. An older file without the newer sections takes their defaults. Individual item weights remain unknown.
 
 | Rule | Chance | Candidates |
 |---|---|---|
-| boss | 100% | One listed material or recruitment order, or an extreme boss token |
+| boss | 100% | One listed material or recruitment order, or extreme boss tokens (`tokens`: 10 in dungeons, 60 in raids) |
 | gear | 50% | A listed class-compatible piece at the entrance tier or a listed equipment box |
 | completion | 100% | Replaces the gear roll in the completion chest, including Lucky Soul Crystals where listed |
 | extra | 5% | One other listed item such as an incarnation, song or recipe |
 
-The sources and client tiers constrain each draw. A missing category gives nothing. For example Yemo Normal lists level 50 boxes on bosses and completion. Hard lists a level 60 box on completion only. Practice and Extreme have no automatic gear. A named equipment box uses a matching book pool when available (97 of 189 descriptions in export 88). Unresolved boxes retain the class and tier fallback. A matched box with no valid piece stays in the bag.
+The sources and client tiers constrain each draw. A missing category gives nothing. For example Yemo Normal lists level 50 boxes on bosses and completion. Hard lists a level 60 box on completion only. Practice and Extreme have no automatic gear. A named equipment box uses a matching book pool when available (97 of 189 descriptions in export 89). Unresolved boxes retain the class and tier fallback. A matched box with no valid piece stays in the bag.
+
+## Fairness
+
+| Rule in loot.json | Default | Basis |
+|---|---|---|
+| `fairness.sureGear` | 1048, 1050, 1056, 1057 | Public notes for the 2.1 raids: a piece for every player from every boss |
+| `fairness.sureAfter` | 4 | The client promises equipment after a number of bosses of one tier and calls the number random. The count is an estimate. It is kept per character and equipment tier in the claims under map 0 |
+| `fairness.classLimits` | on | The client names the limits: up to 13, 17 or 20 players more than 3, 4 or 5 of one specialisation, or 5, 6 or 8 of one class. The loss (limit divided by number) is an estimate |
+| `fairness.newPieces` | 75 | So often only pieces the character does not own come into question, for chests and boxes. The percentage is an estimate |
+| `tokens.raid`, `tokens.dungeon` | 60, 10 | 60 is documented for the first extreme raids, 10 is an estimate |
+
+In raids a group can set need before greed or leader assignment. Then the equipment of a boss is shared in pieces, 3 from 10 players, 4 from 14, 5 from 17 and 6 for 20 as in the client, below that 1 or 2 as our own rule. Everything else stays personal. Groups of the finder, and groups with somebody who has had this boss in the period, always get personal equipment. A shared boss is claimed at once under the negative source number, so resetting the copy gives no second roll.
+
+The completion chest needs 100 percent progress, see [Dungeons](Dungeons.md).
 
 ## Coverage
 
-Export 88 has 311 personal reward routes across 31 maps and 83 modes, including token-only encounters. Fourteen item_source lists have no matching enabled encounter. Four refer to mode 5 of maps 1008, 1013, 1014 and 1026, eight to mode 6 of maps 1033 and 1034, and two to source 15012 on map 1048. Do not mix these into a lower difficulty.
+Export 89 has 311 personal reward routes across 31 maps and 83 modes, including token-only encounters. Fourteen item_source lists have no matching enabled encounter. Four refer to mode 5 of maps 1008, 1013, 1014 and 1026, eight to mode 6 of maps 1033 and 1034, and two to source 15012 on map 1048. Do not mix these into a lower difficulty.
 
 ## Historical evidence
 

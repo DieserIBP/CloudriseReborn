@@ -102,6 +102,7 @@ sealed partial class Game
 
     readonly Homes _homes;
     internal Homes HomesForTest => _homes;
+    internal Fight FightForTest => _fight;
     readonly Fight _fight;
     readonly Teams _teams;
     readonly Trades _trades;

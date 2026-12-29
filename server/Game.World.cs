@@ -121,6 +121,7 @@ sealed partial class Game
                 c.Watching = null;
                 await ShowZones(c, stop);
                 PresentChests(c);
+                ShowProgress(c);
                 if (c.Place.Copy is { } entered && Dungeons.All.ContainsKey(entered.Map) && !IsCleared(entered.Map, entered.Uid)) await Tell(c, "The way out appears after the last boss. To leave earlier type !leave", stop);
                 await c.Send(stop, ExteriorAll, c.Mall!.Wardrobe());
                 await SendCoins(c, stop);
@@ -157,6 +158,7 @@ sealed partial class Game
     /// <summary>Back to the character list. Nothing of the character stays behind for the next one.</summary>
     void LeaveWorld(Connection c)
     {
+        CloseProgress(c);
         OnDisconnect(c);
         c.HideAll();
         c.Selected = null;
@@ -177,6 +179,7 @@ sealed partial class Game
     {
         _fight.StopSprint(Pid(c.Selected!));
         _fight.StopGesture(Pid(c.Selected!));
+        CloseProgress(c);
         Vanish(c);
         if (at.Map == HomeRules.Map && at.Copy is null) at = at with { Copy = PlanetCopy(PlanetFor(c)) };
         c.Visit.Clear();

@@ -58,7 +58,7 @@ static class Equips
     /// A random piece of this item level for a class, of the best quality there is, every slot equally often. It can be worn at the given
     /// character level: if there is none, a lower item level counts, or with <paramref name="exact"/> one for later. 0 if there is nothing.
     /// </summary>
-    public static int Piece(int itemLevel, int vocation, int level, bool exact = false)
+    public static int Piece(int itemLevel, int vocation, int level, bool exact = false, Func<int, bool>? fits = null)
     {
         static int Any(IEnumerable<int> from)
         {
@@ -69,7 +69,7 @@ static class Equips
         }
         foreach (var (_, all) in ByLevel.Value.Where(l => exact ? l.Key == itemLevel : l.Key <= itemLevel).Reverse())
         {
-            int[] mine = [.. all.Where(k => Items.For(k, vocation))];
+            int[] mine = [.. all.Where(k => Items.For(k, vocation) && (fits is null || fits(k)))];
             if (Any(mine.Where(k => Items.Of(k)!.Level <= level)) is not 0 and var tid) return tid;
             if (exact) return Any(mine);
         }
