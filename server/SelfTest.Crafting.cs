@@ -192,6 +192,18 @@ static partial class SelfTest
         hungry.Meal = new Dictionary<string, double> { ["prop_num_add_hp_max"] = 500 };
         Expect(hungry.Stats().Health == before + 500, "die Werte des Essens zählen");
 
+        // Pigments are recipes of the kitchen like any other; only fishing would bring their ingredients.
+        Expect(Cooking.Dishes.Where(d => d.Id > 90000).Any(d =>
+        {
+            var put = new Dictionary<int, int>();
+            foreach (int kind in d.Ingredients)
+            {
+                int item = Cooking.Categories.First(c => c.Value.Contains(kind)).Key;
+                put[item] = put.GetValueOrDefault(item) + 1;
+            }
+            return Cooking.Match(put) is { Id: > 90000 };
+        }), "Farbstoffe lassen sich am Herd kochen");
+
         // Scrolls of the reputation shops are sold for silver unless the owner says otherwise.
         var scrolls = Shops.ReputationScrolls;
         var was = Config.Now;

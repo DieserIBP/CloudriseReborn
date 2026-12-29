@@ -18,6 +18,8 @@ static class Cooking
     static readonly Lazy<Dictionary<int, Combat.Buff>> Buffs = new(() => Data.Meals.Values.DistinctBy(m => m.Buff).ToDictionary(m => m.Buff, m => new Combat.Buff(m.Time, 1, 0, true, [])));
 
     public static IReadOnlyDictionary<int, Meal> Meals => Data.Meals;
+    public static IEnumerable<Dish> Dishes => Data.Dishes;
+    public static IReadOnlyDictionary<int, int[]> Categories => Data.Categories;
     public static Meal? MealOf(int item) => Data.Meals.GetValueOrDefault(item);
     public static Combat.Buff? BuffOf(int tid) => Buffs.Value.GetValueOrDefault(tid);
     public static int[] MealBuffs => [.. Buffs.Value.Keys];

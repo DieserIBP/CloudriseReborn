@@ -4,8 +4,8 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-29
 
-- Improved: **Unfinished cooking work.** This is not ready and not part of the game yet.
-  Checkpoint on a side branch for dish effects and more recipe sources. Self-test not passed. Replace this entry before merging.
+- New: **Food effects and more recipes.** Eating a special dish now strengthens your character for a while, and more recipe scrolls can be obtained.
+  Meals roll their values from the client tables. Food merchants sell the reputation scrolls (crafting.reputationRecipes), profession levels 4, 7 and 10 mail one. Export 79. Not yet seen in the real client.
 
 ## 2026-12-28
 
