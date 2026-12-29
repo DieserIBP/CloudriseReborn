@@ -49,13 +49,13 @@ sealed partial class Game
     }
 
     /// <summary>The dungeon is at 100 percent: the chest for all of it, next to the last bosses or where the last ordinary enemy fell.</summary>
-    void RewardCompletion(Instance copy, Progress progress, Enemy last)
+    void RewardCompletion(Instance copy, Progress progress, Enemy? last)
     {
         var dungeon = Dungeons.All[copy.Map];
         if (Dungeons.ChestAt(dungeon.Rewards, copy.Difficulty, copy.Map) is not { } reward
             || Items.ExactLoot(copy.Map, reward.Tid, copy.Difficulty).Length == 0 && !Loot.Now.Enemies.ContainsKey(reward.Tid)) return;
-        float[] at = last.Npc.Boss ? progress.Stops[^1].RewardAt : [(float)last.Npc.X, (float)last.Npc.Y, (float)last.Npc.Z, (float)last.Npc.Face];
-        PutChest(copy, reward, at, DefeatScene(copy.Map, dungeon.Stops.Length - 1), last.Npc.Level, CrowdOf(copy, progress.Fighters));
+        float[] at = last is null or { Npc.Boss: true } ? progress.Stops[^1].RewardAt : [(float)last.Npc.X, (float)last.Npc.Y, (float)last.Npc.Z, (float)last.Npc.Face];
+        PutChest(copy, reward, at, DefeatScene(copy.Map, dungeon.Stops.Length - 1), dungeon.Modes[copy.Difficulty].Level, CrowdOf(copy, progress.Fighters));
     }
 
     void StartFinale(Instance copy)

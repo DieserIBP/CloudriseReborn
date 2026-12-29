@@ -41,6 +41,8 @@ static partial class SelfTest
                         throw new Exception($"Progress {map}/{difficulty} with {packs} groups cannot be completed as intended: {p.Percent} percent, {p.Needed} needed");
                 }
             }
+        var gone = new Progress(1001, 1, [1, 2, 3, 4, 5], 5);
+        Expect(gone.Needed == 4 && !gone.Settle(4) && gone.Settle(2) && gone.Needed == 2 && gone.Defeated(1, false, new HashSet<int>(), []) && gone.Settle(0) && gone.Needed == 1, "Progress: never asks for more enemies than there are");
         Expect(true, "Progress: 100 percent can be reached in every dungeon, with many, few and no ordinary enemies");
         var yemo = new Progress(1028, 3, [1, 2, 3], 3);
         Expect(yemo.Needed == 3 && yemo.Percent == 0 && yemo.Defeated(2, false, new HashSet<int>(), []) && !yemo.Defeated(2, false, new HashSet<int>(), []) && !yemo.Defeated(9, false, new HashSet<int>(), []) && yemo.Percent == 15,
@@ -51,9 +53,9 @@ static partial class SelfTest
         var old = Loot.Parse("{\"listed\":{\"chance\":30},\"common\":{\"chance\":10},\"enemies\":{},\"rollSeconds\":60,\"assignSeconds\":120}");
         var mine = Loot.Parse(Loot.Example);
         foreach (var l in new[] { old, mine })
-            Expect(l is { Progress: { BossWeight: 18, EnemyShare: 80, SecretMinutes: 30 }, Fairness: { SureAfter: 4, ClassLimits: true, NewPieces: 75 }, Tokens: { Dungeon: 10, Raid: 60 } } && l.Progress.MinutesFor(1001) == 45 && l.Progress.MinutesFor(1002) == 30
+            Expect(l is { Progress: { BossWeight: 18, EnemyShare: 80, SecretMinutes: 30, GatherMinutes: 3 }, Fairness: { SureAfter: 4, ClassLimits: true, NewPieces: 75 }, Tokens: { Dungeon: 10, Raid: 60 } } && l.Progress.MinutesFor(1001) == 45 && l.Progress.MinutesFor(1002) == 30
                 && l.Fairness.SureGear.SequenceEqual([1048, 1050, 1056, 1057]), "loot.json: an older file and the new one have the same rules");
-        Expect(Refused("{\"progress\":{\"bossWeight\":0}}") && Refused("{\"progress\":{\"secretMinutesByMap\":null}}") && Refused("{\"fairness\":null}") && Refused("{\"fairness\":{\"newPieces\":101}}") && Refused("{\"tokens\":{\"raid\":0}}"), "loot.json: wrong new rules are reported");
+        Expect(Refused("{\"progress\":{\"bossWeight\":0}}") && Refused("{\"progress\":{\"secretMinutesByMap\":null}}") && Refused("{\"progress\":{\"gatherMinutes\":0}}") && Refused("{\"fairness\":null}") && Refused("{\"fairness\":{\"newPieces\":101}}") && Refused("{\"tokens\":{\"raid\":0}}"), "loot.json: wrong new rules are reported");
 
         var never = new Loot { Gear = new() { Chance = 0 }, Extra = new() { Chance = 0 } };
         int Source(int map, int mode) => Dungeons.StopsOf(map, mode)[0] is var s ? Dungeons.ChestAt(s.Chests, mode, map)?.Tid ?? s.Direct : 0;
@@ -197,6 +199,32 @@ static partial class SelfTest
         Expect(Opened(step.Said) is { } last && Equals(last["ID"], 100131L) && game.FightForTest.On((int)ia.Copy).Any(e => e.Npc.Tid == secret.Bosses[0].Tid), "Progress: in time the secret encounter appears with its own line");
         Beat(ia.Copy, e => e.Npc.Boss);
         Expect(News((await Until(a)).Said, 100131) is [1], "Progress: the secret encounter is done");
+
+        // Nobody finds the missing ones: they come to the last arena, until it is done
+        foreach (var p in new[] { a, b }) { await Say(p, 115, 0, "!leave"); await Arrive(p); }
+        await Say(a, Go(Small, 1));
+        ia = await Arrive(a);
+        await Say(b, Go(Small, 1));
+        await Arrive(b);
+        Beat(ia.Copy, e => e.Npc.Boss);
+        float[] arena = Dungeons.StopsOf(Small, 1)[^1].Bosses[0].Place;
+        Expect(!(await Until(a)).Said.Any(m => m[0] is 252L), "Progress: only the bosses are not enough");
+        Game.GatherTime = 50;
+        try
+        {
+            bool came = false, full = false, seen = false;
+            for (int i = 0; i < 150 && !full; i++)
+            {
+                int near = Beat(ia.Copy, e => !e.Npc.Boss && Math.Abs(e.Home.X - arena[0]) + Math.Abs(e.Home.Y - arena[1]) < 3500);
+                step = await Until(a);
+                came |= near > 0;
+                seen |= Hears(step.Said, "have come to the place of the last boss") && step.Frames.Any(f => f.Type == World.SyncEnter && f.Id > 6_000_000);
+                full = step.Said.Any(m => m is [252L, 10011L, ..]);
+                if (!full) await Task.Delay(200, all);
+            }
+            Expect(came && seen && full, "Progress: enemies that nobody finds come to the last arena, up to 100 percent");
+        }
+        finally { Game.GatherTime = null; }
 
         // Too late
         foreach (var p in new[] { a, b }) { await Say(p, 115, 0, "!leave"); await Arrive(p); }

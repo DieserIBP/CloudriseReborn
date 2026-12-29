@@ -47,6 +47,8 @@ sealed class Loot
         /// <summary>The secret encounter only appears if everything is done in this time after the first fight began. 0 is without a limit.</summary>
         public int SecretMinutes { get; init; } = 30;
         public Dictionary<int, int> SecretMinutesByMap { get; init; } = new() { [1001] = 45, [1011] = 45 };
+        /// <summary>If only ordinary enemies are missing and nobody has defeated one for so long, some of them come to the place of the last boss.</summary>
+        public int GatherMinutes { get; init; } = 3;
         public int MinutesFor(int map) => SecretMinutesByMap.GetValueOrDefault(map, SecretMinutes);
     }
     public Steps Progress { get; init; } = new();
@@ -200,8 +202,8 @@ sealed class Loot
             || loot.Extra is not { } extra || !Fine(extra.Chance, extra.Min, extra.Max) || loot.Enemies is null || !Fine(a.Chance, a.Min, a.Max) || !Fine(b.Chance, b.Min, b.Max)
             || loot.Enemies.Values.Any(l => l is null || l.Any(e => e is null || !Fine(e.Chance, e.Min, e.Max))))
             throw new InvalidDataException($"{FileName}: chance must be between 0 and 100, min at least 1 and max between min and 1000, for gear at most 20");
-        if (loot.Progress is not { SecretMinutesByMap: { } times } steps || steps.BossWeight is < 1 or > 100 || steps.EnemyShare is < 0 or > 100 || times.Values.Append(steps.SecretMinutes).Any(m => m is < 0 or > 1440))
-            throw new InvalidDataException($"{FileName}: under progress bossWeight must be between 1 and 100, enemyShare between 0 and 100 and minutes between 0 and 1440");
+        if (loot.Progress is not { SecretMinutesByMap: { } times } steps || steps.BossWeight is < 1 or > 100 || steps.EnemyShare is < 0 or > 100 || times.Values.Append(steps.SecretMinutes).Any(m => m is < 0 or > 1440) || steps.GatherMinutes is < 1 or > 60)
+            throw new InvalidDataException($"{FileName}: under progress bossWeight must be between 1 and 100, enemyShare between 0 and 100 and minutes between 0 and 1440, gatherMinutes between 1 and 60");
         if (loot.Fairness is not { SureGear: not null } luck || luck.SureAfter is < 0 or > 100 || luck.NewPieces is not (>= 0 and <= 100))
             throw new InvalidDataException($"{FileName}: under fairness sureAfter and newPieces must be between 0 and 100");
         if (loot.Tokens is not { Dungeon: >= 1 and <= 1000, Raid: >= 1 and <= 1000 })
@@ -234,7 +236,8 @@ sealed class Loot
             // When a dungeon is at 100 percent, which opens the reward chest for the whole dungeon. Estimates, the client only has the lines of the list.
             // bossWeight: percent for each boss, the ordinary enemies are the rest. enemyShare: how many percent of them have to be defeated.
             // secretMinutes: the secret encounter only appears if everything is done in this time after the first fight began, 0 is without a limit.
-            "progress": { "bossWeight": 18, "enemyShare": 80, "secretMinutes": 30, "secretMinutesByMap": { "1001": 45, "1011": 45 } },
+            // gatherMinutes: if all bosses are defeated and nobody finds the missing enemies for so long, some of them come to the place of the last boss.
+            "progress": { "bossWeight": 18, "enemyShare": 80, "secretMinutes": 30, "secretMinutesByMap": { "1001": 45, "1011": 45 }, "gatherMinutes": 3 },
 
             // sureGear: raids where every boss has equipment for everybody, whatever the chance under gear.
             // sureAfter: in the other raids, after so many bosses without equipment the next one has some for certain. 0 switches it off. The number is an estimate.

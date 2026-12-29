@@ -380,6 +380,20 @@ sealed partial class Fight(Action<int, long, int, byte[]> frameToViewers, Action
         return e;
     }
 
+    /// <summary>Puts an enemy that nobody fights elsewhere on its map, where it lives from now on. Null if it is gone or busy.</summary>
+    public Enemy? Move(long uid, float[] to)
+    {
+        lock (_lock)
+        {
+            if (_enemies.GetValueOrDefault(uid) is not { Dead: false, Aim: 0, Attackers.Count: 0 } e) return null;
+            _stage?.Leave(uid);
+            Buffs.Clear(uid);
+            var moved = new Enemy(e.Home with { X = to[0], Y = to[1], Z = to[2], Face = to[3] }, e.Map, e.Scene);
+            Prepare(moved);
+            return _enemies[uid] = moved;
+        }
+    }
+
     /// <summary>A player uses a skill. The hits follow at the times the client's table gives.</summary>
     public void Cast(long pid, Place at, World.Cast cast)
     {

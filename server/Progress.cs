@@ -12,7 +12,11 @@ sealed class Progress
     public readonly int Map, Difficulty;
     public readonly Dungeons.Stop[] Stops;
     /// <summary>So many ordinary enemies are needed. 0 if there are none, then the bosses alone are 100 percent.</summary>
-    public readonly int Needed;
+    public int Needed { get; private set; }
+    /// <summary>When something was last defeated, in ticks.</summary>
+    public long ChangedAt { get; private set; } = Environment.TickCount64;
+    /// <summary>Those who have been brought to the last arena.</summary>
+    public readonly HashSet<long> Gathered = [];
 
     readonly Lock _lock = new();
     readonly HashSet<long> _ordinary; // those who still count
@@ -80,11 +84,26 @@ sealed class Progress
         }
     }
 
+    public bool Counts(long uid) { lock (_lock) return _ordinary.Contains(uid); }
+    public void Wait() => ChangedAt = Environment.TickCount64;
+
+    /// <summary>Never asks for more enemies than there are left. True if it had to give way.</summary>
+    public bool Settle(int living)
+    {
+        lock (_lock)
+        {
+            if (_fallen + living >= Needed) return false;
+            Needed = _fallen + living;
+            return true;
+        }
+    }
+
     /// <summary>One enemy less. `alive` are the numbers of the bosses who still stand. True if this has changed the progress.</summary>
     public bool Defeated(long uid, bool boss, IReadOnlySet<int> alive, IEnumerable<long> by)
     {
         lock (_lock)
         {
+            ChangedAt = Environment.TickCount64;
             if (!boss) return _ordinary.Remove(uid) && _fallen++ < Needed;
             _fighters.UnionWith(by);
             bool changed = false;

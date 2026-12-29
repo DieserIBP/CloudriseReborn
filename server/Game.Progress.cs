@@ -11,6 +11,9 @@ sealed partial class Game
     /// <summary>Overrides the time for the secret encounter in milliseconds, only for the self-test.</summary>
     internal static long? SecretTime;
 
+    /// <summary>Milliseconds until the missing enemies gather, only for the self-test.</summary>
+    internal static long? GatherTime;
+
     readonly Lock _tracing = new(); // the messages of one window have to stay in order
 
     static long ServerClock => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
@@ -102,10 +105,17 @@ sealed partial class Game
                 TellCopy(copy, $"The dungeon is at {progress.Percent} percent. Defeat {progress.Missing} more enemies for the last reward chest. Leave and enter again to begin at the start, the portals stay open");
             return;
         }
-        RewardCompletion(copy, progress, enemy);
+        FinishProgress(copy, progress, enemy);
+    }
+
+    /// <summary>100 percent: the last chest, and in time the secret encounter.</summary>
+    void FinishProgress(Instance copy, Progress progress, Enemy? last)
+    {
+        var dungeon = Dungeons.All[copy.Map];
+        RewardCompletion(copy, progress, last);
         if (dungeon.Finale(copy.Difficulty) is null || copy.HasSeen("finale-lost")) return;
         copy.See("finale-ready");
-        if (!enemy.Npc.Boss) TellCopy(copy, "A secret enemy appears where the last boss stood");
+        if (last is not { Npc.Boss: true }) TellCopy(copy, "A secret enemy appears where the last boss stood");
         StartFinale(copy);
     }
 
@@ -132,5 +142,41 @@ sealed partial class Game
         if (copy.Progress is not { } progress) return;
         if (_fight.IsFighting(Pid(c.Selected!))) BeginProgress(copy, progress);
         ExpireProgress(copy, progress);
+        lock (progress.Gathered) Gather(copy, progress);
+    }
+
+    /// <summary>
+    /// 100 percent must always be possible, also if enemies stand where nobody gets to or finds them. Once all bosses are defeated
+    /// the missing ones come to the last arena, a few at a time, and never more are asked for than there are.
+    /// </summary>
+    void Gather(Instance copy, Progress progress)
+    {
+        if (!progress.BossesDone || progress.Complete || copy.HasSeen("complete")) return;
+        var living = _fight.On(copy.Uid).Where(e => progress.Counts(e.Home.Uid)).ToArray();
+        if (progress.Settle(living.Length))
+        {
+            foreach (var o in OnScene(copy.Uid)) ShowProgress(o);
+            if (!progress.Complete || !copy.See("complete")) return;
+            TellProgress(copy, progress, true);
+            FinishProgress(copy, progress, null);
+            return;
+        }
+        if (Environment.TickCount64 - progress.ChangedAt < (GatherTime ?? Loot.Now.Progress.GatherMinutes * 60_000L) || living.Any(e => progress.Gathered.Contains(e.Home.Uid) && e.Attackers.Count > 0)) return;
+        progress.Wait();
+        var arena = progress.Stops[^1];
+        float[][] spots = [arena.Bosses[0].Place, arena.ChestAt, arena.RewardAt, arena.Arrive];
+        int come = 0;
+        foreach (var e in living.Where(e => !progress.Gathered.Contains(e.Home.Uid)).Take(Math.Min(spots.Length, progress.Missing)))
+        {
+            if (_fight.Move(e.Home.Uid, spots[come]) is not { } moved) continue;
+            come++;
+            progress.Gathered.Add(moved.Npc.Uid);
+            foreach (var o in OnScene(copy.Uid).Where(o => o.InWorld))
+            {
+                if (o.Hide(moved.Npc.Uid)) o.Post(World.SyncLeave, World.Leave([moved.Npc.Uid]));
+                Present(o, moved);
+            }
+        }
+        if (come > 0) TellCopy(copy, $"{progress.Missing} enemies are missing for 100 percent. Some of them have come to the place of the last boss");
     }
 }

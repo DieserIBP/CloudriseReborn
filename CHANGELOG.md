@@ -4,6 +4,9 @@ Neueste Einträge oben. „Bestätigt“ heißt: am echten Client gesehen.
 
 ## 2026-12-29
 
+- Improved: **100 percent is always possible.** If you cannot find the last enemies of a dungeon, they come to you where the last boss stood.
+  - After three minutes without a defeat, up to four at a time, `progress.gatherMinutes` in loot.json. Never more enemies are asked for than still live. Self-test only, see D13.
+
 - New: **Dungeon progress.** A window shows how far you are, and at 100 percent the last reward chest and, if you were fast enough, a secret enemy appear.
   - Lists of `pubquest_target`, messages 582, 208, 301 and 252. Bosses 18 percent each, 80 percent of the ordinary enemies, clock from the first fight. Leaving and entering again begins at the start if only enemies are missing. Estimates in loot.json. Self-test only, see D13.
   - Groups, starts and portal landings are checked against the exact heights and placed anew where they could not be reached. Enemies belong to a dungeon by title. Export 89.
